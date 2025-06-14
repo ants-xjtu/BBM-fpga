@@ -1,0 +1,14 @@
+*.xpr
+*.hw
+*.cache
+hb_switch.gen
+hb_switch.sim
+hb_switch.runs
+hb_switch.hw
+hb_switch.cache
+hb_switch.ip_user_files
+*.wcfg
+*.str
+.vscode
+
+

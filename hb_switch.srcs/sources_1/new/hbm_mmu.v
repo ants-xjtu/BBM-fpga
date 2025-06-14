@@ -1,0 +1,393 @@
+`timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+// Company: 
+// Engineer: 
+// 
+// Create Date: 05/08/2025 03:42:52 PM
+// Design Name: 
+// Module Name: hbm_mmu
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
+// Revision:
+// Revision 0.01 - File Created
+// Additional Comments:
+// 
+//////////////////////////////////////////////////////////////////////////////////
+
+
+module hbm_mmu #(
+    parameter INPUT_DATA_WIDTH = 1024,
+    parameter OUTPUT_DATA_WIDTH = 256,
+    parameter ADDR_WIDTH = 23,
+    parameter PORT_WIDTH = 4,
+    parameter STACK_ID = 0,
+    parameter DEPTH_WIDTH = 10,
+    localparam BURST_LENGTH = 4,
+    localparam CMD_WIDTH = 1,
+    localparam REQ_WIDTH = ADDR_WIDTH + CMD_WIDTH + BURST_LENGTH
+)(
+    // clock and rst
+    input clk,
+    input rst_n,
+    output [DEPTH_WIDTH:0] cnt,
+    // wdata in
+    input [INPUT_DATA_WIDTH-1:0] wdata_in,
+    input wdata_valid_in,
+    output wdata_rdy_in,
+    // rdata out
+    output [OUTPUT_DATA_WIDTH-1:0] rdata_out,
+    output rdata_valid_out,
+    input rdata_rdy_out,
+    // request in
+    input [ADDR_WIDTH-1:0] waddr_in,
+    input [PORT_WIDTH-1:0] wport_in,
+    input wreq_valid_in,
+    output wreq_rdy_in,
+    input [ADDR_WIDTH-1:0] raddr_in,
+    input [PORT_WIDTH-1:0] rport_in,
+    input rreq_valid_in,
+    output rreq_rdy_in,
+    // hbm interface port
+    // port 0
+    output [REQ_WIDTH-1:0] req_out_00,
+    output req_valid_00,
+    input req_rdy_00,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_00,
+    output wdata_valid_out_00,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_00,
+    input rdata_valid_in_00,
+    output rdata_rdy_in_00,
+    // port 1
+    output [REQ_WIDTH-1:0] req_out_01,
+    output req_valid_01,
+    input req_rdy_01,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_01,
+    output wdata_valid_out_01,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_01,
+    input rdata_valid_in_01,
+    output rdata_rdy_in_01,
+    // port 2
+    output [REQ_WIDTH-1:0] req_out_02,
+    output req_valid_02,
+    input req_rdy_02,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_02,
+    output wdata_valid_out_02,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_02,
+    input rdata_valid_in_02,
+    output rdata_rdy_in_02,
+    // port 3
+    output [REQ_WIDTH-1:0] req_out_03,
+    output req_valid_03,
+    input req_rdy_03,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_03,
+    output wdata_valid_out_03,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_03,
+    input rdata_valid_in_03,
+    output rdata_rdy_in_03,
+    // port 4
+    output [REQ_WIDTH-1:0] req_out_04,
+    output req_valid_04,
+    input req_rdy_04,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_04,
+    output wdata_valid_out_04,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_04,
+    input rdata_valid_in_04,
+    output rdata_rdy_in_04,
+    // port 5
+    output [REQ_WIDTH-1:0] req_out_05,
+    output req_valid_05,
+    input req_rdy_05,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_05,
+    output wdata_valid_out_05,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_05,
+    input rdata_valid_in_05,
+    output rdata_rdy_in_05,
+    // port 6
+    output [REQ_WIDTH-1:0] req_out_06,
+    output req_valid_06,
+    input req_rdy_06,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_06,
+    output wdata_valid_out_06,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_06,
+    input rdata_valid_in_06,
+    output rdata_rdy_in_06,
+    // port 7
+    output [REQ_WIDTH-1:0] req_out_07,
+    output req_valid_07,
+    input req_rdy_07,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_07,
+    output wdata_valid_out_07,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_07,
+    input rdata_valid_in_07,
+    output rdata_rdy_in_07,
+    // port 8
+    output [REQ_WIDTH-1:0] req_out_08,
+    output req_valid_08,
+    input req_rdy_08,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_08,
+    output wdata_valid_out_08,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_08,
+    input rdata_valid_in_08,
+    output rdata_rdy_in_08,
+    // port 9
+    output [REQ_WIDTH-1:0] req_out_09,
+    output req_valid_09,
+    input req_rdy_09,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_09,
+    output wdata_valid_out_09,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_09,
+    input rdata_valid_in_09,
+    output rdata_rdy_in_09,
+    // port 10
+    output [REQ_WIDTH-1:0] req_out_10,
+    output req_valid_10,
+    input req_rdy_10,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_10,
+    output wdata_valid_out_10,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_10,
+    input rdata_valid_in_10,
+    output rdata_rdy_in_10,
+    // port 11
+    output [REQ_WIDTH-1:0] req_out_11,
+    output req_valid_11,
+    input req_rdy_11,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_11,
+    output wdata_valid_out_11,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_11,
+    input rdata_valid_in_11,
+    output rdata_rdy_in_11,
+    // port 12
+    output [REQ_WIDTH-1:0] req_out_12,
+    output req_valid_12,
+    input req_rdy_12,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_12,
+    output wdata_valid_out_12,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_12,
+    input rdata_valid_in_12,
+    output rdata_rdy_in_12,
+    // port 13
+    output [REQ_WIDTH-1:0] req_out_13,
+    output req_valid_13,
+    input req_rdy_13,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_13,
+    output wdata_valid_out_13,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_13,
+    input rdata_valid_in_13,
+    output rdata_rdy_in_13,
+    // port 14
+    output [REQ_WIDTH-1:0] req_out_14,
+    output req_valid_14,
+    input req_rdy_14,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_14,
+    output wdata_valid_out_14,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_14,
+    input rdata_valid_in_14,
+    output rdata_rdy_in_14,
+    // port 15
+    output [REQ_WIDTH-1:0] req_out_15,
+    output req_valid_15,
+    input req_rdy_15,
+    output [OUTPUT_DATA_WIDTH-1:0] wdata_out_15,
+    output wdata_valid_out_15,
+    input [OUTPUT_DATA_WIDTH-1:0] rdata_in_15,
+    input rdata_valid_in_15,
+    output rdata_rdy_in_15
+    );
+
+    localparam N = 4;
+    localparam HBM_BURST_SIZE = 256;
+    localparam READ = 1'b0;
+    localparam WRITE = 1'b1;
+
+    wire [BURST_LENGTH-1:0] burst_len;
+    assign burst_len = (OUTPUT_DATA_WIDTH + HBM_BURST_SIZE) / HBM_BURST_SIZE - 1;
+    
+    paralleled_hbm_write_path #(
+        .N(N),
+        .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH),
+        .OUTPUT_DATA_WIDTH(OUTPUT_DATA_WIDTH)
+    ) write_path (
+        .clk(clk),
+        .rst(rst_n),
+        .wdata_in(wdata_in),
+        .valid_in(wdata_valid_in),
+        .rdy_in(wdata_valid_out),
+        .cnt(cnt),
+        .wdata_out_00(wdata_out_00),
+        .valid_out_00(wdata_valid_out_00),
+        .rdy_out_00(req_rdy_00),
+        .wdata_out_01(wdata_out_01),
+        .valid_out_01(wdata_valid_out_01),
+        .rdy_out_01(req_rdy_01),
+        .wdata_out_02(wdata_out_02),
+        .valid_out_02(wdata_valid_out_02),
+        .rdy_out_02(req_rdy_02),
+        .wdata_out_03(wdata_out_03),
+        .valid_out_03(wdata_valid_out_03),
+        .rdy_out_03(req_rdy_03),
+        .wdata_out_04(wdata_out_04),
+        .valid_out_04(wdata_valid_out_04),
+        .rdy_out_04(req_rdy_04),
+        .wdata_out_05(wdata_out_05),
+        .valid_out_05(wdata_valid_out_05),
+        .rdy_out_05(req_rdy_05),
+        .wdata_out_06(wdata_out_06),
+        .valid_out_06(wdata_valid_out_06),
+        .rdy_out_06(req_rdy_06),
+        .wdata_out_07(wdata_out_07),
+        .valid_out_07(wdata_valid_out_07),
+        .rdy_out_07(req_rdy_07),
+        .wdata_out_08(wdata_out_08),
+        .valid_out_08(wdata_valid_out_08),
+        .rdy_out_08(req_rdy_08),
+        .wdata_out_09(wdata_out_09),
+        .valid_out_09(wdata_valid_out_09),
+        .rdy_out_09(req_rdy_09),
+        .wdata_out_10(wdata_out_10),
+        .valid_out_10(wdata_valid_out_10),
+        .rdy_out_10(req_rdy_10),
+        .wdata_out_11(wdata_out_11),
+        .valid_out_11(wdata_valid_out_11),
+        .rdy_out_11(req_rdy_11),
+        .wdata_out_12(wdata_out_12),
+        .valid_out_12(wdata_valid_out_12),
+        .rdy_out_12(req_rdy_12),
+        .wdata_out_13(wdata_out_13),
+        .valid_out_13(wdata_valid_out_13),
+        .rdy_out_13(req_rdy_13),
+        .wdata_out_14(wdata_out_14),
+        .valid_out_14(wdata_valid_out_14),
+        .rdy_out_14(req_rdy_14),
+        .wdata_out_15(wdata_out_15),
+        .valid_out_15(wdata_valid_out_15),
+        .rdy_out_15(req_rdy_15)
+    );
+
+    hbm_request_path_fifo #(
+        .REQ_WIDTH(REQ_WIDTH)
+    ) req_path (
+        .clk(clk),
+        .rst_n(rst_n),
+        .rreq_in({raddr_in, READ, burst_len}),
+        .rreq_valid(rreq_valid_in),
+        .rreq_rdy(rreq_rdy_in),
+        .wreq_in({waddr_in, WRITE, burst_len}),
+        .wreq_valid(wreq_valid_in),
+        .wreq_rdy(wreq_rdy_in),
+        .req_out_00(req_out_00),
+        .valid_out_00(req_valid_00),
+        .rdy_out_00(req_rdy_00),
+        .req_out_01(req_out_01),
+        .valid_out_01(req_valid_01),
+        .rdy_out_01(req_rdy_01),
+        .req_out_02(req_out_02),
+        .valid_out_02(req_valid_02),
+        .rdy_out_02(req_rdy_02),
+        .req_out_03(req_out_03),
+        .valid_out_03(req_valid_03),
+        .rdy_out_03(req_rdy_03),
+        .req_out_04(req_out_04),
+        .valid_out_04(req_valid_04),
+        .rdy_out_04(req_rdy_04),
+        .req_out_05(req_out_05),
+        .valid_out_05(req_valid_05),
+        .rdy_out_05(req_rdy_05),
+        .req_out_06(req_out_06),
+        .valid_out_06(req_valid_06),
+        .rdy_out_06(req_rdy_06),
+        .req_out_07(req_out_07),
+        .valid_out_07(req_valid_07),
+        .rdy_out_07(req_rdy_07),
+        .req_out_08(req_out_08),
+        .valid_out_08(req_valid_08),
+        .rdy_out_08(req_rdy_08),
+        .req_out_09(req_out_09),
+        .valid_out_09(req_valid_09),
+        .rdy_out_09(req_rdy_09),
+        .req_out_10(req_out_10),
+        .valid_out_10(req_valid_10),
+        .rdy_out_10(req_rdy_10),
+        .req_out_11(req_out_11),
+        .valid_out_11(req_valid_11),
+        .rdy_out_11(req_rdy_11),
+        .req_out_12(req_out_12),
+        .valid_out_12(req_valid_12),
+        .rdy_out_12(req_rdy_12),
+        .req_out_13(req_out_13),
+        .valid_out_13(req_valid_13),
+        .rdy_out_13(req_rdy_13),
+        .req_out_14(req_out_14),
+        .valid_out_14(req_valid_14),
+        .rdy_out_14(req_rdy_14),
+        .req_out_15(req_out_15),
+        .valid_out_15(req_valid_15),
+        .rdy_out_15(req_rdy_15)
+    );
+
+    paralleled_hbm_read_path #(
+        .N(N),
+        .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH),
+        .OUTPUT_DATA_WIDTH(OUTPUT_DATA_WIDTH)
+    ) read_path (
+        .clk(clk),
+        .rst_n(rst_n),
+        .rdata_out(rdata_out),
+        .valid_out(rdata_valid_out),
+        .rdy_out(rdata_rdy_out),
+        .rdata_in_00(rdata_in_00),
+        .valid_in_00(rdata_valid_in_00),
+        .rdy_in_00(rdata_rdy_in_00),
+        .rdata_in_01(rdata_in_01),
+        .valid_in_01(rdata_valid_in_01),
+        .rdy_in_01(rdata_rdy_in_01),
+        .rdata_in_02(rdata_in_02),
+        .valid_in_02(rdata_valid_in_02),
+        .rdy_in_02(rdata_rdy_in_02),
+        .rdata_in_03(rdata_in_03),
+        .valid_in_03(rdata_valid_in_03),
+        .rdy_in_03(rdata_rdy_in_03),
+        .rdata_in_04(rdata_in_04),
+        .valid_in_04(rdata_valid_in_04),
+        .rdy_in_04(rdata_rdy_in_04),
+        .rdata_in_05(rdata_in_05),
+        .valid_in_05(rdata_valid_in_05),
+        .rdy_in_05(rdata_rdy_in_05),
+        .rdata_in_06(rdata_in_06),
+        .valid_in_06(rdata_valid_in_06),
+        .rdy_in_06(rdata_rdy_in_06),
+        .rdata_in_07(rdata_in_07),
+        .valid_in_07(rdata_valid_in_07),
+        .rdy_in_07(rdata_rdy_in_07),
+        .rdata_in_08(rdata_in_08),
+        .valid_in_08(rdata_valid_in_08),
+        .rdy_in_08(rdata_rdy_in_08),
+        .rdata_in_09(rdata_in_09),
+        .valid_in_09(rdata_valid_in_09),
+        .rdy_in_09(rdata_rdy_in_09),
+        .rdata_in_10(rdata_in_10),
+        .valid_in_10(rdata_valid_in_10),
+        .rdy_in_10(rdata_rdy_in_10),
+        .rdata_in_11(rdata_in_11),
+        .valid_in_11(rdata_valid_in_11),
+        .rdy_in_11(rdata_rdy_in_11),
+        .rdata_in_12(rdata_in_12),
+        .valid_in_12(rdata_valid_in_12),
+        .rdy_in_12(rdata_rdy_in_12),
+        .rdata_in_13(rdata_in_13),
+        .valid_in_13(rdata_valid_in_13),
+        .rdy_in_13(rdata_rdy_in_13),
+        .rdata_in_14(rdata_in_14),
+        .valid_in_14(rdata_valid_in_14),
+        .rdy_in_14(rdata_rdy_in_14),
+        .rdata_in_15(rdata_in_15),
+        .valid_in_15(rdata_valid_in_15),
+        .rdy_in_15(rdata_rdy_in_15)
+    );
+
+
+endmodule
