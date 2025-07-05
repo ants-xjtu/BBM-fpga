@@ -10,5 +10,7 @@ hb_switch.ip_user_files
 *.wcfg
 *.str
 .vscode
+*.jou
+*.log
 
 

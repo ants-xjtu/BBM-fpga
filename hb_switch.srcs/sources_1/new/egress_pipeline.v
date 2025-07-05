@@ -23,8 +23,8 @@
 module egress_pipeline #(
     parameter PORT_ID = 0,
     parameter PORT_NUM = 4,
-    parameter ADDR_WIDTH = 14,
-    parameter DATA_WIDTH = 2048,
+    parameter CELL_ADDR_WIDTH = 12,
+    parameter CELL_DATA_WIDTH = 2048,
     parameter PD_WIDTH = 128
 )(
     // clock and reset
@@ -33,15 +33,17 @@ module egress_pipeline #(
     // PD port
     input [PD_WIDTH-1:0] PD_in,
     input PD_valid_in,
-    output next_PD,
-    output [PD_WIDTH-1:0] PD_out,
-    output PD_valid_out,
+    output reg PD_read, // whether to read next PD
     // cell port
-    input [DATA_WIDTH-1:0] cell_in,
-    input cell_rdy,
-    input [ADDR_WIDTH-1:0] next_cell_addr,
-    output [ADDR_WIDTH-1:0] cell_addr,
-    output reg cell_read
+    input [CELL_DATA_WIDTH-1:0] cell_in,
+    input cell_in_valid,
+    input cell_rdy, // whether cell is in prefetch buffer
+    input [CELL_ADDR_WIDTH-1:0] next_cell_addr,
+    input next_cell_addr_valid,
+    output [CELL_ADDR_WIDTH-1:0] cell_addr,
+    output reg cell_read, // whether to read next cell
+    output [CELL_DATA_WIDTH-1:0] cell_out,
+    output cell_out_valid
     );
 
     parameter PORT_WIDTH = $clog2(PORT_NUM);
@@ -49,11 +51,23 @@ module egress_pipeline #(
     parameter READ = 2'b01;
     parameter SEND = 2'b10;
 
+    parameter CELL_NUM_WIDTH = 6;
+    parameter PKT_LEN_WIDTH = 16;
+    parameter INVALID_CELL_ADDR = {{CELL_ADDR_WIDTH}{1'b1}};
+
     reg [1:0] state;
     reg [PORT_WIDTH-1:0] cnt;
-    reg [ADDR_WIDTH-1:0] next_addr;
+    reg new_PD;
 
-    assign cell_addr = next_addr;
+    assign cell_num = PD_in[CELL_NUM_WIDTH-1:0];
+    assign cell_tail = PD_in[CELL_ADDR_WIDTH + PKT_LEN_WIDTH + CELL_ADDR_WIDTH - 1: CELL_ADDR_WIDTH + PKT_LEN_WIDTH];
+    assign cell_head 
+        = PD_in[CELL_ADDR_WIDTH + PKT_LEN_WIDTH + 2 * CELL_ADDR_WIDTH - 1: CELL_ADDR_WIDTH + PKT_LEN_WIDTH + CELL_ADDR_WIDTH];
+
+    // output
+    assign cell_out_valid = cell_in_valid;
+    assign cell_out = cell_in;
+    assign cell_addr = (PD_valid_in) ? cell_head : ((next_cell_addr_valid) ? next_cell_addr : INVALID_CELL_ADDR);
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -75,17 +89,30 @@ module egress_pipeline #(
                         if (cell_rdy) begin
                             state <= READ;
                             cell_read = 1;
+                            if (next_cell_addr == cell_tail) begin
+                                PD_read <= 1;
+                                new_PD <= 1;
+                            end
                         end
                     end
                 end
                 READ: begin
-                    state <= SEND;
+                    state <= SEND; 
+                    cell_read <= 0; // reset read enable
+                    if (new_PD) begin // 
+                        PD_read <= 0;
+                        new_PD <= 0;
+                    end
                 end
                 SEND: begin
                     if (cnt == PORT_ID) begin
                         if (cell_rdy) begin
                             state <= READ;
                             cell_read = 1;
+                            if (next_cell_addr == cell_tail) begin
+                                PD_read <= 1;
+                                new_PD <= 1;
+                            end
                         end
                         else begin
                             state <= IDLE;
