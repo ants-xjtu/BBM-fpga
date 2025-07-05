@@ -91,17 +91,24 @@ module egress_pipeline #(
                             cell_read = 1;
                             if (next_cell_addr == cell_tail) begin
                                 PD_read <= 1;
-                                new_PD <= 1;
                             end
                         end
                     end
                 end
                 READ: begin
-                    state <= SEND; 
-                    cell_read <= 0; // reset read enable
-                    if (new_PD) begin // 
+                    if (PORT_NUM > 1) begin
+                        state <= SEND;
+                        cell_read <= 0; // reset read enable
                         PD_read <= 0;
-                        new_PD <= 0;
+                    end
+                    else begin // case for one port
+                        if (cell_rdy) begin
+                            state <= READ;
+                            cell_read = 1;
+                            if (next_cell_addr == cell_tail) begin
+                                PD_read <= 1;
+                            end
+                        end
                     end
                 end
                 SEND: begin
