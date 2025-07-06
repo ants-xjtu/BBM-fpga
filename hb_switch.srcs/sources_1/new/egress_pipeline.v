@@ -25,7 +25,8 @@ module egress_pipeline #(
     parameter PORT_NUM = 4,
     parameter CELL_ADDR_WIDTH = 12,
     parameter CELL_DATA_WIDTH = 2048,
-    parameter PD_WIDTH = 128
+    parameter PD_WIDTH = 128,
+    parameter TCQ = 1
 )(
     // clock and reset
     input clk,
@@ -43,7 +44,13 @@ module egress_pipeline #(
     output [CELL_ADDR_WIDTH-1:0] cell_addr,
     output reg cell_read, // whether to read next cell
     output [CELL_DATA_WIDTH-1:0] cell_out,
-    output cell_out_valid
+    output cell_out_valid,
+    // debug
+    output [CELL_ADDR_WIDTH-1:0] d_cell_head,
+    output [CELL_ADDR_WIDTH-1:0] d_cell_tail,
+    output [5:0] d_cell_num,
+    output [15:0] d_pkt_len,
+    output d_addr_valid
     );
 
     parameter PORT_WIDTH = $clog2(PORT_NUM);
@@ -58,71 +65,91 @@ module egress_pipeline #(
     reg [1:0] state;
     reg [PORT_WIDTH-1:0] cnt;
     reg new_PD;
+    reg [CELL_ADDR_WIDTH-1:0] next_addr; // store next cell address
+    reg addr_valid;
 
-    assign cell_num = PD_in[CELL_NUM_WIDTH-1:0];
-    assign cell_tail = PD_in[CELL_ADDR_WIDTH + PKT_LEN_WIDTH + CELL_ADDR_WIDTH - 1: CELL_ADDR_WIDTH + PKT_LEN_WIDTH];
-    assign cell_head 
-        = PD_in[CELL_ADDR_WIDTH + PKT_LEN_WIDTH + 2 * CELL_ADDR_WIDTH - 1: CELL_ADDR_WIDTH + PKT_LEN_WIDTH + CELL_ADDR_WIDTH];
+    wire [CELL_NUM_WIDTH-1:0] cell_num = PD_in[CELL_NUM_WIDTH-1:0];
+    wire [PKT_LEN_WIDTH-1:0] pkt_len = PD_in[CELL_NUM_WIDTH + PKT_LEN_WIDTH -1:CELL_NUM_WIDTH];
+    wire [CELL_ADDR_WIDTH-1:0] cell_tail = PD_in[CELL_NUM_WIDTH + PKT_LEN_WIDTH + CELL_ADDR_WIDTH - 1: CELL_NUM_WIDTH + PKT_LEN_WIDTH];
+    wire [CELL_ADDR_WIDTH-1:0] cell_head 
+        = PD_in[CELL_NUM_WIDTH + PKT_LEN_WIDTH + 2 * CELL_ADDR_WIDTH - 1: CELL_NUM_WIDTH + PKT_LEN_WIDTH + CELL_ADDR_WIDTH];
 
     // output
     assign cell_out_valid = cell_in_valid;
     assign cell_out = cell_in;
-    assign cell_addr = (PD_valid_in) ? cell_head : ((next_cell_addr_valid) ? next_cell_addr : INVALID_CELL_ADDR);
+    assign cell_addr = (PORT_NUM > 1) ? next_addr : ((next_cell_addr_valid) ? next_cell_addr : cell_head);
+
+    assign d_addr_valid = addr_valid;
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            cnt <= 0;
+            cnt <= #TCQ 0;
+            addr_valid <= #TCQ 0;
+            PD_read <= #TCQ 0;
+            cell_read <= #TCQ 0;
         end
         else begin
-            cnt <= cnt + 1;
+            cnt <= #TCQ cnt + 1;
         end
     end
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            state <= IDLE;
+            state <= #TCQ IDLE;
         end
         else begin
+            if (next_cell_addr_valid) begin
+                next_addr <= #TCQ next_cell_addr;
+            end
+            else if (addr_valid == 0 && PD_valid_in) begin
+                next_addr <= #TCQ cell_head;
+                addr_valid <= #TCQ 1;
+            end
             case (state)
                 IDLE: begin
                     if (cnt == PORT_ID) begin
                         if (cell_rdy) begin
-                            state <= READ;
-                            cell_read = 1;
-                            if (next_cell_addr == cell_tail) begin
-                                PD_read <= 1;
+                            state <= #TCQ READ;
+                            cell_read <= #TCQ 1;
+                            if (cell_addr == cell_tail) begin
+                                PD_read <= #TCQ 1;
                             end
                         end
                     end
                 end
                 READ: begin
                     if (PORT_NUM > 1) begin
-                        state <= SEND;
-                        cell_read <= 0; // reset read enable
-                        PD_read <= 0;
+                        state <= #TCQ SEND;
+                        cell_read <= #TCQ 0; // reset read enable
+                        PD_read <= #TCQ 0;
+                        if (PD_read) begin
+                            addr_valid <= #TCQ 0;
+                        end
                     end
                     else begin // case for one port
                         if (cell_rdy) begin
-                            state <= READ;
-                            cell_read = 1;
-                            if (next_cell_addr == cell_tail) begin
-                                PD_read <= 1;
+                            state <= #TCQ READ;
+                            cell_read <= #TCQ 1;
+                            if (cell_addr == cell_tail) begin
+                                PD_read <= #TCQ 1;
                             end
+                        end
+                        else begin
+                            state <= #TCQ IDLE;
                         end
                     end
                 end
                 SEND: begin
                     if (cnt == PORT_ID) begin
                         if (cell_rdy) begin
-                            state <= READ;
-                            cell_read = 1;
-                            if (next_cell_addr == cell_tail) begin
-                                PD_read <= 1;
-                                new_PD <= 1;
+                            state <= #TCQ READ;
+                            cell_read <= #TCQ 1;
+                            if (cell_addr == cell_tail) begin
+                                PD_read <= #TCQ 1;
                             end
                         end
                         else begin
-                            state <= IDLE;
+                            state <= #TCQ IDLE;
                         end
                     end
                 end
