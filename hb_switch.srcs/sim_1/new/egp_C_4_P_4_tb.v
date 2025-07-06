@@ -201,6 +201,9 @@ module egp_C_4_P_4_tb(
         #10;
         cell_in_valid = 0;
 
+        #20;
+        cell_rdy = 1; // check address valid
+
     end
 
 

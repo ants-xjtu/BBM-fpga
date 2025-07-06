@@ -108,7 +108,7 @@ module egress_pipeline #(
             case (state)
                 IDLE: begin
                     if (cnt == PORT_ID) begin
-                        if (cell_rdy) begin
+                        if (cell_rdy && (addr_valid || PD_valid_in)) begin
                             state <= #TCQ READ;
                             cell_read <= #TCQ 1;
                             if (cell_addr == cell_tail) begin
@@ -127,7 +127,7 @@ module egress_pipeline #(
                         end
                     end
                     else begin // case for one port
-                        if (cell_rdy) begin
+                        if (cell_rdy && (addr_valid || PD_valid_in)) begin
                             state <= #TCQ READ;
                             cell_read <= #TCQ 1;
                             if (cell_addr == cell_tail) begin
@@ -141,7 +141,7 @@ module egress_pipeline #(
                 end
                 SEND: begin
                     if (cnt == PORT_ID) begin
-                        if (cell_rdy) begin
+                        if (cell_rdy && (addr_valid || PD_valid_in)) begin
                             state <= #TCQ READ;
                             cell_read <= #TCQ 1;
                             if (cell_addr == cell_tail) begin
