@@ -60,7 +60,7 @@ module prefetch_request # (
     parameter PKT_LEN_START = CELL_NUM_START + CELL_NUM_WIDTH;
     parameter CELL_TAIL_START = PKT_LEN_START + PKT_LEN_WIDTH;
     parameter CELL_HEAD_START = CELL_TAIL_START + CELL_ADDR_WIDTH;
-    parameter PORT_START = CELL_TAIL_START + CELL_ADDR_WIDTH;
+    parameter PORT_START = CELL_HEAD_START + CELL_ADDR_WIDTH;
     parameter LOCATION_START = PORT_START + PORT_NUM_WIDTH;
 
     reg [ID_WIDTH-1:0] id_gen; // id generator
@@ -70,80 +70,82 @@ module prefetch_request # (
 
     wire [CELL_NUM_WIDTH-1:0] cell_num = PD[CELL_NUM_WIDTH-1:CELL_NUM_START];
     wire [PKT_LEN_WIDTH-1:0] pkt_len = PD[PKT_LEN_START+PKT_LEN_WIDTH-1:PKT_LEN_START];
-    wire [CELL_ADDR_WIDTH-1:0] cell_read_tail = PD[CELL_HEAD_START+CELL_ADDR_WIDTH-1:CELL_HEAD_START];
-    wire [CELL_ADDR_WIDTH-1:0] cell_read_head = PD[CELL_TAIL_START+CELL_ADDR_WIDTH-1:CELL_TAIL_START];
+    wire [CELL_ADDR_WIDTH-1:0] cell_read_tail = PD[CELL_TAIL_START+CELL_ADDR_WIDTH-1:CELL_TAIL_START];
+    wire [CELL_ADDR_WIDTH-1:0] cell_read_head = PD[CELL_HEAD_START+CELL_ADDR_WIDTH-1:CELL_HEAD_START];
     wire [PORT_NUM_WIDTH-1:0] port = PD[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
     assign location = PD[LOCATION_START];
 
     reg [CELL_ADDR_WIDTH-1:0] cell_write_head;
     reg [CELL_ADDR_WIDTH-1:0] cell_write_tail;
 
-    assign PD_out = {port, cell_write_head, cell_write_tail, pkt_len, cell_num};
-    assign cell_read_addr = (state == PD_FIRST) ?  cell_read_head : next_read_addr;
+    assign PD_out = {location, port, cell_write_head, cell_write_tail, pkt_len, cell_num};
+    assign cell_read_addr = (state == PD_FIRST) ? cell_read_head : next_read_addr;
     assign cell_id = id_gen;
     assign cell_write_addr = next_write_addr;
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            id_gen <= 0;
-            state <= IDLE;
-            PD_rd <= 0;
-            cell_read <= 0;
-            cnt <= 0;
+            id_gen <= #TCQ 0;
+            state <= #TCQ IDLE;
+            PD_rd <= #TCQ 1;
+            cell_read <= #TCQ 0;
+            cnt <= #TCQ 0;
+            PD_valid_out <= #TCQ 0;
         end
         else begin
+            PD_valid_out <= #TCQ 0;
             case (state) 
                 IDLE: begin
                     if (PD_valid_in) begin
-                        state <= PD_FIRST;
-                        alloc <= 1;
-                        PD_rd <= 0;
-                        PD <= PD_in;
-                        cell_read <= 1;
-                        id_gen <= id_gen + 1;
-                        cnt <= 1;
+                        state <= #TCQ PD_FIRST;
+                        alloc <= #TCQ 1;
+                        PD_rd <= #TCQ 0;
+                        PD <= #TCQ PD_in;
+                        cell_read <= #TCQ 1;
+                        id_gen <= #TCQ id_gen + 1;
+                        cnt <= #TCQ 1;
                     end
                 end
                 PD_FIRST: begin
-                    cnt <= cnt + 1;
-                    cell_write_head <= next_write_addr; // update head address
-                    state <= PD_MID;
+                    cnt <= #TCQ cnt + 1;
+                    cell_write_head <= #TCQ next_write_addr; // update head address
+                    state <= #TCQ PD_MID;
                     if (cell_num == 2) begin
-                        state <= PD_LAST;
-                        PD_rd <= 1;
-                        id_gen <= id_gen + 1;
+                        state <= #TCQ PD_LAST;
+                        PD_rd <= #TCQ 1;
+                        id_gen <= #TCQ id_gen + 1;
                     end
                     else if (cell_num > 2) begin
-                        state <= PD_MID;
-                        id_gen <= id_gen + 1;
+                        state <= #TCQ PD_MID;
+                        id_gen <= #TCQ id_gen + 1;
                     end
                     else begin
                         
                     end                                    
                 end
                 PD_MID: begin
-                    cnt <= cnt + 1;
-                    id_gen <= id_gen + 1;
+                    cnt <= #TCQ cnt + 1;
+                    id_gen <= #TCQ id_gen + 1;
                     if (cnt == cell_num - 1) begin
-                        state <= PD_LAST;
-                        PD_rd <= 1;
+                        state <= #TCQ PD_LAST;
+                        PD_rd <= #TCQ 1;
                     end
                 end
                 PD_LAST: begin
-                    cell_write_tail <= next_write_addr; // update tail address
-                    PD_valid_out <= 1;
-                    PD_rd <= 0;
+                    cell_write_tail <= #TCQ next_write_addr; // update tail address
+                    PD_valid_out <= #TCQ 1;
                     if (PD_valid_in) begin
-                        state <= PD_FIRST;
-                        PD <= PD_in;
-                        cnt <= 1;
-                        id_gen <= id_gen + 1;
+                        state <= #TCQ PD_FIRST;
+                        PD <= #TCQ PD_in;
+                        cnt <= #TCQ 1;
+                        id_gen <= #TCQ id_gen + 1;
+                        PD_rd <= #TCQ 0;
                     end
                     else begin
-                        state <= IDLE;
-                        cell_read <= 0;
-                        alloc <= 0;
-                        cnt <= 0;
+                        state <= #TCQ IDLE;
+                        cell_read <= #TCQ 0;
+                        alloc <= #TCQ 0;
+                        cnt <= #TCQ 0;
                     end
                 end
             endcase
