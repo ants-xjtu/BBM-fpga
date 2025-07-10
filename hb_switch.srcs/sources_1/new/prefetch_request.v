@@ -37,14 +37,14 @@ module prefetch_request # (
     input PD_valid_in,
     output reg PD_rd, // whether to read next PD
     // PD out
-    output [PD_WIDTH-1:0] PD_out,
+    output reg [PD_WIDTH-1:0] PD_out,
     output reg PD_valid_out,
     // read request out
     output [CELL_ADDR_WIDTH-1:0] cell_read_addr,
     output reg cell_read,
     output [CELL_ADDR_WIDTH-1:0] cell_write_addr,
     output [ID_WIDTH-1:0] cell_id,
-    output location,
+    output reg location,
     // memery alloc port
     input [CELL_ADDR_WIDTH-1:0] next_write_addr, // next cell write addr of prefetch buffer
     input [CELL_ADDR_WIDTH-1:0] next_read_addr, // next cell read addr of on-chip shared buffer
@@ -73,12 +73,10 @@ module prefetch_request # (
     wire [CELL_ADDR_WIDTH-1:0] cell_read_tail = PD[CELL_TAIL_START+CELL_ADDR_WIDTH-1:CELL_TAIL_START];
     wire [CELL_ADDR_WIDTH-1:0] cell_read_head = PD[CELL_HEAD_START+CELL_ADDR_WIDTH-1:CELL_HEAD_START];
     wire [PORT_NUM_WIDTH-1:0] port = PD[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
-    assign location = PD[LOCATION_START];
 
     reg [CELL_ADDR_WIDTH-1:0] cell_write_head;
     reg [CELL_ADDR_WIDTH-1:0] cell_write_tail;
 
-    assign PD_out = {location, port, cell_write_head, cell_write_tail, pkt_len, cell_num};
     assign cell_read_addr = (state == PD_FIRST) ? cell_read_head : next_read_addr;
     assign cell_id = id_gen;
     assign cell_write_addr = next_write_addr;
@@ -99,11 +97,17 @@ module prefetch_request # (
                     if (PD_valid_in) begin
                         state <= #TCQ PD_FIRST;
                         alloc <= #TCQ 1;
-                        PD_rd <= #TCQ 0;
                         PD <= #TCQ PD_in;
                         cell_read <= #TCQ 1;
                         id_gen <= #TCQ id_gen + 1;
                         cnt <= #TCQ 1;
+                        location <= #TCQ PD_in[LOCATION_START];
+                        if (PD_in[CELL_NUM_START + CELL_NUM_WIDTH - 1:0] == 1) begin
+                            PD_rd <= #TCQ 1;
+                        end
+                        else begin
+                            PD_rd <= #TCQ 0;
+                        end
                     end
                 end
                 PD_FIRST: begin
@@ -111,23 +115,27 @@ module prefetch_request # (
                     cell_write_head <= #TCQ next_write_addr; // update head address
                     state <= #TCQ PD_MID;
                     if (cell_num == 2) begin
+                        location <= #TCQ PD[LOCATION_START];
                         state <= #TCQ PD_LAST;
                         PD_rd <= #TCQ 1;
                         id_gen <= #TCQ id_gen + 1;
                     end
                     else if (cell_num > 2) begin
+                        location <= #TCQ PD[LOCATION_START];
                         state <= #TCQ PD_MID;
                         id_gen <= #TCQ id_gen + 1;
                     end
                     else begin
-                        cell_write_tail <= #TCQ next_write_addr;
+                        // cell_write_tail <= #TCQ next_write_addr;
                         PD_valid_out <= #TCQ 1;
+                        PD_out <= #TCQ {location, port, next_write_addr, next_write_addr, pkt_len, cell_num};
                         if (PD_valid_in) begin
                             state <= #TCQ PD_FIRST;
                             PD <= #TCQ PD_in;
                             cnt <= #TCQ 1;
                             id_gen <= #TCQ id_gen + 1;
                             PD_rd <= #TCQ 0;
+                            location <= #TCQ PD_in[LOCATION_START];
                         end
                         else begin
                             state <= #TCQ IDLE;
@@ -138,6 +146,7 @@ module prefetch_request # (
                     end                                    
                 end
                 PD_MID: begin
+                    location <= #TCQ PD[LOCATION_START];
                     cnt <= #TCQ cnt + 1;
                     id_gen <= #TCQ id_gen + 1;
                     if (cnt == cell_num - 1) begin
@@ -146,9 +155,11 @@ module prefetch_request # (
                     end
                 end
                 PD_LAST: begin
-                    cell_write_tail <= #TCQ next_write_addr; // update tail address
+                    // cell_write_tail <= #TCQ next_write_addr; // update tail address
                     PD_valid_out <= #TCQ 1;
+                    PD_out <= #TCQ {location, port, cell_write_head, next_write_addr, pkt_len, cell_num};
                     if (PD_valid_in) begin
+                        location <= #TCQ PD_in[LOCATION_START];
                         state <= #TCQ PD_FIRST;
                         PD <= #TCQ PD_in;
                         cnt <= #TCQ 1;
