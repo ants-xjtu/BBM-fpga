@@ -120,7 +120,21 @@ module prefetch_request # (
                         id_gen <= #TCQ id_gen + 1;
                     end
                     else begin
-                        
+                        cell_write_tail <= #TCQ next_write_addr;
+                        PD_valid_out <= #TCQ 1;
+                        if (PD_valid_in) begin
+                            state <= #TCQ PD_FIRST;
+                            PD <= #TCQ PD_in;
+                            cnt <= #TCQ 1;
+                            id_gen <= #TCQ id_gen + 1;
+                            PD_rd <= #TCQ 0;
+                        end
+                        else begin
+                            state <= #TCQ IDLE;
+                            cell_read <= #TCQ 0;
+                            alloc <= #TCQ 0;
+                            cnt <= #TCQ 0;
+                        end
                     end                                    
                 end
                 PD_MID: begin
