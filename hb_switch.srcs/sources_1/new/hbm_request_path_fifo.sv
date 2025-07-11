@@ -140,11 +140,10 @@ module hbm_request_path_fifo #(
         .full(r_full)
     );
 
+
     sch_read_first # (
         .DATA_WIDTH(REQ_WIDTH)
     ) scheduler (
-        .clk(clk),
-        .rst_n(rst_n),
         .rqueue_data(rreq_out),
         .r_valid(~r_empty),
         .r_rd_en(r_rd_en),
@@ -153,7 +152,7 @@ module hbm_request_path_fifo #(
         .w_rd_en(w_rd_en),
         .data_out(req_sched),
         .valid_out(valid_sched),
-        .rdy_in(rdy_sched)
+        .rdy_out(rdy_sched)
     );
 
     wire [15:0][REQ_WIDTH-1:0] req_out;

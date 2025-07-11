@@ -87,7 +87,7 @@ module statistics #(
             PD_buffered <= #TCQ 0;
             cell_sram_free <= #TCQ MAX_SRAM_CELLS;
             for (j = 0; j < PORT_NUM; j = j + 1) begin
-                queue_len_per_port[i] <= 0;
+                queue_len_per_port[j] <= 0;
             end
         end
         else begin
