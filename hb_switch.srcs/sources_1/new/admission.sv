@@ -97,9 +97,10 @@ module admission #(
             cell_write <= #TCQ 0;
             cell_port <= #TCQ 0;
             cnt <= #TCQ 0;
-            cell_read <= #TCQ 0;
+            cell_read <= #TCQ 1;
         end
         else begin
+            cell_read <= #TCQ 1;
             PD_valid_out <= #TCQ 0;
             case (state)
                 IDLE: begin
@@ -109,7 +110,6 @@ module admission #(
                             location <= #TCQ 0;
                             state <= #TCQ PD_FIRST;
                             cell_write <= #TCQ 1;
-                            cell_read <= #TCQ 1;
                             PD_drop <= #TCQ 0;
                             cnt <= #TCQ 1;
                             PD <= #TCQ PD_in;
@@ -125,7 +125,6 @@ module admission #(
                             // drop
                             state <= #TCQ PD_DROP;
                             cell_write <= #TCQ 0;
-                            cell_read <= #TCQ 0;
                             cnt <= #TCQ 0;
                             PD_drop <= #TCQ 1;
                             PD_rd <= #TCQ 1;
@@ -139,13 +138,12 @@ module admission #(
                     if (cell_num == 1) begin
                         cell_write_tail <= #TCQ cell_write_addr;
                         PD_valid_out <= #TCQ 1;
-                        PD_out <= #TCQ {location, port, cell_write_head, cell_write_tail, pkt_len, cell_num};
+                        PD_out <= #TCQ {location, port, cell_write_addr, cell_write_addr, pkt_len, cell_num};
                         if (PD_valid_in) begin
                             if (free_sram_cells > PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) begin
                                 // accept
                                 state <= #TCQ PD_FIRST;
                                 cell_write <= #TCQ 1;
-                                cell_read <= #TCQ 1;
                                 cnt <= #TCQ 1;
                                 PD <= #TCQ PD_in;
                                 if (PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START] == 1) begin
@@ -159,7 +157,6 @@ module admission #(
                                 // drop
                                 state <= #TCQ PD_DROP;
                                 cell_write <= #TCQ 0;
-                                cell_read <= #TCQ 0;
                                 cnt <= #TCQ 0;
                                 PD_drop <= #TCQ 1;
                                 PD_rd <= #TCQ 1;
@@ -168,7 +165,6 @@ module admission #(
                         else begin
                             state <= #TCQ IDLE;
                             cell_write <= #TCQ 0;
-                            cell_read <= #TCQ 0;
                             cnt <= #TCQ 0;
                         end
                     end
@@ -197,7 +193,6 @@ module admission #(
                             // accept
                             state <= #TCQ PD_FIRST;
                             cell_write <= #TCQ 1;
-                            cell_read <= #TCQ 1;
                             cnt <= #TCQ 1;
                             PD <= #TCQ PD_in;
                             if (PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START] == 1) begin
@@ -211,7 +206,6 @@ module admission #(
                             // drop
                             state <= #TCQ PD_DROP;
                             cell_write <= #TCQ 0;
-                            cell_read <= #TCQ 0;
                             cnt <= #TCQ 0;
                             PD_drop <= #TCQ 1;
                             PD_rd <= #TCQ 1;
@@ -220,7 +214,6 @@ module admission #(
                     else begin
                         state <= #TCQ IDLE;
                         cell_write <= #TCQ 0;
-                        cell_read <= #TCQ 0;
                         cnt <= #TCQ 0;
                     end
                 end
@@ -230,7 +223,6 @@ module admission #(
                             // accept
                             state <= #TCQ PD_FIRST;
                             cell_write <= #TCQ 1;
-                            cell_read <= #TCQ 1;
                             PD_drop <= #TCQ 0;
                             PD <= #TCQ PD_in;
                             if (PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START] == 1) begin
@@ -244,7 +236,6 @@ module admission #(
                     else begin
                         state <= #TCQ IDLE;
                         cell_write <= #TCQ 0;
-                        cell_read <= #TCQ 0;
                         cnt <= #TCQ 0;
                         PD_drop <= #TCQ 0;
                     end
