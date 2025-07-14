@@ -239,6 +239,7 @@ module admission #(
                                 // accept
                                 state <= #TCQ PD_FIRST;
                                 cell_write <= #TCQ 1;
+                                cnt <= #TCQ 1;
                                 PD <= #TCQ PD_in;
                                 if (PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START] == 1) begin
                                     PD_rd <= #TCQ 1;
@@ -276,12 +277,12 @@ module admission #(
                 end
                 PD_DROP_LAST: begin
                     PD_drop <= #TCQ 1;
-                    PD_drop <= #TCQ 1;
                     if (PD_valid_in) begin
                         if (free_sram_cells > PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) begin
                             // accept
                             state <= #TCQ PD_FIRST;
                             cell_write <= #TCQ 1;
+                            cnt <= #TCQ 1;
                             PD <= #TCQ PD_in;
                             if (PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START] == 1) begin
                                 PD_rd <= #TCQ 1;
