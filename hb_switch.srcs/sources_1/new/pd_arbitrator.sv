@@ -22,8 +22,7 @@
 
 module pd_arbitrator#(
     parameter PD_WIDTH = 128,
-    parameter PORT_NUM = 4,
-    parameter TCQ = 1
+    parameter PORT_NUM = 4
 )(
     // PD in
     input [PD_WIDTH-1:0] PD_in [0:PORT_NUM-1],
@@ -34,12 +33,12 @@ module pd_arbitrator#(
     output reg PD_valid_out,
     input PD_rd_out,
     // queue state, 0 for full
-    input [PORT_NUM-1:0] PD_queue_state
+    input [PORT_NUM-1:0] PD_prefetch_queue_state
     );
 
-    wire [PORT_NUM-1:0] admin_per_port = PD_valid_in & PD_queue_state;
+    wire [PORT_NUM-1:0] admin_per_port = PD_valid_in & PD_prefetch_queue_state;
 
-    interger i;
+    integer i;
     always @(*) begin
         PD_valid_out = 0;
         for (i = 0; i < PORT_NUM; i++) begin
