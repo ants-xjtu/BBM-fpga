@@ -44,6 +44,7 @@ module admission #(
     output reg [PD_WIDTH-1:0] PD_out,
     output reg PD_valid_out,
     output reg PD_drop,
+    output reg PD_port,
     // cell in
     input [CELL_DATA_WIDTH-1:0] cell_in,
     input cell_valid_in,
@@ -89,16 +90,17 @@ module admission #(
 
     assign cell_out = cell_in;
 
+    integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
             state <= #TCQ IDLE;
             PD_rd <= #TCQ 1;
-            PD_valid_out <= #TCQ 0;
             PD_drop <= #TCQ 0;
             cell_write <= #TCQ 0;
             cell_port <= #TCQ 0;
             cnt <= #TCQ 0;
             cell_read <= #TCQ 1;
+            PD_valid_out <= #TCQ 0; 
         end
         else begin
             cell_read <= #TCQ 1;
@@ -144,6 +146,7 @@ module admission #(
                         cell_write_tail <= #TCQ cell_write_addr;
                         PD_valid_out <= #TCQ 1;
                         PD_out <= #TCQ {location, port, cell_write_addr, cell_write_addr, pkt_len, cell_num};
+                        PD_port <= #TCQ port;
                         if (PD_valid_in) begin
                             if (free_sram_cells > PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) begin
                                 // accept
@@ -198,6 +201,7 @@ module admission #(
                     cell_write_tail <= #TCQ cell_write_addr;
                     PD_valid_out <= #TCQ 1;
                     PD_out <= #TCQ {location, port, cell_write_head, cell_write_addr, pkt_len, cell_num};
+                    PD_port <= #TCQ port;
                     if (PD_valid_in) begin
                         if (free_sram_cells > PD_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) begin
                             // accept

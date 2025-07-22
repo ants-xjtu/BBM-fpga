@@ -13,4 +13,5 @@ hb_switch.ip_user_files
 *.jou
 *.log
 utils_1
+.Xil
 
