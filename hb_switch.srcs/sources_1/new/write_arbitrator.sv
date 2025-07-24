@@ -3,7 +3,7 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 07/07/2025 02:14:12 PM
+// Create Date: 07/24/2025 09:48:35 PM
 // Design Name: 
 // Module Name: write_arbitrator
 // Project Name: 
@@ -22,24 +22,24 @@
 
 module write_arbitrator #(
     parameter CELL_DATA_WIDTH = 2048,
-    parameter CELL_ADDR_WIDTH = 12,
-    parameter ID_WIDTH = 64
+    parameter CELL_PREFETCH_ADDR_WIDTH = 8,
+    parameter CELL_ID_WIDTH = 64
 )(
     // cell sram port
     input [CELL_DATA_WIDTH-1:0] cell_sram, // cell from sram
-    input [CELL_ADDR_WIDTH-1:0] cell_sram_addr, // write address of cell from sram
-    input [ID_WIDTH-1:0] cell_sram_id,
+    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_sram_addr, // write address of cell from sram
+    input [CELL_ID_WIDTH-1:0] cell_sram_id,
     input cell_sram_valid,
     output reg cell_sram_rd,
     // cell dram port
     input [CELL_DATA_WIDTH-1:0] cell_dram, // cell from dram
-    input [CELL_ADDR_WIDTH-1:0] cell_dram_addr, // write address of cell from dram
-    input [ID_WIDTH-1:0] cell_dram_id,
+    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_dram_addr, // write address of cell from dram
+    input [CELL_ID_WIDTH-1:0] cell_dram_id,
     input cell_dram_valid,
     output reg cell_dram_rd,
     // output 
     output reg [CELL_DATA_WIDTH-1:0] cell_out,
-    output reg [CELL_ADDR_WIDTH-1:0] cell_addr,
+    output reg [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_addr,
     output cell_out_valid
     );
 
@@ -77,5 +77,4 @@ module write_arbitrator #(
             cell_dram_rd = 0;
         end
     end
-
 endmodule

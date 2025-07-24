@@ -23,15 +23,20 @@
 module prefetch_buffer #(
     parameter PD_WIDTH = 128,
     parameter CELL_DATA_WIDTH = 2048,
-    parameter SRAM_CELL_ADDR_WIDTH = 12,
+    parameter CELL_SRAM_ADDR_WIDTH = 12,
     parameter HBM_BUCKET_ADDR_WIDTH = 20,
-    parameter HBM_CELL_ADDR_WIDTH = 23,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter CELL_HBM_ADDR_WIDTH = 23,
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
     parameter PD_ID_WIDTH = 20,
     parameter CELL_ID_WIDTH = 64,
     parameter PORT_NUM = 4,
     parameter PORT_NUM_WIDTH = 4,
+    parameter CELL_NUM_WIDTH = 10,
+    parameter PKT_LEN_WIDTH = 14,
+    localparam INTERLEAVE = 0,
+    localparam PARALLEL = 1,
+    parameter ADDR_MAP = INTERLEAVE,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -56,15 +61,15 @@ module prefetch_buffer #(
     output cell_valid_out [0:PORT_NUM-1],
     output [CELL_DATA_WIDTH-1:0] cell_out [0:PORT_NUM-1],
     // read request
-    output [SRAM_CELL_ADDR_WIDTH-1:0] cell_sram_addr, // cell read addr of sram
-    output [HBM_CELL_ADDR_WIDTH-1:0] cell_hbm_addr, // cell read addr of hbm
-    output [WBUFFER_ADDR_WIDTH-1:0] cell_wbuffer_addr, // cell addr of wbuffer
+    output [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_addr, // cell read addr of sram
+    output [CELL_HBM_ADDR_WIDTH-1:0] cell_hbm_addr, // cell read addr of hbm
+    output [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_wbuffer_addr, // cell addr of wbuffer
     output [CELL_ID_WIDTH-1:0] cell_id, // cell id from prefetch request
     output [PD_ID_WIDTH-1:0] PD_id, // PD id of this cell
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_write_addr, // cell write addr of prefetch buffer
     output read_from_sram, // whether to read from sram
     output read_from_hbm, // whther to read from hbm
-    input [SRAM_CELL_ADDR_WIDTH-1:0] next_cell_sram_addr, // if read from sram, the next cell read addr
+    input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // if read from sram, the next cell read addr
     // queue info
     output pd_prefetch_queue_full [0:PORT_NUM-1]
     );
@@ -128,11 +133,16 @@ module prefetch_buffer #(
 
     prefetch_request #(
         .PD_WIDTH(PD_WIDTH),
-        .SRAM_CELL_ADDR_WIDTH(SRAM_CELL_ADDR_WIDTH),
+        .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
         .HBM_BUCKET_ADDR_WIDTH(HBM_BUCKET_ADDR_WIDTH),
-        .HBM_CELL_ADDR_WIDTH(HBM_CELL_ADDR_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .CELL_HBM_ADDR_WIDTH(CELL_HBM_ADDR_WIDTH),
+        .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
         .PD_ID_WIDTH(PD_ID_WIDTH),
+        .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
+        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .ADDR_MAP(ADDR_MAP),
         .TCQ(TCQ)
     ) prefetch_request_i (
         .clk(clk),
@@ -222,7 +232,8 @@ module prefetch_buffer #(
 
     write_arbitrator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-        .CELL_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH)
+        .CELL_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
+        .TCQ(TCQ)
     ) write_arbitrator_i (
         .cell_sram(cell_sram),
         .cell_sram_addr(cell_sram_write_addr),
@@ -244,7 +255,7 @@ module prefetch_buffer #(
         for (i = 0; i < PORT_NUM; i++) begin: pd_queue_prefetch
             fwft_fifo #(
                 .DATA_WIDTH(PD_WIDTH),
-                .DEPTH(64),
+                .DEPTH(PREFETCH_BUFFER_SIZE / PORT_NUM),
                 .TCQ(TCQ)
             )(
                 .clk(clk),
@@ -266,7 +277,8 @@ module prefetch_buffer #(
                 .PORT_NUM(PORT_NUM),
                 .CELL_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
                 .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-                .PD_WIDTH(PD_WIDTH)
+                .PD_WIDTH(PD_WIDTH),
+                .TCQ(TCQ)
             )(
                 .clk(clk),
                 .rst_n(rst_n),

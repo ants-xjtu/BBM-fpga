@@ -22,14 +22,14 @@
 
 module prefetch_request #(
     parameter PD_WIDTH = 128,
-    parameter SRAM_ADDR_WIDTH = 12,
+    parameter CELL_SRAM_ADDR_WIDTH = 12,
     parameter HBM_BUCKET_ADDR_WIDTH = 20,
-    parameter HBM_CELL_ADDR_WIDTH = 23,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter CELL_HBM_ADDR_WIDTH = 23,
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter PD_ID_WIDTH = 20,
     parameter CELL_ID_WIDTH = 64,
-    parameter CELL_NUM_WIDTH = 6,
-    parameter PKT_LEN_WIDTH = 16,
+    parameter CELL_NUM_WIDTH = 10,
+    parameter PKT_LEN_WIDTH = 14,
     parameter PORT_NUM_WIDTH = 4,
     localparam INTERLEAVE = 0,
     localparam PARALLEL = 1,
@@ -48,17 +48,17 @@ module prefetch_request #(
     output reg PD_valid_out,
     output reg PD_port,
     // read request out
-    output [SRAM_ADDR_WIDTH-1:0] cell_sram_read_addr,
-    output [HBM_CELL_ADDR_WIDTH-1:0] cell_hbm_read_addr,
-    output [WBUFFER_ADDR_WIDTH-1:0] cell_wbuffer_addr,
+    output [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_read_addr,
+    output [CELL_HBM_ADDR_WIDTH-1:0] cell_hbm_read_addr,
+    output [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_wbuffer_addr,
     output reg cell_read,
-    output [SRAM_ADDR_WIDTH-1:0] cell_write_addr,
+    output [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_addr,
     output [CELL_ID_WIDTH-1:0] cell_id,
     output reg location,
     output [PD_ID_WIDTH-1:0] PD_id,
     // memery alloc port
-    input [SRAM_ADDR_WIDTH-1:0] next_write_addr, // next cell write addr of prefetch buffer
-    input [SRAM_ADDR_WIDTH-1:0] next_read_addr, // next cell read addr of on-chip shared buffer
+    input [CELL_SRAM_ADDR_WIDTH-1:0] next_write_addr, // next cell write addr of prefetch buffer
+    input [CELL_SRAM_ADDR_WIDTH-1:0] next_read_addr, // next cell read addr of on-chip shared buffer
     output reg alloc // whether allocate one cell room
     );
 
@@ -74,7 +74,7 @@ module prefetch_request #(
     parameter LOCATION_START = PD_ID_START + PD_ID_WIDTH;
 
     parameter SRAM_TAIL_START = LOCATION_START + 1;
-    parameter SRAM_HEAD_START = SRAM_TAIL_START + SRAM_ADDR_WIDTH;
+    parameter SRAM_HEAD_START = SRAM_TAIL_START + CELL_SRAM_ADDR_WIDTH;
 
     parameter HBM_ADDR_START = LOCATION_START + 1;
     parameter WBUFFER_ADDR_START = HBM_ADDR_START + HBM_BUCKET_ADDR_WIDTH;
@@ -89,14 +89,14 @@ module prefetch_request #(
     wire [PORT_NUM_WIDTH-1:0] port = PD[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
     wire [PD_ID_WIDTH-1:0] pd_id = PD[PD_ID_START+PD_ID_WIDTH-1:PD_ID_START];
 
-    wire [SRAM_ADDR_WIDTH-1:0] cell_sram_tail = PD[SRAM_TAIL_START+SRAM_ADDR_WIDTH-1:SRAM_TAIL_START];
-    wire [SRAM_ADDR_WIDTH-1:0] cell_sram_head = PD[SRAM_HEAD_START+SRAM_ADDR_WIDTH-1:SRAM_HEAD_START];
+    wire [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_tail = PD[SRAM_TAIL_START+CELL_SRAM_ADDR_WIDTH-1:SRAM_TAIL_START];
+    wire [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_head = PD[SRAM_HEAD_START+CELL_SRAM_ADDR_WIDTH-1:SRAM_HEAD_START];
 
     wire [HBM_BUCKET_ADDR_WIDTH-1:0] hbm_bucket_addr = PD[HBM_ADDR_START+HBM_BUCKET_ADDR_WIDTH-1:HBM_ADDR_START];
-    wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr = PD[WBUFFER_ADDR_START+WBUFFER_ADDR_WIDTH-1:WBUFFER_ADDR_START];
+    wire [CELL_WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr = PD[WBUFFER_ADDR_START+CELL_WBUFFER_ADDR_WIDTH-1:WBUFFER_ADDR_START];
 
-    reg [SRAM_ADDR_WIDTH-1:0] cell_write_head;
-    reg [SRAM_ADDR_WIDTH-1:0] cell_write_tail;
+    reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_head;
+    reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_tail;
 
     assign cell_sram_read_addr = (state == PD_FIRST) ? cell_sram_head : next_read_addr;
     assign cell_hbm_read_addr = (ADDR_MAP == INTERLEAVE) ? 
