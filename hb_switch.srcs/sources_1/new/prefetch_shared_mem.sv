@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 06/11/2025 04:52:37 PM
+// Create Date: 07/24/2025 06:55:12 PM
 // Design Name: 
-// Module Name: shared_buffer
+// Module Name: prefetch_shared_mem
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,9 +20,10 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module shared_buffer #(
+module prefetch_shared_mem #(
     parameter DATA_WIDTH = 2048,
-    parameter ADDR_WIDTH = 14 // number of cells
+    parameter ADDR_WIDTH = 8,
+    parameter TCQ = 1    
 )(
     // clk
     input clk,
@@ -44,11 +45,8 @@ module shared_buffer #(
     output [ADDR_WIDTH-1:0] next_allocated_addr
     );
 
-    wire [ADDR_WIDTH-1:0] first_free_addr; // head of free list
+    // reg [ADDR_WIDTH-1:0] first_free_addr; // head of free list
     reg [ADDR_WIDTH-1:0] last_free_addr; // tail of free list
-
-    // output logic
-    assign next_free_addr = first_free_addr;
 
     cell_memory_t cell_mem(
         // read port A
@@ -67,9 +65,9 @@ module shared_buffer #(
 
     address_list_memory_t free_list(
         // read port A
-        .addra(first_free_addr),
+        .addra(next_free_addr),
         .clka(clk),
-        .douta(first_free_addr),
+        .douta(next_free_addr),
         .ena(alloc_en),
         .wea(0),
         // write port B
@@ -82,12 +80,12 @@ module shared_buffer #(
 
     address_list_memory_t allocate_list(
         // read port A
-        .addra(r_addr),
+        .addra(return_addr),
         .clka(clk),
         .douta(next_allocated_addr),
-        .ena(rd_en),
+        .ena(free_en),
         .wea(0),
-        // write port B
+        // write port B, mirror to free list
         .addrb(last_free_addr),
         .clkb(clk),
         .dinb(return_addr),
@@ -98,12 +96,13 @@ module shared_buffer #(
     // state machine
     always @(posedge clk) begin
         if (~rst_n) begin
-            
-        end else begin
+            // first_free_addr <= #TCQ 0;
+            last_free_addr <= #TCQ ~0;
+        end 
+        else begin
             if (free_en) begin
-                last_free_addr <= return_addr;
+                last_free_addr <= #TCQ return_addr;
             end
         end
     end
-
 endmodule
