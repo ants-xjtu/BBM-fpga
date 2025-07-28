@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 07/15/2025 10:34:01 PM
+// Create Date: 07/24/2025 10:44:13 PM
 // Design Name: 
-// Module Name: fwft_fifo
+// Module Name: global_pd_fifo
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,10 +20,9 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module fwft_fifo #(
-    parameter DATA_WIDTH = 8,
-    parameter DEPTH = 8,
-    localparam ADDR_WIDTH = $clog2(DEPTH),
+module global_pd_fifo #(
+    parameter PD_WIDTH = 128,
+    parameter PD_NUM_WIDTH = 10,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -31,23 +30,23 @@ module fwft_fifo #(
     input rst_n,
     // read ports
     input rd_en,
-    output [DATA_WIDTH-1:0] dout,
+    output [PD_WIDTH-1:0] dout,
     output reg empty,
     // write ports
     input wr_en,
-    input [DATA_WIDTH-1:0] din,
+    input [PD_WIDTH-1:0] din,
     output reg full,
     // cnt
-    output reg [ADDR_WIDTH:0] cnt,
-    output [ADDR_WIDTH-1:0] head,
-    output [ADDR_WIDTH-1:0] tail
+    output reg [PD_NUM_WIDTH:0] cnt,
+    output [PD_NUM_WIDTH-1:0] head,
+    output [PD_NUM_WIDTH-1:0] tail
     );
 
-    reg [ADDR_WIDTH:0] cnt_nxt;
-    reg [ADDR_WIDTH-1:0] rd_ptr;
-    reg [ADDR_WIDTH-1:0] wr_ptr;
-    // reg [DATA_WIDTH-1:0] first_data;
-    // wire [DATA_WIDTH-1:0] read_data;
+    localparam DEPTH = 1 << PD_NUM_WIDTH;
+
+    reg [PD_NUM_WIDTH:0] cnt_nxt;
+    reg [PD_NUM_WIDTH-1:0] rd_ptr;
+    reg [PD_NUM_WIDTH-1:0] wr_ptr;
 
     assign d_cnt = cnt; 
 
@@ -91,7 +90,7 @@ module fwft_fifo #(
         end
     end
 
-    pd_mem_t pd_mem_i (
+    global_pd_mem global_pd_mem_i (
         // port A
         .clka(clk),
         .ena(write_ram),

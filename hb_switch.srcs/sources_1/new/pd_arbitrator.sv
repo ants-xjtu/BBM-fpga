@@ -25,30 +25,37 @@ module pd_arbitrator#(
     parameter PORT_NUM = 4
 )(
     // PD in
-    input [PD_WIDTH-1:0] PD_in [0:PORT_NUM-1],
-    input [PORT_NUM-1:0] PD_valid_in,
-    output reg PD_rd_in [0:PORT_NUM-1],
+    input [PD_WIDTH-1:0] pd_in [0:PORT_NUM-1],
+    input pd_valid_in [0:PORT_NUM-1],
+    output reg pd_rd_in [0:PORT_NUM-1],
     // PD out
-    output reg [PD_WIDTH-1:0] PD_out,
-    output reg PD_valid_out,
-    input PD_rd_out,
+    output reg [PD_WIDTH-1:0] pd_out,
+    output reg pd_valid_out,
+    input pd_rd_out,
     // queue state, 0 for full
-    input [PORT_NUM-1:0] PD_prefetch_queue_state
+    input pd_prefetch_queue_full [0:PORT_NUM-1]
     );
 
-    wire [PORT_NUM-1:0] admin_per_port = PD_valid_in & PD_prefetch_queue_state;
+    reg admin_per_port [0:PORT_NUM-1];
 
     integer i;
+    
     always @(*) begin
-        PD_valid_out = 0;
         for (i = 0; i < PORT_NUM; i++) begin
-            PD_rd_in[i] = 0;
+            admin_per_port[i] = (~pd_prefetch_queue_full[i]) & pd_valid_in[i]; 
+        end
+    end
+    
+    always @(*) begin
+        pd_valid_out = 0;
+        for (i = 0; i < PORT_NUM; i++) begin
+            pd_rd_in[i] = 0;
         end
         for (i = 0; i < PORT_NUM; i++) begin
             if (admin_per_port[i]) begin
-                PD_valid_out = 1;
-                PD_out = PD_in[i];
-                PD_rd_in[i] = PD_rd_out;
+                pd_valid_out = 1;
+                pd_out = pd_in[i];
+                pd_rd_in[i] = pd_rd_out;
                 break;
             end
         end

@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 07/20/2025 12:40:13 AM
+// Create Date: 07/24/2025 10:54:42 PM
 // Design Name: 
-// Module Name: hbm_free_list
+// Module Name: pd_id_list
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,48 +20,47 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module hbm_free_list #(
-    parameter HBM_ADDR_WIDTH = 20,
+module pd_id_list #(
+    parameter PD_ID_WIDTH = 20,
     parameter TCQ = 1
 )(
     // clock and reset
     input clk,
     input rst_n,
     // alloc port
-    input alloc,
-    output [HBM_ADDR_WIDTH-1:0] next_hbm_addr,
+    input alloc_en,
+    output [PD_ID_WIDTH-1:0] next_pd_id,
     // free port
-    input free,
-    input [HBM_ADDR_WIDTH-1:0] free_hbm_addr
+    input free_en,
+    input [PD_ID_WIDTH-1:0] return_pd_id
     );
 
-    reg [HBM_ADDR_WIDTH-1:0] hbm_addr_tail;
+    reg [PD_ID_WIDTH-1:0] pd_id_tail;
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            hbm_addr_tail <= #TCQ ~0;
+            pd_id_tail <= #TCQ ~0;
         end
         else begin
-            if (free) begin
-                hbm_addr_tail <= #TCQ free_hbm_addr;
+            if (free_en) begin
+                pd_id_tail <= #TCQ return_pd_id;
             end
         end
     end
 
-    hbm_free_list_mem hbm_free_list_mem_i (
+    pd_id_mem pd_id_mem_i(
         // port a
         .clka(clk),
         // .rsta(~rst_n),
-        .addra(next_hbm_addr),
-        .douta(next_hbm_addr),
-        .ena(alloc),
+        .addra(next_pd_id),
+        .douta(next_pd_id),
+        .ena(alloc_en),
         // port b
         .clkb(clk),
         // .rstb(~rst_n),
-        .addrb(hbm_addr_tail),
-        .dinb(free_hbm_addr),
-        .enb(free),
-        .web(free)
+        .addrb(pd_id_tail),
+        .dinb(return_pd_id),
+        .enb(free_en),
+        .web(free_en)
     );
-
 endmodule

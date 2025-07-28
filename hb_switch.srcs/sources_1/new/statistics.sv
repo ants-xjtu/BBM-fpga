@@ -22,9 +22,10 @@
 
 module statistics #(
     parameter PORT_NUM = 4,
+    parameter PORT_NUM_WIDTH = 4,
     parameter CHANNEL_NUM = 4,
-    parameter CELL_SRAM_WIDTH = 20,
-    parameter CELL_WBUFFER_WIDTH = 10,
+    parameter CELL_SRAM_ADDR_WIDTH = 12,
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter PD_NUM_WIDTH = 32,
     parameter TCQ = 1
 )(
@@ -32,45 +33,45 @@ module statistics #(
     input rst_n,
     // counters
     // PD
-    output [PD_NUM_WIDTH-1:0] total_PD, // total numbers of PD entered switch
-    output [PD_NUM_WIDTH-1:0] accepted_PD, // total numbers of accepted PD 
-    output [PD_NUM_WIDTH-1:0] dropped_PD, // total numbers of dropped PD
-    output [PD_NUM_WIDTH-1:0] buffered_PD, // numbers of PD buffered 
+    output [PD_NUM_WIDTH:0] total_pd, // total numbers of PD entered switch
+    output [PD_NUM_WIDTH:0] accepted_pd, // total numbers of accepted PD 
+    output [PD_NUM_WIDTH:0] dropped_pd, // total numbers of dropped PD
+    output [PD_NUM_WIDTH:0] buffered_pd, // numbers of PD buffered 
     // cell
-    output [CELL_SRAM_WIDTH-1:0] free_sram_cells,
-    output [CELL_WBUFFER_WIDTH-1:0] free_wbuffer_cells [0:CHANNEL_NUM-1],
-    input [CELL_WBUFFER_WIDTH-1:0] allocated_wbuffer_cells [0:CHANNEL_NUM-1],
+    output [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells,
+    output [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:CHANNEL_NUM-1],
+    input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:CHANNEL_NUM-1],
     // queue
-    output [CELL_SRAM_WIDTH-1:0] queue_len [0:PORT_NUM-1], // numbered as cells
+    output [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1], // numbered as cells
     // control signal
-    input PD_in,
-    input PD_out,
-    input PD_drop,
-    input cell_in,
-    input [$clog2(PORT_NUM)-1:0] port_in,
-    input cell_out,
-    input [$clog2(PORT_NUM)-1:0] port_out
+    input pd_enqueue,
+    input pd_dequeue,
+    input pd_drop,
+    input cell_write_en,
+    input [PORT_NUM_WIDTH-1:0] cell_write_port,
+    input cell_read_en,
+    input [PORT_NUM_WIDTH-1:0] cell_read_port
     );
 
-    parameter MAX_SRAM_CELLS = 1 << 12;
-    parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << 8;
+    parameter MAX_SRAM_CELLS = 1 << CELL_SRAM_ADDR_WIDTH;
+    parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << CELL_WBUFFER_ADDR_WIDTH;
 
     // internal counters
-    reg [PD_NUM_WIDTH-1:0] PD_accepted;
-    reg [PD_NUM_WIDTH-1:0] PD_dropped;
-    reg [PD_NUM_WIDTH-1:0] PD_buffered;
+    reg [PD_NUM_WIDTH:0] pd_accepted;
+    reg [PD_NUM_WIDTH:0] pd_dropped;
+    reg [PD_NUM_WIDTH:0] pd_buffered;
 
-    reg [CELL_SRAM_WIDTH-1:0] queue_len_per_port [0:PORT_NUM-1];
-    reg [CELL_SRAM_WIDTH-1:0] cell_sram_free;
+    reg [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len_per_port [0:PORT_NUM-1];
+    reg [CELL_SRAM_ADDR_WIDTH:0] cell_sram_free;
 
     // outputs
-    assign total_PD = PD_accepted + PD_dropped;
-    assign accepted_PD = PD_accepted;
-    assign dropped_PD = PD_dropped;
-    assign buffered_PD = PD_buffered;
+    assign total_pd = pd_accepted + pd_dropped;
+    assign accepted_pd = pd_accepted;
+    assign dropped_pd = pd_dropped;
+    assign buffered_pd = pd_buffered;
 
     assign free_sram_cells = cell_sram_free;
-    assign queue_len = queue_len_per_port;
+    assign pd_global_queue_len = pd_global_queue_len_per_port;
 
     genvar i;
     generate
@@ -82,40 +83,40 @@ module statistics #(
     integer j;
     always @(posedge clk) begin
         if (~rst_n) begin
-            PD_accepted <= #TCQ 0;
-            PD_dropped <= #TCQ 0;
-            PD_buffered <= #TCQ 0;
+            pd_accepted <= #TCQ 0;
+            pd_dropped <= #TCQ 0;
+            pd_buffered <= #TCQ 0;
             cell_sram_free <= #TCQ MAX_SRAM_CELLS;
             for (j = 0; j < PORT_NUM; j = j + 1) begin
-                queue_len_per_port[j] <= 0;
+                pd_global_queue_len_per_port[j] <= #TCQ 0;
             end
         end
         else begin
-            if (PD_in) begin
-                PD_accepted <= PD_accepted + 1;
-                if (~PD_out) begin
-                    PD_buffered <= PD_buffered + 1;
+            if (pd_enqueue) begin
+                pd_accepted <= #TCQ pd_accepted + 1;
+                if (~pd_dequeue) begin
+                    pd_buffered <= #TCQ pd_buffered + 1;
                 end
             end
-            if (PD_drop) begin
-                PD_dropped <= PD_dropped + 1;
+            if (pd_drop) begin
+                pd_dropped <= #TCQ pd_dropped + 1;
             end
-            if (PD_out && ~PD_in) begin
-                PD_buffered <= PD_buffered - 1;
+            if (pd_dequeue && ~pd_enqueue) begin
+                pd_buffered <= #TCQ pd_buffered - 1;
             end
-            if (cell_in && cell_out) begin
-                if (port_in != port_out) begin
-                    queue_len_per_port[port_in] <= queue_len_per_port[port_in] + 1;
-                    queue_len_per_port[port_out] <= queue_len_per_port[port_out] - 1;
+            if (cell_write_en && cell_read_en) begin
+                if (cell_write_port != cell_read_port) begin
+                    pd_global_queue_len_per_port[cell_write_port] <=#TCQ pd_global_queue_len_per_port[cell_write_port] + 1;
+                    pd_global_queue_len_per_port[cell_read_port] <= #TCQ pd_global_queue_len_per_port[cell_read_port] - 1;
                 end
             end
-            else if (cell_in) begin
-                cell_sram_free <= cell_sram_free - 1;
-                queue_len_per_port[port_in] <= queue_len_per_port[port_in] + 1;
+            else if (cell_write_en) begin
+                cell_sram_free <= #TCQ cell_sram_free - 1;
+                pd_global_queue_len_per_port[cell_write_port] <= #TCQ pd_global_queue_len_per_port[cell_write_port] + 1;
             end
-            else if (cell_out) begin
-                cell_sram_free <= cell_sram_free + 1;
-                queue_len_per_port[port_out] <= queue_len_per_port[port_out] - 1;
+            else if (cell_read_en) begin
+                cell_sram_free <= #TCQ cell_sram_free + 1;
+                pd_global_queue_len_per_port[cell_read_port] <=#TCQ pd_global_queue_len_per_port[cell_read_port] - 1;
             end
         end
     end

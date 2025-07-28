@@ -27,48 +27,48 @@ module write_arbitrator #(
 )(
     // cell sram port
     input [CELL_DATA_WIDTH-1:0] cell_sram, // cell from sram
-    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_sram_addr, // write address of cell from sram
+    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_sram_prefetch_addr, // write address of cell from sram
     input [CELL_ID_WIDTH-1:0] cell_sram_id,
     input cell_sram_valid,
     output reg cell_sram_rd,
     // cell dram port
     input [CELL_DATA_WIDTH-1:0] cell_dram, // cell from dram
-    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_dram_addr, // write address of cell from dram
+    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_dram_prefetch_addr, // write address of cell from dram
     input [CELL_ID_WIDTH-1:0] cell_dram_id,
     input cell_dram_valid,
     output reg cell_dram_rd,
     // output 
     output reg [CELL_DATA_WIDTH-1:0] cell_out,
-    output reg [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_addr,
-    output cell_out_valid
+    output reg [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_out_prefetch_addr,
+    output cell_valid_out
     );
 
-    assign cell_out_valid = cell_sram_valid || cell_dram_valid;
+    assign cell_valid_out = cell_sram_valid || cell_dram_valid;
 
     always @(*) begin
         if (cell_sram_valid && cell_dram_valid) begin
             if (cell_sram_id < cell_dram_id) begin
                 cell_out = cell_sram;
-                cell_addr = cell_sram_addr;
+                cell_out_prefetch_addr = cell_sram_prefetch_addr;
                 cell_sram_rd = 1;
                 cell_dram_rd = 0;
             end
             else begin
                 cell_out = cell_dram;
-                cell_addr = cell_dram_addr;
+                cell_out_prefetch_addr = cell_dram_prefetch_addr;
                 cell_sram_rd = 0;
                 cell_dram_rd = 1;
             end
         end
         else if (cell_sram_valid) begin
             cell_out = cell_sram;
-            cell_addr = cell_sram_addr;
+            cell_out_prefetch_addr = cell_sram_prefetch_addr;
             cell_sram_rd = 1;
             cell_dram_rd = 0;
         end 
         else if (cell_dram_valid) begin
             cell_out = cell_dram;
-            cell_addr = cell_dram_addr;
+            cell_out_prefetch_addr = cell_dram_prefetch_addr;
             cell_sram_rd = 0;
             cell_dram_rd = 1;
         end

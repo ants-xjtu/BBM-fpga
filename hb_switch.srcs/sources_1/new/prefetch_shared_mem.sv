@@ -42,13 +42,17 @@ module prefetch_shared_mem #(
     // free port
     input [ADDR_WIDTH-1:0] return_addr,
     input free_en,
-    output [ADDR_WIDTH-1:0] next_allocated_addr
+    output [ADDR_WIDTH-1:0] next_allocated_addr,
+    // debug
+    output [ADDR_WIDTH-1:0] d_last_free_addr
     );
 
     // reg [ADDR_WIDTH-1:0] first_free_addr; // head of free list
     reg [ADDR_WIDTH-1:0] last_free_addr; // tail of free list
 
-    cell_memory_t cell_mem(
+    assign d_last_free_addr = last_free_addr;
+
+    prefetch_cell_mem prefetch_cell_mem_i (
         // read port A
         .addra(r_addr),
         .clka(clk),
@@ -63,7 +67,7 @@ module prefetch_shared_mem #(
         .web(wr_en)
     );
 
-    address_list_memory_t free_list(
+    prefetch_addr_mem prefetch_addr_mem_free_list_i (
         // read port A
         .addra(next_free_addr),
         .clka(clk),
@@ -78,7 +82,7 @@ module prefetch_shared_mem #(
         .web(free_en)
     );
 
-    address_list_memory_t allocate_list(
+    prefetch_addr_mem prefetch_addr_mem_allocate_list_i (
         // read port A
         .addra(return_addr),
         .clka(clk),

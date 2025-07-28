@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 07/19/2025 11:37:23 PM
+// Create Date: 07/27/2025 07:21:35 PM
 // Design Name: 
-// Module Name: pkt_id_list_tb
+// Module Name: pd_id_list_tb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,7 +20,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module pkt_id_list_tb(
+module pd_id_list_tb(
 
     );
 
@@ -28,20 +28,21 @@ module pkt_id_list_tb(
     
     reg clk;
     reg rst_n;
-    reg alloc;
-    reg free;
-    wire [PD_ID_WIDTH-1:0] next_pd_id;
-    reg [PD_ID_WIDTH-1:0] free_pd_id;
 
-    pkt_id_list #(
+    reg alloc_en;
+    reg free_en;
+    wire [PD_ID_WIDTH-1:0] next_pd_id;
+    reg [PD_ID_WIDTH-1:0] return_pd_id;
+
+    pd_id_list #(
         .PD_ID_WIDTH(PD_ID_WIDTH)
-    ) pkt_id_list_i (
+    ) pd_id_list_i (
         .clk(clk),
         .rst_n(rst_n),
-        .alloc(alloc),
-        .free(free),
+        .alloc_en(alloc_en),
+        .free_en(free_en),
         .next_pd_id(next_pd_id),
-        .free_pd_id(free_pd_id)
+        .return_pd_id(return_pd_id)
     );
 
     always begin
@@ -53,29 +54,29 @@ module pkt_id_list_tb(
 
     initial begin
         rst_n = 0;
-        free = 0;
-        alloc = 0;
+        free_en = 0;
+        alloc_en = 0;
         
-        #1
+        #11
         rst_n = 1;
 
         #10
-        alloc = 1;
+        alloc_en = 1;
 
         #20
-        alloc = 0;
-        free = 1;
-        free_pd_id = 1;
+        alloc_en = 0;
+        free_en = 1;
+        return_pd_id = 1;
 
         #10
-        free_pd_id = 0;
-        alloc = 1;
+        return_pd_id = 0;
+        alloc_en = 1;
 
         #10
-        free = 0;
+        free_en = 0;
         
         #30
-        alloc = 0;
+        alloc_en = 0;
 
     end
 

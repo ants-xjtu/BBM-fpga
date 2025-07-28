@@ -25,57 +25,59 @@ module statistics_tb(
     );
 
     parameter PORT_NUM = 4;
+    parameter PORT_NUM_WIDTH = 4;
     parameter CHANNEL_NUM = 4;
-    parameter CELL_SRAM_WIDTH = 20;
-    parameter CELL_WBUFFER_WIDTH = 10;
+    parameter CELL_SRAM_ADDR_WIDTH = 12;
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6;
     parameter PD_NUM_WIDTH = 32;
 
-    parameter MAX_SRAM_CELLS = 1 << 12;
-    parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << 8;
+    parameter MAX_SRAM_CELLS = 1 << CELL_SRAM_ADDR_WIDTH;
+    parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << CELL_WBUFFER_ADDR_WIDTH;
 
     reg clk;
     reg rst_n;
-    wire [PD_NUM_WIDTH-1:0] total_PD;
-    wire [PD_NUM_WIDTH-1:0] accepted_PD;
-    wire [PD_NUM_WIDTH-1:0] dropped_PD;
-    wire [PD_NUM_WIDTH-1:0] buffered_PD;
-    wire [CELL_SRAM_WIDTH-1:0] free_sram_cells;
-    wire [CELL_WBUFFER_WIDTH-1:0] free_wbuffer_cells [0:CHANNEL_NUM-1];
-    reg [CELL_WBUFFER_WIDTH-1:0] allocated_wbuffer_cells [0:CHANNEL_NUM-1];
+    wire [PD_NUM_WIDTH:0] total_pd;
+    wire [PD_NUM_WIDTH:0] accepted_pd;
+    wire [PD_NUM_WIDTH:0] dropped_pd;
+    wire [PD_NUM_WIDTH:0] buffered_pd;
+    wire [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells;
+    wire [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:CHANNEL_NUM-1];
+    reg [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:CHANNEL_NUM-1];
 
-    wire [CELL_SRAM_WIDTH-1:0] queue_len [0:PORT_NUM-1];
-    reg PD_in;
-    reg PD_out;
-    reg PD_drop;
-    reg cell_in;
-    reg [$clog2(PORT_NUM)-1:0] port_in;
-    reg cell_out;
-    reg [$clog2(PORT_NUM)-1:0] port_out;
+    wire [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
+    reg pd_enqueue;
+    reg pd_dequeue;
+    reg pd_drop;
+    reg cell_write_en;
+    reg [PORT_NUM_WIDTH-1:0] cell_write_port;
+    reg cell_read_en;
+    reg [PORT_NUM_WIDTH-1:0] cell_read_port;
 
     statistics #(
         .PORT_NUM(PORT_NUM),
         .CHANNEL_NUM(CHANNEL_NUM),
-        .CELL_SRAM_WIDTH(CELL_SRAM_WIDTH),
-        .CELL_WBUFFER_WIDTH(CELL_WBUFFER_WIDTH),
+        .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
+        .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
+        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH)
-    ) st (
+    ) statistics_i (
         .clk(clk),
         .rst_n(rst_n),
-        .total_PD(total_PD),
-        .accepted_PD(accepted_PD),
-        .dropped_PD(dropped_PD),
-        .buffered_PD(buffered_PD),
+        .total_pd(total_pd),
+        .accepted_pd(accepted_pd),
+        .dropped_pd(dropped_pd),
+        .buffered_pd(buffered_pd),
         .free_sram_cells(free_sram_cells),
         .free_wbuffer_cells(free_wbuffer_cells),
         .allocated_wbuffer_cells(allocated_wbuffer_cells),
-        .queue_len(queue_len),
-        .PD_in(PD_in),
-        .PD_out(PD_out),
-        .PD_drop(PD_drop),
-        .cell_in(cell_in),
-        .port_in(port_in),
-        .cell_out(cell_out),
-        .port_out(port_out)
+        .pd_global_queue_len(pd_global_queue_len),
+        .pd_enqueue(pd_enqueue),
+        .pd_dequeue(pd_dequeue),
+        .pd_drop(pd_drop),
+        .cell_write_en(cell_write_en),
+        .cell_write_port(cell_write_port),
+        .cell_read_en(cell_read_en),
+        .cell_read_port(cell_read_port)
     );
 
     always begin
@@ -84,88 +86,87 @@ module statistics_tb(
         clk = 1'b0;
         #5;
     end
-
     
     integer i;
     initial begin
         rst_n = 0;
         #11
         rst_n = 1;
-        PD_in = 0;
-        PD_out = 0;
-        PD_drop = 0;
-        cell_in = 0;
-        cell_out = 0;
-        port_in = 0;
-        port_out = 0;
+        pd_enqueue = 0;
+        pd_dequeue = 0;
+        pd_drop = 0;
+        cell_write_en = 0;
+        cell_read_en = 0;
+        cell_write_port = 0;
+        cell_read_port = 0;
         for (i = 0; i < PORT_NUM ; i = i + 1) begin
             allocated_wbuffer_cells[i] = 0;
         end
 
         #10
-        cell_in = 1;
-        port_in = 1;
+        cell_write_en = 1;
+        cell_write_port = 1;
 
         #40
-        PD_in = 1;
-        port_in = 2;
+        pd_enqueue = 1;
+        cell_write_port = 2;
 
         #10
-        PD_in = 0;
+        pd_enqueue = 0;
 
         #30
-        PD_in = 1;
-        port_in = 0;
+        pd_enqueue = 1;
+        cell_write_port = 0;
 
         #10
-        PD_in = 0;
+        pd_enqueue = 0;
 
         #30
-        PD_in = 1;
+        pd_enqueue = 1;
 
         #10
-        PD_in = 0;
+        pd_enqueue = 0;
 
         #10
-        cell_out = 1;
-        port_out = 1;
+        cell_read_en = 1;
+        cell_read_port = 1;
 
         #20
-        PD_in = 1;
+        pd_enqueue = 1;
 
         #10
-        PD_in = 0;
+        pd_enqueue = 0;
 
         #10
-        PD_out = 1;
-        port_out = 0;
+        pd_dequeue = 1;
+        cell_read_port = 0;
 
         #10
-        PD_out = 0;
+        pd_dequeue = 0;
 
         #10
-        PD_in = 1;
-        cell_in = 0;
+        pd_enqueue = 1;
+        cell_write_en = 0;
 
         #10
-        PD_in = 0;
+        pd_enqueue = 0;
 
         #10;
-        PD_out = 1;
-        cell_out = 0;
+        pd_dequeue = 1;
+        cell_read_en = 0;
 
         #10;
-        PD_out = 0;
+        pd_dequeue = 0;
 
         #10
-        PD_drop = 1;
+        pd_drop = 1;
 
         #20
-        PD_drop = 0;
+        pd_drop = 0;
 
         #10
-        cell_in = 1;
-        port_in = 1;
+        cell_read_en = 1;
+        cell_read_port = 1;
 
         #10
         allocated_wbuffer_cells[1] = allocated_wbuffer_cells[1] + 1;
@@ -178,11 +179,11 @@ module statistics_tb(
 
         #10
         allocated_wbuffer_cells[1] = allocated_wbuffer_cells[1] + 1;
-        PD_in = 1;
-        cell_in = 0;
+        pd_enqueue = 1;
+        cell_read_en = 0;
 
         #10
-        PD_in = 0;
+        pd_enqueue = 0;
 
     end
 
