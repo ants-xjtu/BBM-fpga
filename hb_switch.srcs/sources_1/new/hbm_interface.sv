@@ -35,19 +35,19 @@ module hbm_interface #(
 )(
     input HBM_REF_CLK_0,
     // port signal
-    input clk [0:MAX_AXI_PORT_NUM-1],
-    input rst_n [0:MAX_AXI_PORT_NUM-1],
-    input [REQ_WIDTH-1:0] req_in [0:MAX_AXI_PORT_NUM-1],
-    input req_valid [0:MAX_AXI_PORT_NUM-1],
-    output req_rdy [0:MAX_AXI_PORT_NUM-1],
-    input [TXN_DATA_WIDTH-1:0] wdata_in [0:MAX_AXI_PORT_NUM-1],
-    input wdata_valid [0:MAX_AXI_PORT_NUM-1],
-    output wdata_rdy [0:MAX_AXI_PORT_NUM-1],
-    output [TXN_DATA_WIDTH-1:0] rdata_out [0:MAX_AXI_PORT_NUM-1],
-    output rdata_valid [0:MAX_AXI_PORT_NUM-1],
-    input rdata_rdy [0:MAX_AXI_PORT_NUM-1],
-    output wresp_valid [0:MAX_AXI_PORT_NUM-1],
-    output [5:0] wresp_id [0:MAX_AXI_PORT_NUM-1]
+    input clk [0:AXI_PORT_NUM-1],
+    input rst_n [0:AXI_PORT_NUM-1],
+    input [REQ_WIDTH-1:0] req_in [0:AXI_PORT_NUM-1],
+    input req_valid [0:AXI_PORT_NUM-1],
+    output req_rdy [0:AXI_PORT_NUM-1],
+    input [TXN_DATA_WIDTH-1:0] wdata_in [0:AXI_PORT_NUM-1],
+    input wdata_valid [0:AXI_PORT_NUM-1],
+    output wdata_rdy [0:AXI_PORT_NUM-1],
+    output [TXN_DATA_WIDTH-1:0] rdata_out [0:AXI_PORT_NUM-1],
+    output rdata_valid [0:AXI_PORT_NUM-1],
+    input rdata_rdy [0:AXI_PORT_NUM-1],
+    output wresp_valid [0:AXI_PORT_NUM-1],
+    output [5:0] wresp_id [0:AXI_PORT_NUM-1]
     );
 
     localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH;

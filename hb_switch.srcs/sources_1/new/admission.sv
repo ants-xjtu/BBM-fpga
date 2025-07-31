@@ -62,6 +62,7 @@ module admission #(
     output reg cell_write_en,
     output cell_write_location,
     output reg [PORT_NUM_WIDTH-1:0] cell_write_port,
+    output [PD_ID_WIDTH-1:0] cell_write_pd_id,
     input [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_sram_addr,
     input [HBM_BUCKET_ADDR_WIDTH-1:0] next_hbm_bucket_addr,
     output reg [CELL_HBM_ADDR_WIDTH-1:0] cell_write_hbm_addr,
@@ -112,6 +113,7 @@ module admission #(
 
     assign cell_write = cell_in;
     assign cell_write_location = location;
+    assign cell_write_pd_id = next_pd_id;
 
     always @(*) begin
         if (ADDR_MAP == INTERLEAVE) begin

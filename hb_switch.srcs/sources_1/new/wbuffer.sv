@@ -41,10 +41,29 @@ module wbuffer #(
     input alloc_en,
     // free port
     input [ADDR_WIDTH-1:0] return_addr,
-    input free_en
+    input free_en,
+    // cnt
+    output [ADDR_WIDTH:0] allocated_wbuffer_cells 
     );
 
     reg [ADDR_WIDTH-1:0] last_free_addr; // tail of free list
+    reg [ADDR_WIDTH:0] cnt;
+
+    assign allocated_wbuffer_cells = cnt;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            cnt <= #TCQ 0;
+        end
+        begin
+            if (alloc_en && ~free_en) begin
+                cnt <= #TCQ cnt + 1;
+            end
+            if (~alloc_en && free_en) begin
+                cnt <= #TCQ cnt - 1;
+            end
+        end
+    end
 
     wbuffer_data_mem wbuffer_data_mem_i (
         // read port A

@@ -78,6 +78,7 @@ module admission_C_4_tb(
     wire cell_write_en;
     wire cell_write_location;
     wire [PORT_NUM_WIDTH-1:0] cell_write_port;
+    wire [PD_ID_WIDTH-1:0] cell_write_pd_id;
     reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_sram_addr;
     reg [HBM_BUCKET_ADDR_WIDTH-1:0] next_hbm_bucket_addr;
     wire [CELL_HBM_ADDR_WIDTH-1:0] cell_write_hbm_addr;
@@ -139,6 +140,7 @@ module admission_C_4_tb(
         .cell_write_en(cell_write_en),
         .cell_write_location(cell_write_location),
         .cell_write_port(cell_write_port),
+        .cell_write_pd_id(cell_write_pd_id),
         .cell_write_sram_addr(cell_write_sram_addr),
         .next_hbm_bucket_addr(next_hbm_bucket_addr),
         .cell_write_hbm_addr(cell_write_hbm_addr),
@@ -200,7 +202,7 @@ module admission_C_4_tb(
         free_sram_cells = 13;
 
         #10
-        next_pd_id += 1;
+        next_pd_id += 1; // 1
         cell_write_sram_addr = 104;
         free_sram_cells = 12;
 
@@ -222,7 +224,7 @@ module admission_C_4_tb(
         free_sram_cells = 9;
 
         #10
-        next_pd_id += 1;
+        next_pd_id += 1; // 2
         pd_valid_in = 0;
         cell_write_sram_addr = 203;
         free_sram_cells = 8;
@@ -241,7 +243,7 @@ module admission_C_4_tb(
         free_sram_cells = 5;
 
         #10
-        next_pd_id += 1;
+        next_pd_id += 1; // 3
         cell_write_sram_addr = 207;
         free_sram_cells = 4;
 
@@ -271,7 +273,7 @@ module admission_C_4_tb(
         cell_valid_in = 1;
         free_wbuffer_cells[0] -= 1;
         next_wbuffer_addr[0] += 1;
-        next_pd_id += 1;
+        next_pd_id += 1; // 4
         next_hbm_bucket_addr = 2;
 
         #10
@@ -292,7 +294,7 @@ module admission_C_4_tb(
         pd_valid_in = 0;
         free_wbuffer_cells[2] -= 1;
         next_wbuffer_addr[2] += 1;
-        next_pd_id += 1;
+        next_pd_id += 1; // 5
         next_hbm_bucket_addr = 4;
 
         #30
@@ -329,6 +331,7 @@ module admission_C_4_tb(
 
         #10
         cell_write_sram_addr = 403;
+        next_pd_id += 1; // 6
 
         #10
         pd_valid_in = 1;
@@ -350,6 +353,7 @@ module admission_C_4_tb(
         cell_write_sram_addr = 503;
         free_sram_cells = 3;
         pd_valid_in = 0;
+        next_pd_id += 1; // 7
 
         #30
         cell_valid_in = 0;

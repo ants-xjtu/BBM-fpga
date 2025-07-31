@@ -65,6 +65,7 @@ module switch_core #(
     output [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr,
     output cell_dram_write_en,
     output [PORT_NUM_WIDTH-1:0] cell_dram_write_port,
+    output [PD_ID_WIDTH-1:0] cell_dram_write_pd_id,
     input [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:CHANNEL_NUM-1],
     // cell read from dram
     input [CELL_DATA_WIDTH-1:0] cell_dram_read,
@@ -244,6 +245,7 @@ module switch_core #(
         .cell_write_en(cell_write_en),
         .cell_write_location(cell_write_to_dram),
         .cell_write_port(cell_write_port),
+        .cell_write_pd_id(cell_dram_write_pd_id),
         .cell_write_sram_addr(cell_sram_write_addr),
         .next_hbm_bucket_addr(next_hbm_bucket_addr),
         .cell_write_hbm_addr(cell_dram_write_addr),
