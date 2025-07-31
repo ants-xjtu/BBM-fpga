@@ -5,7 +5,7 @@
 // 
 // Create Date: 05/05/2025 12:47:24 PM
 // Design Name: 
-// Module Name: Integration
+// Module Name: integration
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,7 +20,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module Integration #(
+module integration #(
     parameter N = 4,
     parameter INPUT_DATA_WIDTH = 8,
     parameter OUTPUT_DATA_WIDTH = INPUT_DATA_WIDTH * N,
@@ -70,23 +70,6 @@ module Integration #(
         end
         else begin
             running <= #TCQ 1;
-            // if (valid_in) begin
-            //     output_data[cnt*INPUT_DATA_WIDTH +: INPUT_DATA_WIDTH] <= #TCQ data_in;
-            // end
-            // if (valid_in && rdy_in) begin
-            //     if (N > 1) begin
-            //         cnt <= #TCQ cnt + 1;
-            //     end
-            // end
-            // if (valid_in && last_in) begin
-            //     data_valid <= #TCQ 1;
-            // end
-            // else if (data_valid && !rdy_out) begin
-            //     data_valid <= #TCQ 1;
-            // end
-            // else begin
-            //     data_valid <= #TCQ 0;
-            // end
             case (state)
                 DATA_INVALID: begin
                     if (valid_in) begin

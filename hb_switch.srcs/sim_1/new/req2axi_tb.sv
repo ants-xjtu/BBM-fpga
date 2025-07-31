@@ -3,7 +3,7 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 05/06/2025 02:17:51 PM
+// Create Date: 07/30/2025 11:43:08 AM
 // Design Name: 
 // Module Name: req2axi_tb
 // Project Name: 
@@ -23,14 +23,15 @@
 module req2axi_tb(
 
     );
+
     parameter ADDR_WIDTH = 28;
     parameter CMD_WIDTH = 1;
     parameter BURST_LENGTH = 4; 
     parameter BURST_SIZE = 5;
     parameter STACK_WIDTH = 1; 
     parameter PORT_WIDTH = 4;
-    parameter [PORT_WIDTH-1:0] ENGINE_ID = 0; 
-    parameter [STACK_WIDTH-1:0] STACK_ID = 0; 
+    parameter ENGINE_ID = 0;
+    parameter STACK_ID = 0; 
     localparam AXI_ADDR_WIDTH = ADDR_WIDTH + PORT_WIDTH + STACK_WIDTH; 
     localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH; 
 
@@ -39,9 +40,11 @@ module req2axi_tb(
 
     reg clk;
     reg rst_n;
+
     wire [REQ_WIDTH-1:0] req;
     reg valid_in;
     wire req_rdy;
+
     wire [AXI_ADDR_WIDTH-1:0] axi_awaddr;
     wire axi_awvalid;
     reg axi_awready;
@@ -49,6 +52,7 @@ module req2axi_tb(
     wire [1:0] axi_awburst;
     wire [2:0] axi_awsize;
     wire [BURST_LENGTH-1:0] axi_awlen;
+
     wire [AXI_ADDR_WIDTH-1:0] axi_araddr;
     wire axi_arvalid;
     reg axi_arready;
@@ -61,7 +65,15 @@ module req2axi_tb(
     reg req_type;
     reg [BURST_LENGTH-1:0] burst_len;
 
+    wire [ADDR_WIDTH-1:0] addr_out;
+    wire [PORT_WIDTH-1:0] port_out;
+    wire [STACK_WIDTH-1:0] stack_out;
+
     assign req = {addr, req_type, burst_len};
+
+    assign addr_out = (axi_awvalid) ? axi_awaddr[ADDR_WIDTH-1:0] : axi_araddr[ADDR_WIDTH-1:0];
+    assign port_out = (axi_awvalid) ? axi_awaddr[ADDR_WIDTH + PORT_WIDTH-1:ADDR_WIDTH] : axi_araddr[ADDR_WIDTH + PORT_WIDTH-1:ADDR_WIDTH];
+    assign stack_out = (axi_awvalid) ? axi_awaddr[AXI_ADDR_WIDTH-1:AXI_ADDR_WIDTH-STACK_WIDTH] : axi_awaddr[AXI_ADDR_WIDTH-1:AXI_ADDR_WIDTH-STACK_WIDTH];
 
     req2axi #(
         .ADDR_WIDTH(ADDR_WIDTH),
@@ -72,7 +84,7 @@ module req2axi_tb(
         .PORT_WIDTH(PORT_WIDTH),
         .ENGINE_ID(ENGINE_ID),
         .STACK_ID(STACK_ID)
-    ) uut (
+    ) req2axi_tb (
         .clk(clk),
         .rst_n(rst_n),
         .req_in(req),
@@ -93,7 +105,7 @@ module req2axi_tb(
         .axi_arsize(axi_arsize),
         .axi_arlen(axi_arlen)
     );
-    
+
     always begin
         clk = 1'b1;
         #5;
@@ -224,8 +236,5 @@ module req2axi_tb(
         #10;
         axi_arready = 1;
         
-
-
     end
-
 endmodule

@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 05/05/2025 04:02:32 PM
+// Create Date: 07/30/2025 01:41:50 PM
 // Design Name: 
-// Module Name: integration_tb
+// Module Name: integration_N_1_tb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,11 +20,12 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module integration_tb(
+module integration_N_1_tb(
 
     );
-    parameter N = 4;
-    parameter INPUT_DATA_WIDTH = 8;
+
+    parameter N = 1;
+    parameter INPUT_DATA_WIDTH = 32;
     parameter OUTPUT_DATA_WIDTH = 32;
 
     reg clk;
@@ -36,12 +37,12 @@ module integration_tb(
     wire valid_out;
     reg last_in;
     reg rdy_out;
-    wire [1:0] cnt;
+    wire cnt;
 
-    Integration #(
+    integration #(
         .N(N),
         .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH)
-    ) uut (
+    ) integration_i (
         .d_cnt(cnt),
         .clk(clk),
         .rst_n(rst_n),
@@ -68,100 +69,63 @@ module integration_tb(
 
         #10;
         rdy_out = 1;
-        last_in = 0;
 
         // one data strobe
         #10;
         valid_in = 1;
-        data_in = 8'h11;
-        #10;
-        data_in = 8'h22;
-        #10;
-        data_in = 8'h33;
-        #10;
-        data_in = 8'h44;
-        last_in = 1;
-        #10;
-        valid_in = 0;
-        last_in = 0;
-
-        // one data strobe
-        #20;
-        valid_in = 1;
-        data_in = 8'h55;
-        #10;
-        data_in = 8'h66;
-        #10;
-        data_in = 8'h77;
-        #10;
-        data_in = 8'h88;
+        data_in = 32'h11223344;
         last_in = 1;
         #10;
         valid_in = 0;
         last_in = 0;
         
+        #10;
+        valid_in = 1;
+        data_in = 32'h12345678;
+        last_in = 1;
+        #10;
+        valid_in = 0;
+        last_in = 0;
+
         #40;
 
         // two consecutive data strobe
         #10;
         valid_in = 1;
-        data_in = 8'h12;
-        #10;
-        data_in = 8'h34;
-        #10;
-        data_in = 8'h56;
-        #10;
-        data_in = 8'h78;
+        data_in = 32'h12478687;
         last_in = 1;
         #10;
-        data_in = 8'h22;
-        last_in = 0;
-        #10;
-        data_in = 8'h33;
-        #10;
-        data_in = 8'h44;
-        #10;
-        data_in = 8'h55;
-        last_in = 1;
+        data_in = 32'h22334455;
         #10;
         last_in = 0;
         valid_in = 0;
-
-        #10;
-        rdy_out = 0;
 
         #40;
 
-        // test rdy
+        // more than one cycle
         #10;
         valid_in = 1;
-        data_in = 8'h66;
-        #10;
-        data_in = 8'h77;
-        rdy_out = 1;
-        #10;
-        data_in = 8'h88;
-        #10;
-        data_in = 8'h99;
+        data_in = 32'h12564156;
         last_in = 1;
         #10;
-        last_in = 0;
-        data_in = 8'ha0;
+        data_in = 32'h15342664;
         #10;
-        data_in = 8'ha1;
+        data_in = 32'h55667788;
         rdy_out = 0;
         #10;
-        data_in = 8'ha2;
+        rdy_out = 1;
         #10;
-        data_in = 8'ha3;
-        last_in = 1;
+        rdy_out = 0;
+        data_in = 32'h12341234;
+        #20;
+        rdy_out = 1;
         #10;
         valid_in = 0;
         last_in = 0;
-        #20;
+        rdy_out = 0;
+        #10;
         rdy_out = 1;
-
+        
     end
-
 
 endmodule

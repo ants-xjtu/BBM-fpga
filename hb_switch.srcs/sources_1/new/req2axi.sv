@@ -3,7 +3,7 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 05/05/2025 08:12:14 PM
+// Create Date: 07/30/2025 11:16:24 AM
 // Design Name: 
 // Module Name: req2axi
 // Project Name: 
@@ -21,26 +21,27 @@
 
 
 module req2axi #(
-    parameter ADDR_WIDTH = 28,
+    parameter ADDR_WIDTH = 28, // address per port, 28 bits = 256MB per port
     parameter CMD_WIDTH = 1,
     parameter BURST_LENGTH = 4, // burst length (arlen/awlen), [0, 15]
     parameter BURST_SIZE = 5, // burst size (awsize/arsize), fixed 32 for HBM IP, i.e. 5 bits for 32
     parameter STACK_WIDTH = 1, // number of HBM stacks
-    parameter PORT_WIDTH = 4, // number of HBM pesudo channels
-    parameter [PORT_WIDTH-1:0] ENGINE_ID = 0, // identify axi ports
-    parameter [STACK_WIDTH-1:0] STACK_ID = 0, // identify stack
-    localparam AXI_ADDR_WIDTH = ADDR_WIDTH + PORT_WIDTH + STACK_WIDTH, // address used in AXI protocol
+    parameter AXI_PORT_WIDTH = 4, // number of HBM pesudo channels
+    parameter ENGINE_ID = 0, // identify axi ports
+    parameter STACK_ID = 0, // identify stack
+    localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH, // address used in AXI protocol
     localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter TCQ = 1
 )(
     // clock and reset
     input clk,
     input rst_n,
+    // req in
     input [REQ_WIDTH-1:0] req_in,
     input valid_in,
     output req_rdy,
     // AXI ports
-    // write address
+    // write address channel
     output [AXI_ADDR_WIDTH-1:0] axi_awaddr,
     output axi_awvalid,
     output [5:0] axi_awid,
@@ -48,7 +49,7 @@ module req2axi #(
     output [1:0] axi_awburst,
     output [2:0] axi_awsize,
     output [BURST_LENGTH-1:0] axi_awlen,
-    // read address
+    // read address channel
     output [AXI_ADDR_WIDTH-1:0] axi_araddr,
     output axi_arvalid,
     output [5:0] axi_arid,
@@ -67,26 +68,28 @@ module req2axi #(
     reg awvalid;
     reg arvalid;
     reg next_req_rdy;
+    reg [STACK_WIDTH-1:0] stack = STACK_ID;
+    reg [AXI_PORT_WIDTH-1:0] engine = ENGINE_ID;
 
     wire [BURST_LENGTH-1:0] burst_len = input_req[BURST_LENGTH-1:0];
     wire req_type = input_req[BURST_LENGTH];
-    wire [ADDR_WIDTH-BURST_LENGTH-1:0] addr = input_req[REQ_WIDTH-1:BURST_LENGTH+1]; 
+    wire [ADDR_WIDTH-BURST_SIZE-1:0] addr = input_req[REQ_WIDTH-1:BURST_LENGTH+1]; 
     wire is_read_req = (req_type == READ);
     wire is_write_req = (req_type == WRITE);
 
     // output logic
     assign axi_arid = 0;
     assign axi_awid = awid;
-    assign axi_awburst = 2'b01;
-    assign axi_arburst = 2'b01;
+    assign axi_awburst = 2'b01; // incremental burst
+    assign axi_arburst = 2'b01; // incremental burst
     assign axi_awsize = BURST_SIZE;
     assign axi_arsize = BURST_SIZE;
 
     assign axi_awlen = burst_len;
     assign axi_arlen = burst_len;
 
-    assign axi_awaddr = {STACK_ID, ENGINE_ID, addr, {BURST_LENGTH{1'b0}}};
-    assign axi_araddr = {STACK_ID, ENGINE_ID, addr, {BURST_LENGTH{1'b0}}}; 
+    assign axi_awaddr = {STACK_ID, ENGINE_ID, addr, {BURST_SIZE{1'b0}}};
+    assign axi_araddr = {STACK_ID, ENGINE_ID, addr, {BURST_SIZE{1'b0}}}; 
 
     assign axi_awvalid = is_write_req && req_valid;
     assign axi_arvalid = is_read_req && req_valid;
@@ -126,5 +129,4 @@ module req2axi #(
             end
         end
     end
-
 endmodule

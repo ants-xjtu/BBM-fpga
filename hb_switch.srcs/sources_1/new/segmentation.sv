@@ -78,37 +78,6 @@ module segmentation #(
         end
         else begin
             running <= #TCQ 1;
-            // if (valid_in) begin
-            //     input_data <= #TCQ data_in;
-            //     data_valid <= #TCQ 1;
-            //     if (N > 1) begin
-            //         cnt <= #TCQ cnt + 1;
-            //     end
-            // end
-            // else begin
-            //     if (last_data && rdy_out) begin
-            //         data_valid <= #TCQ 0;
-            //     end
-            // end
-            // if (valid_out && rdy_out && !last_data) begin
-            //     if (N > 1) begin
-            //         cnt <= #TCQ cnt + 1;
-            //     end
-            // end
-            // if (cnt == N - 1 && rdy_out) begin
-            //     if (N == 1 && valid_in != 1) begin
-            //         last_data <= #TCQ 0;
-            //     end
-            //     else begin
-            //         last_data <= #TCQ 1;
-            //     end
-            // end
-            // else if (last_data && !rdy_out) begin
-            //     last_data <= #TCQ 1;
-            // end
-            // else begin
-            //     last_data <= #TCQ 0;
-            // end
             case (state)
                 DATA_INVALID: begin
                     if (valid_in) begin

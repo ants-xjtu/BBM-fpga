@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 05/04/2025 04:30:38 PM
+// Create Date: 07/30/2025 01:24:49 PM
 // Design Name: 
-// Module Name: segmentation_tb
+// Module Name: segmentation_N_1_tb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,12 +20,13 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module segmentation_tb(
+module segmentation_N_1_tb(
 
     );
-    parameter N = 4;
+
+    parameter N = 1;
     parameter INPUT_DATA_WIDTH = 32;
-    parameter OUTPUT_DATA_WIDTH = 8;
+    parameter OUTPUT_DATA_WIDTH = 32;
     
     reg clk;
     reg rst_n;
@@ -36,11 +37,12 @@ module segmentation_tb(
     wire valid_out;
     wire last_out;
     reg rdy_out;
+    wire cnt;
 
     segmentation #(
         .N(N),
         .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH)
-    ) uut (
+    ) segmentation_i (
         .clk(clk),
         .rst_n(rst_n),
         .data_in(data_in),
@@ -49,7 +51,8 @@ module segmentation_tb(
         .data_out(data_out),
         .valid_out(valid_out),
         .last_out(last_out),
-        .rdy_out(rdy_out)
+        .rdy_out(rdy_out),
+        .d_cnt(cnt)
     );
 
     always begin
@@ -66,6 +69,13 @@ module segmentation_tb(
 
         #10;
         rdy_out = 1;
+        
+        // one data strobe
+        #10;
+        data_in = 32'h11223344;
+        valid_in = 1;
+        #10;
+        valid_in = 0;
 
         // one data strobe
         #10;
@@ -74,47 +84,37 @@ module segmentation_tb(
         #10;
         valid_in = 0;
 
-        #40;
-
-        // one data strobe
-        #10;
-        data_in = 32'h11223344;
-        valid_in = 1;
-        #10;
-        valid_in = 0;
-
-        #40;
-
         // two consecutive data strobe
         #10;
-        data_in = 32'h12478687;
         valid_in = 1;
+        data_in = 32'h50505050;
         #10;
-        data_in = 32'haa33dd55;
-        #40;
-        valid_in = 0;   
+        data_in = 32'h22334455;
+        #10;
+        valid_in = 0;
 
         #40;
 
         // data strob more than one cycle
-        #10;
-        data_in = 32'h55667788;
+        data_in = 32'h12564156;
         valid_in = 1;
         #10;
+        data_in = 32'h55667788;
+        #10;
+        data_in = 32'h15342664;
+        rdy_out = 0;
+        #10;
+        rdy_out = 1;
+        #10;
+        data_in = 32'haa33dd55;
+        rdy_out = 0;
+        #20;
+        rdy_out = 1;
+        #10;
         valid_in = 0;
-        #20;
         rdy_out = 0;
         #10;
         rdy_out = 1;
-        #10;
-        rdy_out = 0;
-        #20;
-        rdy_out = 1;
-        #10;
-        rdy_out = 0;
-        #10;
-        rdy_out = 1;
-
     end
 
 endmodule

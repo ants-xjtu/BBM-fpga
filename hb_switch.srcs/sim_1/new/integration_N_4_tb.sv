@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 05/05/2025 11:31:40 AM
+// Create Date: 07/30/2025 01:33:26 PM
 // Design Name: 
-// Module Name: segmentation_N_1_tb
+// Module Name: integration_N_4_tb
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,13 +20,14 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module segmentation_N_1_tb(
+module integration_N_4_tb(
 
     );
-    parameter N = 1;
-    parameter INPUT_DATA_WIDTH = 32;
+
+    parameter N = 4;
+    parameter INPUT_DATA_WIDTH = 8;
     parameter OUTPUT_DATA_WIDTH = 32;
-    
+
     reg clk;
     reg rst_n;
     reg [INPUT_DATA_WIDTH-1:0] data_in;
@@ -34,24 +35,24 @@ module segmentation_N_1_tb(
     wire rdy_in;
     wire [OUTPUT_DATA_WIDTH-1:0] data_out;
     wire valid_out;
-    wire last_out;
+    reg last_in;
     reg rdy_out;
-    wire cnt;
+    wire [1:0] cnt;
 
-    segmentation #(
+    integration #(
         .N(N),
         .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH)
-    ) uut (
+    ) integration_i (
+        .d_cnt(cnt),
         .clk(clk),
         .rst_n(rst_n),
         .data_in(data_in),
         .valid_in(valid_in),
+        .last_in(last_in),
         .rdy_in(rdy_in),
         .data_out(data_out),
         .valid_out(valid_out),
-        .last_out(last_out),
-        .rdy_out(rdy_out),
-        .d_cnt(cnt)
+        .rdy_out(rdy_out)
     );
 
     always begin
@@ -68,54 +69,100 @@ module segmentation_N_1_tb(
 
         #10;
         rdy_out = 1;
-        
-        // one data strobe
-        #10;
-        data_in = 32'h11223344;
-        valid_in = 1;
-        #10;
-        valid_in = 0;
+        last_in = 0;
 
         // one data strobe
         #10;
-        data_in = 32'h12345678;
         valid_in = 1;
+        data_in = 8'h11;
+        #10;
+        data_in = 8'h22;
+        #10;
+        data_in = 8'h33;
+        #10;
+        data_in = 8'h44;
+        last_in = 1;
         #10;
         valid_in = 0;
+        last_in = 0;
+
+        // one data strobe
+        #20;
+        valid_in = 1;
+        data_in = 8'h55;
+        #10;
+        data_in = 8'h66;
+        #10;
+        data_in = 8'h77;
+        #10;
+        data_in = 8'h88;
+        last_in = 1;
+        #10;
+        valid_in = 0;
+        last_in = 0;
+        
+        #40;
 
         // two consecutive data strobe
         #10;
         valid_in = 1;
-        data_in = 32'h50505050;
+        data_in = 8'h12;
         #10;
-        data_in = 32'h22334455;
+        data_in = 8'h34;
         #10;
+        data_in = 8'h56;
+        #10;
+        data_in = 8'h78;
+        last_in = 1;
+        #10;
+        data_in = 8'h22;
+        last_in = 0;
+        #10;
+        data_in = 8'h33;
+        #10;
+        data_in = 8'h44;
+        #10;
+        data_in = 8'h55;
+        last_in = 1;
+        #10;
+        last_in = 0;
         valid_in = 0;
+
+        #10;
+        rdy_out = 0;
 
         #40;
 
-        // data strob more than one cycle
-        data_in = 32'h12564156;
+        // test rdy
+        #10;
         valid_in = 1;
+        data_in = 8'h66;
         #10;
-        data_in = 32'h55667788;
-        #10;
-        data_in = 32'h15342664;
-        rdy_out = 0;
-        #10;
+        data_in = 8'h77;
         rdy_out = 1;
         #10;
-        data_in = 32'haa33dd55;
+        data_in = 8'h88;
+        #10;
+        data_in = 8'h99;
+        last_in = 1;
+        #10;
+        last_in = 0;
+        data_in = 8'ha0;
+        #10;
+        data_in = 8'ha1;
         rdy_out = 0;
-        #20;
-        rdy_out = 1;
+        #10;
+        data_in = 8'ha2;
+        #10;
+        data_in = 8'ha3;
+        last_in = 1;
         #10;
         valid_in = 0;
-        rdy_out = 0;
-        #10;
+        last_in = 0;
+        #20;
         rdy_out = 1;
-        
 
     end
+
 
 endmodule
