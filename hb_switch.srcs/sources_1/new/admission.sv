@@ -29,10 +29,10 @@ module admission #(
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter CELL_NUM_WIDTH = 10,
     parameter PKT_LEN_WIDTH = 14,
-    parameter PORT_NUM_WIDTH = 4,
+    parameter PORT_WIDTH = 4,
     parameter PORT_NUM = 4,
-    parameter CHANNEL_NUM = 4,
-    parameter CHANNEL_NUM_WIDTH = 4,
+    parameter AXI_PORT_NUM = 4,
+    parameter AXI_PORT_WIDTH = 4,
     parameter PD_ID_WIDTH = 20,
     localparam INTERLEAVE = 0,
     localparam PARALLEL = 1,
@@ -52,7 +52,7 @@ module admission #(
     output reg [PD_WIDTH-1:0] pd_out,
     output reg pd_valid_out,
     output reg pd_drop,
-    output reg [PORT_NUM_WIDTH-1:0] pd_port,
+    output reg [PORT_WIDTH-1:0] pd_port,
     // cell in
     input [CELL_DATA_WIDTH-1:0] cell_in,
     input cell_valid_in,
@@ -61,24 +61,25 @@ module admission #(
     output [CELL_DATA_WIDTH-1:0] cell_write,
     output reg cell_write_en,
     output cell_write_location,
-    output reg [PORT_NUM_WIDTH-1:0] cell_write_port,
+    output reg [PORT_WIDTH-1:0] cell_write_port,
     output [PD_ID_WIDTH-1:0] cell_write_pd_id,
     input [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_sram_addr,
     input [HBM_BUCKET_ADDR_WIDTH-1:0] next_hbm_bucket_addr,
     output reg [CELL_HBM_ADDR_WIDTH-1:0] cell_write_hbm_addr,
     output reg alloc_bucket,
-    input [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:CHANNEL_NUM-1],
+    output reg [AXI_PORT_WIDTH-1:0] cell_write_dram_axi_port,
+    input [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1],
     // counters
     input [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells,
     input [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1],
     input pd_global_queue_full [0:PORT_NUM-1],
-    input [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:CHANNEL_NUM-1]
+    input [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1]
     );
 
     parameter CELL_NUM_START = 0;
     parameter PKT_LEN_START = CELL_NUM_START + CELL_NUM_WIDTH;
     parameter PORT_START = PKT_LEN_START + PKT_LEN_WIDTH;
-    parameter PD_ID_START = PORT_START + PORT_NUM_WIDTH;
+    parameter PD_ID_START = PORT_START + PORT_WIDTH;
     parameter LOCATION_START = PD_ID_START + PD_ID_WIDTH;
 
     parameter SRAM_TAIL_START = LOCATION_START + 1;
@@ -99,7 +100,7 @@ module admission #(
 
     wire [CELL_NUM_WIDTH-1:0] cell_num = pd[CELL_NUM_WIDTH-1:CELL_NUM_START];
     wire [PKT_LEN_WIDTH-1:0] pkt_len = pd[PKT_LEN_START+PKT_LEN_WIDTH-1:PKT_LEN_START];
-    wire [PORT_NUM_WIDTH-1:0] port = pd[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+    wire [PORT_WIDTH-1:0] port = pd[PORT_START+PORT_WIDTH-1:PORT_START];
 
     reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_tail;
     reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_head;
@@ -109,7 +110,7 @@ module admission #(
 
     reg [HBM_BUCKET_ADDR_WIDTH-1:0] hbm_bucket_addr;
     reg [CELL_WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr; 
-    reg [CHANNEL_NUM_WIDTH-1:0] ch;
+    reg [AXI_PORT_WIDTH-1:0] ch;
 
     assign cell_write = cell_in;
     assign cell_write_location = location;
@@ -117,10 +118,10 @@ module admission #(
 
     always @(*) begin
         if (ADDR_MAP == INTERLEAVE) begin
-            ch = next_hbm_bucket_addr[1:0];
+            cell_write_dram_axi_port = next_hbm_bucket_addr[1:0];
         end
         else begin
-            ch = 0;
+            cell_write_dram_axi_port = 0;
         end
     end
 
@@ -149,17 +150,17 @@ module admission #(
                 IDLE: begin
                     if (pd_valid_in) begin
                         if ((free_sram_cells > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START]] == 0)) begin
+                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
                             // to sram
                             location <= #TCQ 0;
                             state <= #TCQ PD_FIRST;
                             cell_write_en <= #TCQ 1;
                             cnt <= #TCQ 1;
                             pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
                         end
                         else if ((free_wbuffer_cells[ch] > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START]] == 0)) begin
+                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
                             // to dram
                             location <= #TCQ 1;
                             state <= #TCQ PD_FIRST;
@@ -173,7 +174,7 @@ module admission #(
                             cnt <= #TCQ 1;
                             cell_num_in_bucket <= #TCQ 1;
                             pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
                         end
                         else begin
                             // drop
@@ -237,17 +238,17 @@ module admission #(
                     pd_port <= #TCQ port;
                     if (pd_valid_in) begin
                         if ((free_sram_cells > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START]] == 0)) begin
+                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
                             // to sram
                             location <= #TCQ 0;
                             state <= #TCQ PD_FIRST;
                             cell_write_en <= #TCQ 1;
                             cnt <= #TCQ 1;
                             pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
                         end
                         else if ((free_wbuffer_cells[ch] > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START]] == 0)) begin
+                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
                             // to dram
                             location <= #TCQ 1;
                             state <= #TCQ PD_FIRST;
@@ -261,7 +262,7 @@ module admission #(
                             cnt <= #TCQ 1;
                             cell_num_in_bucket <= #TCQ 1;
                             pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
                         end
                         else begin
                             // drop
@@ -288,17 +289,17 @@ module admission #(
                     pd_drop <= #TCQ 1;
                     if (pd_valid_in) begin
                         if ((free_sram_cells > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START]] == 0)) begin
+                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
                             // to sram
                             location <= #TCQ 0;
                             state <= #TCQ PD_FIRST;
                             cell_write_en <= #TCQ 1;
                             cnt <= #TCQ 1;
                             pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
                         end
                         else if ((free_wbuffer_cells[ch] > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START]] == 0)) begin
+                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
                             // to dram
                             location <= #TCQ 1;
                             state <= #TCQ PD_FIRST;
@@ -312,7 +313,7 @@ module admission #(
                             cnt <= #TCQ 1;
                             cell_num_in_bucket <= #TCQ 1;
                             pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
                         end
                         else begin
                             // drop

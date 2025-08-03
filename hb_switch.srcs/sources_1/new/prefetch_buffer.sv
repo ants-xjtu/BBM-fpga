@@ -32,7 +32,8 @@ module prefetch_buffer #(
     parameter CELL_ID_WIDTH = 64,
     parameter PREFETCH_PD_ADDR_WIDTH = 4,
     parameter PORT_NUM = 4,
-    parameter PORT_NUM_WIDTH = 4,
+    parameter PORT_WIDTH = 4,
+    parameter AXI_PORT_WIDTH = 4,
     parameter CELL_NUM_WIDTH = 10,
     parameter PKT_LEN_WIDTH = 14,
     localparam INTERLEAVE = 0,
@@ -50,7 +51,7 @@ module prefetch_buffer #(
     // PD out
     output reg [PD_ID_WIDTH-1:0] pd_id_out,
     output reg pd_valid_out,
-    output reg [PORT_NUM_WIDTH-1:0] port_txmit,
+    output reg [PORT_WIDTH-1:0] port_txmit,
     output free_bucket,
     output [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr,
     // cell in
@@ -76,6 +77,7 @@ module prefetch_buffer #(
     output read_from_sram, // whether to read from sram
     output read_from_dram, // whther to read from hbm
     input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // if read from sram, the next cell read addr
+    output [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port, 
     // queue info
     output pd_prefetch_queue_full [0:PORT_NUM-1],
     // debug
@@ -87,7 +89,7 @@ module prefetch_buffer #(
     output [CELL_DATA_WIDTH-1:0] d_cell_read_prefetch_data,
     output [PD_WIDTH-1:0] d_pd_prefetch,
     output d_pd_prefetch_valid,
-    output [PORT_NUM_WIDTH-1:0] d_pd_prefetch_port,
+    output [PORT_WIDTH-1:0] d_pd_prefetch_port,
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_next_prefetch_addr,
     output d_egp_cell_data_valid [0:PORT_NUM-1],
     output d_egp_cell_next_read_addr_valid [0:PORT_NUM-1],
@@ -102,11 +104,11 @@ module prefetch_buffer #(
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_tail [0:PORT_NUM-1],
     output d_egp_addr_valid [0:PORT_NUM-1],
     output [1:0] d_egp_state [0:PORT_NUM-1],
-    output [PORT_NUM_WIDTH-1:0] d_egp_cnt [0:PORT_NUM-1],
+    output [PORT_WIDTH-1:0] d_egp_cnt [0:PORT_NUM-1],
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1],
     output d_egp_cell_read_en [0:PORT_NUM-1],
-    output [PORT_NUM_WIDTH-1:0] d_port_en,
-    output [PORT_NUM_WIDTH-1:0] d_port_enabled
+    output [PORT_WIDTH-1:0] d_port_en,
+    output [PORT_WIDTH-1:0] d_port_enabled
     );
 
     localparam PREFETCH_BUFFER_SIZE = 1 << CELL_PREFETCH_ADDR_WIDTH; // number of cells in prefetch buffer
@@ -118,7 +120,7 @@ module prefetch_buffer #(
     // pd out from prefetch request
     wire [PD_WIDTH-1:0] pd_prefetch;
     wire pd_prefetch_valid;
-    wire [PORT_NUM_WIDTH-1:0] pd_prefetch_port;
+    wire [PORT_WIDTH-1:0] pd_prefetch_port;
 
     // prefetch cell memory alloc port
     wire alloc_prefetch;
@@ -165,9 +167,9 @@ module prefetch_buffer #(
     wire [PD_ID_WIDTH-1:0] egp_pd_id_out [0:PORT_NUM-1];
 
     // store last port enabled
-    reg [PORT_NUM_WIDTH-1:0] port_en;
-    reg [PORT_NUM_WIDTH-1:0] port_enabled;
-    reg [PORT_NUM_WIDTH-1:0] port_cnt; // port turn cnt
+    reg [PORT_WIDTH-1:0] port_en;
+    reg [PORT_WIDTH-1:0] port_enabled;
+    reg [PORT_WIDTH-1:0] port_cnt; // port turn cnt
 
     assign read_from_sram = cell_read_en & (~to_dram);
     assign read_from_dram = cell_read_en & to_dram;
@@ -206,7 +208,7 @@ module prefetch_buffer #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
         .ADDR_MAP(ADDR_MAP),
         .TCQ(TCQ)
     ) prefetch_request_i (
@@ -228,11 +230,12 @@ module prefetch_buffer #(
         .cell_read_id(cell_read_id),
         .cell_read_location(to_dram),
         .cell_read_pd_id(cell_read_pd_id),
+        .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .next_cell_prefetch_addr(cell_alloc_prefetch_addr),
         .next_cell_sram_addr(next_cell_sram_addr),
         .alloc_prefetch(alloc_prefetch)
     );
-    
+
     integer j;
     always @(*) begin
         cell_read_prefetch_en = 0;
@@ -362,7 +365,7 @@ module prefetch_buffer #(
             egress_pipeline #(
                 .PORT_ID(i),
                 .PORT_NUM(PORT_NUM),
-                .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+                .PORT_WIDTH(PORT_WIDTH),
                 .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
                 .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
                 .CELL_NUM_WIDTH(CELL_NUM_WIDTH),

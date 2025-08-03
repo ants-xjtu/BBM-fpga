@@ -22,9 +22,9 @@
 
 module statistics #(
     parameter PORT_NUM = 4,
-    parameter PORT_NUM_WIDTH = 4,
-    parameter CHANNEL_NUM = 4,
-    parameter CELL_SRAM_ADDR_WIDTH = 12,
+    parameter PORT_WIDTH = 4,
+    parameter AXI_PORT_NUM = 4,
+    parameter CELL_GLOBAL_NUM_WIDTH = 12,
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter PD_NUM_WIDTH = 32,
     parameter TCQ = 1
@@ -38,22 +38,22 @@ module statistics #(
     output [PD_NUM_WIDTH:0] dropped_pd, // total numbers of dropped PD
     output [PD_NUM_WIDTH:0] buffered_pd, // numbers of PD buffered 
     // cell
-    output [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells,
-    output [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:CHANNEL_NUM-1],
-    input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:CHANNEL_NUM-1],
+    output [CELL_GLOBAL_NUM_WIDTH:0] free_sram_cells,
+    output [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1],
+    input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:AXI_PORT_NUM-1],
     // queue
-    output [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1], // numbered as cells
+    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:AXI_PORT_NUM-1], // numbered as cells
     // control signal
     input pd_enqueue,
     input pd_dequeue,
     input pd_drop,
     input cell_write_en,
-    input [PORT_NUM_WIDTH-1:0] cell_write_port,
+    input [PORT_WIDTH-1:0] cell_write_port,
     input cell_read_en,
-    input [PORT_NUM_WIDTH-1:0] cell_read_port
+    input [PORT_WIDTH-1:0] cell_read_port
     );
 
-    parameter MAX_SRAM_CELLS = 1 << CELL_SRAM_ADDR_WIDTH;
+    parameter MAX_CELL_NUM = 1 << CELL_GLOBAL_NUM_WIDTH;
     parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << CELL_WBUFFER_ADDR_WIDTH;
 
     // internal counters
@@ -61,8 +61,8 @@ module statistics #(
     reg [PD_NUM_WIDTH:0] pd_dropped;
     reg [PD_NUM_WIDTH:0] pd_buffered;
 
-    reg [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len_per_port [0:PORT_NUM-1];
-    reg [CELL_SRAM_ADDR_WIDTH:0] cell_sram_free;
+    reg [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len_per_port [0:AXI_PORT_NUM-1];
+    reg [CELL_GLOBAL_NUM_WIDTH:0] cell_sram_free;
 
     // outputs
     assign total_pd = pd_accepted + pd_dropped;
@@ -86,7 +86,7 @@ module statistics #(
             pd_accepted <= #TCQ 0;
             pd_dropped <= #TCQ 0;
             pd_buffered <= #TCQ 0;
-            cell_sram_free <= #TCQ MAX_SRAM_CELLS;
+            cell_sram_free <= #TCQ MAX_CELL_NUM;
             for (j = 0; j < PORT_NUM; j = j + 1) begin
                 pd_global_queue_len_per_port[j] <= #TCQ 0;
             end

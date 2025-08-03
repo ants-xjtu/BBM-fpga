@@ -30,11 +30,12 @@ module switch_core #(
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
     parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 10,
+    parameter CELL_GLOBAL_NUM_WIDTH = 12,
     parameter PKT_LEN_WIDTH = 14,
-    parameter PORT_NUM_WIDTH = 4,
+    parameter PORT_WIDTH = 4,
     parameter PORT_NUM = 4,
-    parameter CHANNEL_NUM = 4,
-    parameter CHANNEL_NUM_WIDTH = 4,
+    parameter AXI_PORT_NUM = 4,
+    parameter AXI_PORT_WIDTH = 4,
     parameter PD_ID_WIDTH = 20,
     parameter PD_NUM_WIDTH = 32,
     localparam INTERLEAVE = 0,
@@ -53,25 +54,26 @@ module switch_core #(
     output pd_rd,
     // PD out
     output pd_valid_out,
-    output [PORT_NUM_WIDTH-1:0] port_txmit,
+    output [PORT_WIDTH-1:0] port_txmit,
     // cell in
     input [CELL_DATA_WIDTH-1:0] cell_in,
     input cell_valid_in,
     output cell_rd,
     // cell out
     output cell_valid_out,
-    // cell write to dram
+    // cell write request to dram
     output [CELL_DATA_WIDTH-1:0] cell_dram_write,
     output [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr,
     output cell_dram_write_en,
-    output [PORT_NUM_WIDTH-1:0] cell_dram_write_port,
+    output [PORT_WIDTH-1:0] cell_dram_write_port,
     output [PD_ID_WIDTH-1:0] cell_dram_write_pd_id,
-    input [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:CHANNEL_NUM-1],
+    output [AXI_PORT_WIDTH-1:0] cell_dram_write_axi_port, // determines which hbm channel to write
+    input [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1],
     // cell read from dram
     input [CELL_DATA_WIDTH-1:0] cell_dram_read,
     input [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_dram_prefetch_addr,
     input [CELL_ID_WIDTH-1:0] cell_dram_id,
-    input [PORT_NUM_WIDTH-1:0] cell_dram_read_port,
+    input [PORT_WIDTH-1:0] cell_dram_read_port,
     input cell_dram_valid,
     output cell_dram_rd,
     // cell read request to dram
@@ -80,14 +82,16 @@ module switch_core #(
     output [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr,
     output [PD_ID_WIDTH-1:0] cell_read_dram_pd_id,
     output [CELL_ID_WIDTH-1:0] cell_read_dram_id,
-    output [PORT_NUM_WIDTH-1:0] cell_read_dram_port,
+    output [PORT_WIDTH-1:0] cell_read_dram_port,
+    output [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port,
     input cell_read_dram_rd,
     // counters
-    input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:CHANNEL_NUM-1],
+    input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:AXI_PORT_NUM-1],
     output [PD_NUM_WIDTH:0] total_pd,
     output [PD_NUM_WIDTH:0] accepted_pd,
     output [PD_NUM_WIDTH:0] dropped_pd,
-    output [PD_NUM_WIDTH:0] buffered_pd
+    output [PD_NUM_WIDTH:0] buffered_pd,
+    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1]
     );
 
     localparam SRAM_READ_DATA_WIDTH = CELL_ID_WIDTH + CELL_PREFETCH_ADDR_WIDTH + CELL_DATA_WIDTH;
@@ -115,18 +119,18 @@ module switch_core #(
     // cell memory write port
     wire [CELL_DATA_WIDTH-1:0] cell_write;
     wire cell_write_en;
-    wire [PORT_NUM_WIDTH-1:0] cell_write_port;
+    wire [PORT_WIDTH-1:0] cell_write_port;
 
     wire [CELL_DATA_WIDTH-1:0] cell_sram_write;
     wire [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_write_addr;
     wire cell_sram_write_en;
     wire cell_write_to_dram;
-    wire [PORT_NUM_WIDTH-1:0] cell_sram_write_port;
+    wire [PORT_WIDTH-1:0] cell_sram_write_port;
 
     // sram read data in
     wire [CELL_SRAM_ADDR_WIDTH-1:0] cell_read_sram_addr;
     wire cell_read_sram_valid;
-    wire [PORT_NUM_WIDTH-1:0] cell_read_sram_port;
+    wire [PORT_WIDTH-1:0] cell_read_sram_port;
     wire [CELL_ID_WIDTH-1:0] cell_read_sram_id;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_sram_prefetch_addr;
 
@@ -146,14 +150,13 @@ module switch_core #(
 
     // statistics counters
     wire [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells;
-    wire [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:CHANNEL_NUM_WIDTH-1];
-    wire [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
+    wire [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1];
     wire pd_global_queue_full [0:PORT_NUM-1];
 
     // pd from admission to queuing system
     wire [PD_WIDTH-1:0] pd_admin;
     wire pd_admin_valid;
-    wire [PORT_NUM_WIDTH-1:0] pd_admin_port;
+    wire [PORT_WIDTH-1:0] pd_admin_port;
     wire pd_admin_drop;
 
     // pd from queuing system to prefetch buffer
@@ -173,7 +176,7 @@ module switch_core #(
     // prefetch request
     wire cell_read_id;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_prefetch_addr;
-    wire [PORT_NUM_WIDTH-1:0] cell_read_port;
+    wire [PORT_WIDTH-1:0] cell_read_port;
 
     assign cell_read_sram_prefetch_addr = cell_read_prefetch_addr;
     assign cell_read_dram_prefetch_addr = cell_read_prefetch_addr;
@@ -219,10 +222,10 @@ module switch_core #(
         .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .CHANNEL_NUM(CHANNEL_NUM),
-        .CHANNEL_NUM_WIDTH(CHANNEL_NUM_WIDTH),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
+        .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .PD_ID_WIDTH(PD_ID_WIDTH),
         .ADDR_MAP(ADDR_MAP),
         .TCQ(TCQ)
@@ -247,6 +250,7 @@ module switch_core #(
         .cell_write_port(cell_write_port),
         .cell_write_pd_id(cell_dram_write_pd_id),
         .cell_write_sram_addr(cell_sram_write_addr),
+        .cell_write_dram_axi_port(cell_write_dram_axi_port),
         .next_hbm_bucket_addr(next_hbm_bucket_addr),
         .cell_write_hbm_addr(cell_dram_write_addr),
         .alloc_bucket(alloc_bucket),
@@ -273,7 +277,7 @@ module switch_core #(
         .PD_WIDTH(PD_WIDTH),
         .GLOBAL_PD_ADDR_WIDTH(GLOBAL_PD_ADDR_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
         .TCQ(TCQ)
     ) queuing_system_i (
         .clk(clk),
@@ -312,7 +316,7 @@ module switch_core #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
         .ADDR_MAP(ADDR_MAP),
@@ -344,6 +348,7 @@ module switch_core #(
         .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
         .cell_read_id(cell_read_id),
         .cell_read_pd_id(cell_read_dram_pd_id),
+        .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .cell_prefetch_addr(cell_read_prefetch_addr),
         .read_from_sram(cell_read_sram_valid),
         .read_from_dram(cell_read_dram_valid),
@@ -372,7 +377,7 @@ module switch_core #(
 
     statistics #(
         .PORT_NUM(PORT_NUM),
-        .CHANNEL_NUM(CHANNEL_NUM),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
         .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
         .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),

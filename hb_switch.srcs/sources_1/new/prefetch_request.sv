@@ -31,7 +31,8 @@ module prefetch_request #(
     parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 10,
     parameter PKT_LEN_WIDTH = 14,
-    parameter PORT_NUM_WIDTH = 4,
+    parameter PORT_WIDTH = 4,
+    parameter AXI_PORT_WIDTH = 4,
     localparam INTERLEAVE = 0,
     localparam PARALLEL = 1,
     parameter ADDR_MAP = INTERLEAVE,
@@ -47,7 +48,7 @@ module prefetch_request #(
     // PD out
     output reg [PD_WIDTH-1:0] pd_out,
     output reg pd_valid_out,
-    output reg [PORT_NUM_WIDTH-1:0] pd_port,
+    output reg [PORT_WIDTH-1:0] pd_port,
     output reg free_bucket,
     output reg [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr,
     // read request out
@@ -59,6 +60,7 @@ module prefetch_request #(
     output reg [CELL_ID_WIDTH-1:0] cell_read_id,
     output cell_read_location,
     output [PD_ID_WIDTH-1:0] cell_read_pd_id,
+    output reg [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port,
     // memery alloc port
     input [CELL_PREFETCH_ADDR_WIDTH-1:0] next_cell_prefetch_addr, // next cell write addr of prefetch buffer
     input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // next cell read addr of on-chip shared buffer
@@ -73,7 +75,7 @@ module prefetch_request #(
     parameter CELL_NUM_START = 0;
     parameter PKT_LEN_START = CELL_NUM_START + CELL_NUM_WIDTH;
     parameter PORT_START = PKT_LEN_START + PKT_LEN_WIDTH;
-    parameter PD_ID_START = PORT_START + PORT_NUM_WIDTH;
+    parameter PD_ID_START = PORT_START + PORT_WIDTH;
     parameter LOCATION_START = PD_ID_START + PD_ID_WIDTH;
 
     parameter SRAM_TAIL_START = LOCATION_START + 1;
@@ -90,7 +92,7 @@ module prefetch_request #(
 
     wire [CELL_NUM_WIDTH-1:0] cell_num = pd[CELL_NUM_WIDTH-1:CELL_NUM_START];
     wire [PKT_LEN_WIDTH-1:0] pkt_len = pd[PKT_LEN_START+PKT_LEN_WIDTH-1:PKT_LEN_START];
-    wire [PORT_NUM_WIDTH-1:0] port = pd[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+    wire [PORT_WIDTH-1:0] port = pd[PORT_START+PORT_WIDTH-1:PORT_START];
     wire [PD_ID_WIDTH-1:0] pd_id = pd[PD_ID_START+PD_ID_WIDTH-1:PD_ID_START];
     wire location = pd[LOCATION_START];
 
@@ -112,6 +114,15 @@ module prefetch_request #(
     assign cell_read_prefetch_addr = next_cell_prefetch_addr;
     assign cell_read_pd_id = pd_id;
     assign cell_read_location = location;
+
+    always @(*) begin
+        if (ADDR_MAP == INTERLEAVE) begin
+            cell_read_dram_axi_port = hbm_bucket_addr[1:0];
+        end
+        else begin
+            cell_read_dram_axi_port = 0;
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
