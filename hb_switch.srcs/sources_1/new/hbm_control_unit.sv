@@ -21,7 +21,7 @@
 
 
 module hbm_control_unit #(
-    parameter CELL_DATA_WIDTH = 2048,
+    parameter TXN_DATA_WIDTH = 2048,
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
     parameter CELL_HBM_ADDR_WIDTH = 23,
@@ -37,11 +37,12 @@ module hbm_control_unit #(
     input clk,
     input rst_n,
     // cell write request
-    input [CELL_DATA_WIDTH-1:0] cell_write,
+    input [TXN_DATA_WIDTH-1:0] cell_write,
     input cell_write_en,
-    input cell_write_pd_id,
+    input [PD_ID_WIDTH-1:0] cell_write_pd_id,
     input [CELL_HBM_ADDR_WIDTH-1:0] cell_write_hbm_addr,
     output [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr,
+    output [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells,
     // cell read request
     input cell_read_en,
     input [CELL_ID_WIDTH-1:0] cell_read_id_in,
@@ -50,25 +51,28 @@ module hbm_control_unit #(
     input [PD_ID_WIDTH-1:0] cell_read_pd_id,
     input [CELL_HBM_ADDR_WIDTH-1:0] cell_read_hbm_addr,
     // cell read to switch
-    output reg [CELL_DATA_WIDTH-1:0] cell_read_to_switch,
+    output reg [TXN_DATA_WIDTH-1:0] cell_read_to_switch,
     output [CELL_ID_WIDTH-1:0] cell_read_id_out,
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_prefetch_addr_out,
     output cell_read_valid_out,
     input cell_read_to_switch_rd,
     // cell read from dram
-    input [CELL_DATA_WIDTH-1:0] cell_read_from_dram,
+    input [TXN_DATA_WIDTH-1:0] cell_read_from_dram,
     input cell_read_from_dram_valid,
     output cell_read_from_dram_rd,
     // cell write to dram
-    output [CELL_DATA_WIDTH-1:0] cell_write_to_dram,
+    output [TXN_DATA_WIDTH-1:0] cell_write_to_dram,
+    output cell_write_to_dram_valid,
+    input cell_write_to_dram_rd,
+    // request to dram
     output [REQ_WIDTH-1:0] req_to_dram,
     output reg req_to_dram_valid,
-    output req_to_dram_rd
+    input req_to_dram_rd
     );
 
     localparam HBM_DATA_WIDTH = 256;
 
-    localparam WRITE_META_WIDTH = CELL_DATA_WIDTH + CELL_HBM_ADDR_WIDTH;
+    localparam WRITE_META_WIDTH = TXN_DATA_WIDTH + CELL_HBM_ADDR_WIDTH;
     localparam READ_META_WIDTH = CELL_ID_WIDTH + CELL_PREFETCH_ADDR_WIDTH + CELL_HBM_ADDR_WIDTH;
     localparam WRITE_REQ_WIDTH = CELL_WBUFFER_ADDR_WIDTH + PD_ID_WIDTH;
     localparam READ_REQ_WIDTH = CELL_WBUFFER_ADDR_WIDTH + PD_ID_WIDTH;
@@ -82,11 +86,11 @@ module hbm_control_unit #(
     localparam READ_META_CELL_ID_START = READ_META_PREFETCH_ADDR_START + CELL_PREFETCH_ADDR_WIDTH;
 
     // req out    
-    wire [BURST_LENGTH-1:0] burst_len = CELL_DATA_WIDTH / HBM_DATA_WIDTH;
+    wire [BURST_LENGTH-1:0] burst_len = TXN_DATA_WIDTH / HBM_DATA_WIDTH;
     wire [CELL_HBM_ADDR_WIDTH-1:0] req_to_dram_read_addr;
     wire [CELL_HBM_ADDR_WIDTH-1:0] req_to_dram_write_addr;
     wire [CELL_HBM_ADDR_WIDTH-1:0] req_to_dram_addr;
-    wire [CELL_DATA_WIDTH-1:0] req_to_dram_data;
+    wire [TXN_DATA_WIDTH-1:0] req_to_dram_data;
     reg req_type;
 
     // wbuffer map
@@ -120,8 +124,8 @@ module hbm_control_unit #(
     wire rreq_rd;
 
     // read out to switch
-    wire [CELL_DATA_WIDTH-1:0] cell_from_wbuffer;
-    wire [CELL_DATA_WIDTH-1:0] cell_from_dram;
+    wire [TXN_DATA_WIDTH-1:0] cell_from_wbuffer;
+    wire [TXN_DATA_WIDTH-1:0] cell_from_dram;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_from_wbuffer_prefetch_addr;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_from_dram_prefetch_addr;
     wire cell_from_wbuffer_valid;
@@ -145,7 +149,7 @@ module hbm_control_unit #(
     assign rreq_in = {cell_read_wbuffer_addr, cell_read_pd_id};
     assign rreq_meta = {cell_read_id_in, cell_read_prefetch_addr_in, cell_read_hbm_addr};
 
-    assign req_to_dram_data = wbuffer_read_data[WRITE_META_CELL_DATA_START+CELL_DATA_WIDTH-1:WRITE_META_CELL_DATA_START];
+    assign req_to_dram_data = wbuffer_read_data[WRITE_META_CELL_DATA_START+TXN_DATA_WIDTH-1:WRITE_META_CELL_DATA_START];
     assign req_to_dram_write_addr = wbuffer_read_data[WRITE_META_HBM_ADDR_START+CELL_HBM_ADDR_WIDTH-1:WRITE_META_HBM_ADDR_START];
     assign req_to_dram_read_addr = rreq_meta_out[READ_META_HBM_ADDR_START+CELL_HBM_ADDR_WIDTH-1:READ_META_HBM_ADDR_START];
     assign req_to_dram_prefetch_addr = rreq_meta_out[READ_META_PREFETCH_ADDR_START+CELL_PREFETCH_ADDR_WIDTH-1:READ_META_PREFETCH_ADDR_START];
@@ -346,7 +350,7 @@ module hbm_control_unit #(
     );
 
     hbm_read_cell_fifo #(
-        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .CELL_DATA_WIDTH(TXN_DATA_WIDTH),
         .CELL_RBUFFER_ADDR_WIDTH(CELL_RBUFFER_ADDR_WIDTH)
     ) hbm_read_cell_fifo_wbuffer_i (
         .clk(clk),
@@ -376,7 +380,7 @@ module hbm_control_unit #(
     );
 
     hbm_read_cell_fifo #(
-        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .CELL_DATA_WIDTH(TXN_DATA_WIDTH),
         .CELL_RBUFFER_ADDR_WIDTH(CELL_RBUFFER_ADDR_WIDTH)
     ) hbm_read_cell_fifo_dram_i (
         .clk(clk),

@@ -22,7 +22,7 @@
 
 module hbm_interface #(
     parameter TXN_DATA_WIDTH = 2048, // data width in one txn
-    parameter ADDR_WIDTH = 28, // address width per AXI ports
+    parameter ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
     parameter CMD_WIDTH = 1,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
@@ -30,7 +30,7 @@ module hbm_interface #(
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
-    localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH,
+    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + CMD_WIDTH + BURST_LENGTH,
     parameter TCQ = 1
 )(
     input HBM_REF_CLK_0,
@@ -50,7 +50,7 @@ module hbm_interface #(
     output [5:0] wresp_id [0:AXI_PORT_NUM-1]
     );
 
-    localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH;
+    localparam AXI_ADDR_WIDTH = ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
     localparam HBM_DATA_WIDTH = 256;
     localparam N = TXN_DATA_WIDTH / HBM_DATA_WIDTH;
 
@@ -95,7 +95,7 @@ module hbm_interface #(
         for (i = 0; i < AXI_PORT_WIDTH; i++) begin: wr_eng_set
             wr_engine #(
                 .N(N),
-                .ADDR_WIDTH(ADDR_WIDTH),
+                .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
                 .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
                 .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
                 .CMD_WIDTH(CMD_WIDTH),
