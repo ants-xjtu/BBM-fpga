@@ -156,33 +156,33 @@ hybrid buffer router
 ├── switch_top_hybrid.sv                        : switch_top_hybrid module
 │   ├── switch_core.sv                          : switch_core module
 │   │   ├── admission.sv                        : admission module             	
-│   │   ├── statistics.sv				        : statistics module
-│   │   ├── queuing_system.sv			        : queuing_system module
-│   │   │   ├── global_pd_fifo.sv			    : global_pd_fifo module
-│   │   │   └── pd_arbitrator.sv			    : pd_arbitrator module
-│   │   ├── global_shared_mem.sv		        : global_shared_mem module
-│   │   ├── pd_id_list.sv				        : pd_id_list module
-│   │   ├── hbm_bucket_list.sv			        : hbm_bucket_list module
-│   │   ├── prefetch_buffer.sv			        : prefetch_buffer module
-│   │   │   ├── prefetch_request.sv			    : prefetch_request module
-│   │   │   ├── prefetch_shared_mem.sv		    : prefetch_shared_mem module
-│   │   │   ├── egress_pipeline.sv			    : egress_pipeline module
-│   │   │   ├── prefetch_pd_fifo.sv			    : prefetch_pd_fifo module
-│   │   │   └── cell_arbitrator.sv			    : cell_arbitrator module
-│   ├── hbm_mmu.sv				                : hbm_mmu module
-│   │   ├── hbm_control_unit.sv			        : hbm_control_unit module
-│   │   │   ├── wbuffer.sv				        : wbuffer module
-│   │   │   ├── read_first_scheduler.sv		    : read_first_scheduler module
+│   │   ├── statistics.sv                       : statistics module
+│   │   ├── queuing_system.sv                   : queuing_system module
+│   │   │   ├── global_pd_fifo.sv               : global_pd_fifo module
+│   │   │   └── pd_arbitrator.sv                : pd_arbitrator module
+│   │   ├── global_shared_mem.sv                : global_shared_mem module
+│   │   ├── pd_id_list.sv                       : pd_id_list module
+│   │   ├── hbm_bucket_list.sv                  : hbm_bucket_list module
+│   │   ├── prefetch_buffer.sv                  : prefetch_buffer module
+│   │   │   ├── prefetch_request.sv             : prefetch_request module
+│   │   │   ├── prefetch_shared_mem.sv          : prefetch_shared_mem module
+│   │   │   ├── egress_pipeline.sv              : egress_pipeline module
+│   │   │   ├── prefetch_pd_fifo.sv             : prefetch_pd_fifo module
+│   │   │   └── cell_arbitrator.sv              : cell_arbitrator module
+│   ├── hbm_mmu.sv                              : hbm_mmu module
+│   │   ├── hbm_control_unit.sv                 : hbm_control_unit module
+│   │   │   ├── wbuffer.sv                      : wbuffer module
+│   │   │   ├── read_first_scheduler.sv         : read_first_scheduler module
 │   │   │   ├── hbm_write_req_fifo.sv           : hbm_write_req_fifo module
 │   │   │   ├── hbm_read_req_fifo.sv            : hbm_read_req_fifo module
 │   │   │   ├── wbuffer_read_req_fifo.sv        : wbuffer_read_req_fifo module
 │   │   │   ├── hbm_read_meta_fifo.sv           : hbm_read_meta_fifo module
-│   │   │   └── hbm_read_data_fifo.sv			: hbm_read_data_fifo module
-│   └── hbm_interface.sv				        : hbm_interface module
-│       └── wr_eng.sv				            : wr_engine module
-│           ├── segmentation.sv			        : segmentation module
-│           ├── integration.sv				    : integration module
-│           └── req2axi.sv				        : req2axi module
+│   │   │   └── hbm_read_data_fifo.sv           : hbm_read_data_fifo module
+│   └── hbm_interface.sv                        : hbm_interface module
+│       └── wr_eng.sv                           : wr_engine module
+│           ├── segmentation.sv                 : segmentation module
+│           ├── integration.sv                  : integration module
+│           └── req2axi.sv                      : req2axi module
 ├── switch_traffic_generator.sv                 : switch_traffic_generator module
 └── hbm_traffic_generator.sv                    : hbm_traffic_generator module
 ```
