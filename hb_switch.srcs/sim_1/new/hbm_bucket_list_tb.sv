@@ -24,8 +24,9 @@ module hbm_bucket_list_tb(
 
     );
 
-    parameter HBM_BUCKET_ADDR_WIDTH = 20;
-    
+    parameter HBM_BUCKET_ADDR_WIDTH = 4;
+    localparam DEPTH = 1 << HBM_BUCKET_ADDR_WIDTH;
+
     reg clk;
     reg rst_n;
 
@@ -33,6 +34,8 @@ module hbm_bucket_list_tb(
     reg free_en;
     wire [HBM_BUCKET_ADDR_WIDTH-1:0] next_hbm_bucket_addr;
     reg [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr;
+    // debug
+    wire [HBM_BUCKET_ADDR_WIDTH-1:0] d_hbm_bucket_addr_tail;
 
     hbm_bucket_list #(
         .HBM_BUCKET_ADDR_WIDTH(HBM_BUCKET_ADDR_WIDTH)
@@ -42,7 +45,8 @@ module hbm_bucket_list_tb(
         .alloc_en(alloc_en),
         .free_en(free_en),
         .next_hbm_bucket_addr(next_hbm_bucket_addr),
-        .return_hbm_bucket_addr(return_hbm_bucket_addr)
+        .return_hbm_bucket_addr(return_hbm_bucket_addr),
+        .d_hbm_bucket_addr_tail(d_hbm_bucket_addr_tail)
     );
 
     always begin
@@ -63,20 +67,60 @@ module hbm_bucket_list_tb(
         #10
         alloc_en = 1;
 
-        #20
+        #10
         alloc_en = 0;
-        free_en = 1;
-        return_hbm_bucket_addr = 1;
 
         #10
+        free_en = 1;
         return_hbm_bucket_addr = 0;
-        alloc_en = 1;
 
         #10
         free_en = 0;
         
-        #30
+        #10;
+        repeat (DEPTH) begin
+            alloc_en = 1;
+            #10;
+        end
         alloc_en = 0;
+
+        repeat (DEPTH) begin
+            free_en = 1;
+            return_hbm_bucket_addr += 1;
+            #10;
+        end
+        free_en = 0;
+
+        #10;
+        alloc_en = 1;
+        
+        #20
+        free_en = 1;
+        return_hbm_bucket_addr = 1;
+
+        #10
+        return_hbm_bucket_addr = 2;
+
+        #10
+        alloc_en = 0;
+        return_hbm_bucket_addr = 3;
+
+        #10
+        return_hbm_bucket_addr = 4;
+
+        #10
+        free_en = 0;
+
+        #10
+        repeat (DEPTH) begin
+            alloc_en = 1;
+            #10;
+            free_en = 1;
+            alloc_en = 0;
+            return_hbm_bucket_addr += 1;
+            #10;
+            free_en = 0; 
+        end
 
     end
 

@@ -3,7 +3,7 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 07/29/2025 02:16:18 PM
+// Create Date: 07/29/2025 02:07:26 PM
 // Design Name: 
 // Module Name: hbm_read_data_fifo
 // Project Name: 
@@ -21,10 +21,8 @@
 
 
 module hbm_read_data_fifo #(
-    parameter CELL_PREFETCH_ADDR_WIDTH = 8,
-    parameter CELL_ID_WIDTH = 64,
+    parameter TXN_DATA_WIDTH = 2048,
     parameter CELL_RBUFFER_ADDR_WIDTH = 5,
-    localparam READ_DATA_WIDTH = CELL_PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -32,23 +30,33 @@ module hbm_read_data_fifo #(
     input rst_n,
     // read ports
     input rd_en,
-    output [READ_DATA_WIDTH-1:0] dout,
+    output [TXN_DATA_WIDTH-1:0] dout,
     output reg empty,
     // write ports
     input wr_en,
-    input [READ_DATA_WIDTH-1:0] din,
-    output reg full,
-    // cnt
-    output reg [CELL_RBUFFER_ADDR_WIDTH:0] cnt,
-    output [CELL_RBUFFER_ADDR_WIDTH-1:0] head,
-    output [CELL_RBUFFER_ADDR_WIDTH-1:0] tail
+    input [TXN_DATA_WIDTH-1:0] din,
+    output reg full
     );
 
     localparam DEPTH = 1 << CELL_RBUFFER_ADDR_WIDTH;
 
     reg [CELL_RBUFFER_ADDR_WIDTH:0] cnt_nxt;
+    reg [CELL_RBUFFER_ADDR_WIDTH:0] cnt;
     reg [CELL_RBUFFER_ADDR_WIDTH-1:0] rd_ptr;
     reg [CELL_RBUFFER_ADDR_WIDTH-1:0] wr_ptr;
+
+    localparam BRAM_ADDR_WIDTH = 5;
+    localparam BRAM_DATA_WIDTH = 2048;
+
+    wire [BRAM_DATA_WIDTH-1:0] b_din;
+    wire [BRAM_ADDR_WIDTH-1:0] b_wr_ptr;
+    wire [BRAM_DATA_WIDTH-1:0] b_dout;
+    wire [BRAM_ADDR_WIDTH-1:0] b_rd_ptr;
+
+    assign dout = b_dout;
+    assign b_din = din;
+    assign b_rd_ptr = rd_ptr;
+    assign b_wr_ptr = wr_ptr;
 
     assign write = ~full & wr_en;
     assign read = ~empty & rd_en;
@@ -75,7 +83,7 @@ module hbm_read_data_fifo #(
             rd_ptr <= #TCQ 0;
             wr_ptr <= #TCQ 0;
             empty <= #TCQ 1;
-            full <= #TCQ 0;
+            full <= #TCQ 1;
         end
         else begin
             cnt <= #TCQ cnt_nxt;
@@ -95,13 +103,13 @@ module hbm_read_data_fifo #(
         .clka(clk),
         .ena(write_ram),
         .wea(write_ram),
-        .dina(din),
-        .addra(wr_ptr),
+        .dina(b_din),
+        .addra(b_wr_ptr),
         // port B
         .clkb(clk),
         .enb(read_ram),
-        .doutb(dout),
-        .addrb(rd_ptr)
+        .web(1'b0),
+        .doutb(b_dout),
+        .addrb(b_rd_ptr)
     );
-
 endmodule

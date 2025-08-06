@@ -3,9 +3,9 @@
 // Company: 
 // Engineer: 
 // 
-// Create Date: 07/29/2025 02:07:26 PM
+// Create Date: 08/03/2025 10:44:27 AM
 // Design Name: 
-// Module Name: hbm_read_cell_fifo
+// Module Name: wbuffer_read_req_fifo
 // Project Name: 
 // Target Devices: 
 // Tool Versions: 
@@ -20,9 +20,10 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 
-module hbm_read_cell_fifo #(
-    parameter CELL_DATA_WIDTH = 2048,
-    parameter CELL_RBUFFER_ADDR_WIDTH = 5,
+module wbuffer_read_req_fifo #(
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6,
+    parameter REQ_TYPE_WIDTH = 1,
+    localparam WBUFFER_READ_REQ_WIDTH = CELL_WBUFFER_ADDR_WIDTH + REQ_TYPE_WIDTH,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -30,23 +31,33 @@ module hbm_read_cell_fifo #(
     input rst_n,
     // read ports
     input rd_en,
-    output [CELL_DATA_WIDTH-1:0] dout,
+    output [WBUFFER_READ_REQ_WIDTH-1:0] dout,
     output reg empty,
     // write ports
     input wr_en,
-    input [CELL_DATA_WIDTH-1:0] din,
-    output reg full,
-    // cnt
-    output reg [CELL_RBUFFER_ADDR_WIDTH:0] cnt,
-    output [CELL_RBUFFER_ADDR_WIDTH-1:0] head,
-    output [CELL_RBUFFER_ADDR_WIDTH-1:0] tail
+    input [WBUFFER_READ_REQ_WIDTH-1:0] din,
+    output reg full
     );
 
-    localparam DEPTH = 1 << CELL_RBUFFER_ADDR_WIDTH;
+    localparam DEPTH = 1 << CELL_WBUFFER_ADDR_WIDTH;
 
-    reg [CELL_RBUFFER_ADDR_WIDTH:0] cnt_nxt;
-    reg [CELL_RBUFFER_ADDR_WIDTH-1:0] rd_ptr;
-    reg [CELL_RBUFFER_ADDR_WIDTH-1:0] wr_ptr;
+    reg [CELL_WBUFFER_ADDR_WIDTH:0] cnt_nxt;
+    reg [CELL_WBUFFER_ADDR_WIDTH:0] cnt;
+    reg [CELL_WBUFFER_ADDR_WIDTH-1:0] rd_ptr;
+    reg [CELL_WBUFFER_ADDR_WIDTH-1:0] wr_ptr;
+
+    localparam BRAM_ADDR_WIDTH = 6;
+    localparam BRAM_DATA_WIDTH = 72;
+
+    wire [BRAM_DATA_WIDTH-1:0] b_din;
+    wire [BRAM_ADDR_WIDTH-1:0] b_wr_ptr;
+    wire [BRAM_DATA_WIDTH-1:0] b_dout;
+    wire [BRAM_ADDR_WIDTH-1:0] b_rd_ptr;
+
+    assign dout = b_dout;
+    assign b_din = din;
+    assign b_rd_ptr = rd_ptr;
+    assign b_wr_ptr = wr_ptr;
 
     assign write = ~full & wr_en;
     assign read = ~empty & rd_en;
@@ -73,7 +84,7 @@ module hbm_read_cell_fifo #(
             rd_ptr <= #TCQ 0;
             wr_ptr <= #TCQ 0;
             empty <= #TCQ 1;
-            full <= #TCQ 0;
+            full <= #TCQ 1;
         end
         else begin
             cnt <= #TCQ cnt_nxt;
@@ -88,17 +99,18 @@ module hbm_read_cell_fifo #(
         end
     end
 
-    hbm_read_cell_mem hbm_read_cell_mem_i (
+    wbuffer_read_req_mem wbuffer_read_req_mem_i (
         // port A
         .clka(clk),
         .ena(write_ram),
         .wea(write_ram),
-        .dina(din),
-        .addra(wr_ptr),
+        .dina(b_din),
+        .addra(b_wr_ptr),
         // port B
         .clkb(clk),
+        .web(1'b0),
         .enb(read_ram),
-        .doutb(dout),
-        .addrb(rd_ptr)
+        .doutb(b_dout),
+        .addrb(b_rd_ptr)
     );
 endmodule

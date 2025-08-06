@@ -24,8 +24,8 @@ module prefetch_shared_mem_tb(
 
     );
 
-    parameter DATA_WIDTH = 2048;
-    parameter ADDR_WIDTH = 8;
+    parameter DATA_WIDTH = 4;
+    parameter ADDR_WIDTH = 4;
 
     reg clk;
     reg rst_n;

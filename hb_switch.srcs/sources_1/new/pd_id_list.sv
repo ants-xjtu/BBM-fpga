@@ -21,7 +21,7 @@
 
 
 module pd_id_list #(
-    parameter PD_ID_WIDTH = 20,
+    parameter PD_ID_WIDTH = 18,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -32,18 +32,30 @@ module pd_id_list #(
     output [PD_ID_WIDTH-1:0] next_pd_id,
     // free port
     input free_en,
-    input [PD_ID_WIDTH-1:0] return_pd_id
+    input [PD_ID_WIDTH-1:0] return_pd_id,
+    // debug
+    output [PD_ID_WIDTH-1:0] d_pd_id_tail
     );
 
-    reg [PD_ID_WIDTH-1:0] pd_id_tail;
+    localparam BRAM_ADDR_WIDTH = 18;
+
+    reg [BRAM_ADDR_WIDTH-1:0] b_pd_id_tail;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_pd_id;
+    wire [BRAM_ADDR_WIDTH-1:0] b_return_pd_id;
+
+    assign next_pd_id = b_next_pd_id;
+    assign b_return_pd_id = return_pd_id;
+
+    // debug
+    assign d_pd_id_tail = b_pd_id_tail;
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            pd_id_tail <= #TCQ ~0;
+            b_pd_id_tail <= #TCQ {PD_ID_WIDTH{1'b1}};
         end
         else begin
             if (free_en) begin
-                pd_id_tail <= #TCQ return_pd_id;
+                b_pd_id_tail <= #TCQ b_return_pd_id;
             end
         end
     end
@@ -51,15 +63,14 @@ module pd_id_list #(
     pd_id_mem pd_id_mem_i(
         // port a
         .clka(clk),
-        // .rsta(~rst_n),
-        .addra(next_pd_id),
-        .douta(next_pd_id),
+        .addra(b_next_pd_id),
+        .douta(b_next_pd_id),
         .ena(alloc_en),
+        .wea(1'b0),
         // port b
         .clkb(clk),
-        // .rstb(~rst_n),
-        .addrb(pd_id_tail),
-        .dinb(return_pd_id),
+        .addrb(b_pd_id_tail),
+        .dinb(b_return_pd_id),
         .enb(free_en),
         .web(free_en)
     );

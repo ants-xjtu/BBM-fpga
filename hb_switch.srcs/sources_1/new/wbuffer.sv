@@ -21,9 +21,9 @@
 
 
 module wbuffer #(
-    parameter DATA_WIDTH = 2071,
+    parameter DATA_WIDTH = 2048,
     parameter ADDR_WIDTH = 6,
-    parameter TCQ = 1    
+    parameter TCQ = 1
 )(
     // clk
     input clk,
@@ -43,13 +43,35 @@ module wbuffer #(
     input [ADDR_WIDTH-1:0] return_addr,
     input free_en,
     // cnt
-    output [ADDR_WIDTH:0] allocated_wbuffer_cells 
+    output [ADDR_WIDTH:0] allocated_wbuffer_cells,
+    // debug
+    output [ADDR_WIDTH-1:0] d_last_free_addr
     );
 
-    reg [ADDR_WIDTH-1:0] last_free_addr; // tail of free list
+    localparam BRAM_ADDR_WIDTH = 6;
+    localparam BRAM_DATA_WIDTH = 2048;
+
+    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
+    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_r_data; 
+    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
+
     reg [ADDR_WIDTH:0] cnt;
 
+    assign r_data = b_r_data;
+    assign b_r_addr = r_addr;
+    assign b_w_data = w_data;
+    assign b_w_addr = w_addr;
+    assign next_free_addr = b_next_free_addr;
+    assign b_return_addr = return_addr;
+
     assign allocated_wbuffer_cells = cnt;
+
+    // debug
+    assign d_last_free_addr = b_last_free_addr;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -67,30 +89,30 @@ module wbuffer #(
 
     wbuffer_data_mem wbuffer_data_mem_i (
         // read port A
-        .addra(r_addr),
+        .addra(b_r_addr),
         .clka(clk),
-        .douta(r_data),
+        .douta(b_r_data),
         .ena(rd_en),
-        .wea(0),
+        .wea(1'b0),
         // write port B
-        .addrb(w_addr),
+        .addrb(b_w_addr),
         .clkb(clk),
-        .dinb(w_data),
+        .dinb(b_w_data),
         .enb(wr_en),
         .web(wr_en)
     );
 
     wbuffer_addr_mem wbuffer_addr_mem_free_list_i (
         // read port A
-        .addra(next_free_addr),
+        .addra(b_next_free_addr),
         .clka(clk),
-        .douta(next_free_addr),
+        .douta(b_next_free_addr),
         .ena(alloc_en),
-        .wea(0),
+        .wea(1'b0),
         // write port B
-        .addrb(last_free_addr),
+        .addrb(b_last_free_addr),
         .clkb(clk),
-        .dinb(return_addr),
+        .dinb(b_return_addr),
         .enb(free_en),
         .web(free_en)
     );
@@ -98,12 +120,11 @@ module wbuffer #(
     // state machine
     always @(posedge clk) begin
         if (~rst_n) begin
-            // first_free_addr <= #TCQ 0;
-            last_free_addr <= #TCQ ~0;
+            b_last_free_addr <= #TCQ {ADDR_WIDTH{1'b1}};
         end 
         else begin
             if (free_en) begin
-                last_free_addr <= #TCQ return_addr;
+                b_last_free_addr <= #TCQ b_return_addr;
             end
         end
     end

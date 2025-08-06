@@ -35,20 +35,30 @@ module global_pd_fifo #(
     // write ports
     input wr_en,
     input [PD_WIDTH-1:0] din,
-    output reg full,
-    // cnt
-    output reg [PD_NUM_WIDTH:0] cnt,
-    output [PD_NUM_WIDTH-1:0] head,
-    output [PD_NUM_WIDTH-1:0] tail
+    output reg full
     );
 
     localparam DEPTH = 1 << PD_NUM_WIDTH;
 
+    localparam BRAM_ADDR_WIDTH = 10;
+    localparam BRAM_DATA_WIDTH = 128;
+
+    wire [BRAM_DATA_WIDTH-1:0] b_din;
+    wire [BRAM_ADDR_WIDTH-1:0] b_wr_ptr;
+    wire [BRAM_DATA_WIDTH-1:0] b_dout;
+    wire [BRAM_ADDR_WIDTH-1:0] b_rd_ptr;
+
     reg [PD_NUM_WIDTH:0] cnt_nxt;
+    reg [PD_NUM_WIDTH:0] cnt;
     reg [PD_NUM_WIDTH-1:0] rd_ptr;
     reg [PD_NUM_WIDTH-1:0] wr_ptr;
 
-    assign d_cnt = cnt; 
+    assign dout = b_dout;
+    assign b_din = din;
+    assign b_rd_ptr = rd_ptr;
+    assign b_wr_ptr = wr_ptr;
+
+    assign d_cnt = cnt;
 
     assign write = ~full & wr_en;
     assign read = ~empty & rd_en;
@@ -75,7 +85,7 @@ module global_pd_fifo #(
             rd_ptr <= #TCQ 0;
             wr_ptr <= #TCQ 0;
             empty <= #TCQ 1;
-            full <= #TCQ 0;
+            full <= #TCQ 1;
         end
         else begin
             cnt <= #TCQ cnt_nxt;
@@ -95,13 +105,14 @@ module global_pd_fifo #(
         .clka(clk),
         .ena(write_ram),
         .wea(write_ram),
-        .dina(din),
-        .addra(wr_ptr),
+        .dina(b_din),
+        .addra(b_wr_ptr),
         // port B
         .clkb(clk),
         .enb(read_ram),
-        .doutb(dout),
-        .addrb(rd_ptr)
+        .web(1'b0),
+        .doutb(b_dout),
+        .addrb(b_rd_ptr)
     );
 
 endmodule

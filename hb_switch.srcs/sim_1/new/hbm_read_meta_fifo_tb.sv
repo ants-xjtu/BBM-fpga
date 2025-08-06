@@ -24,12 +24,11 @@ module hbm_read_meta_fifo_tb(
 
     );
 
-    parameter CELL_PREFETCH_ADDR_WIDTH = 8;
-    parameter CELL_ID_WIDTH = 64;
-    parameter CELL_WBUFFER_ADDR_WIDTH = 6;
-    parameter CELL_HBM_ADDR_WIDTH = 23;
-    localparam READ_META_WIDTH = CELL_PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH + CELL_WBUFFER_ADDR_WIDTH;
-    localparam DEPTH = 1 << CELL_WBUFFER_ADDR_WIDTH;
+    parameter CELL_PREFETCH_ADDR_WIDTH = 4;
+    parameter CELL_ID_WIDTH = 4;
+    parameter CELL_RBUFFER_ADDR_WIDTH = 4;
+    localparam READ_META_WIDTH = CELL_PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
+    localparam DEPTH = 1 << CELL_RBUFFER_ADDR_WIDTH;
 
     reg clk;
     reg rst_n;
@@ -41,16 +40,11 @@ module hbm_read_meta_fifo_tb(
     reg rd_en;
     wire [READ_META_WIDTH-1:0] dout;
     wire empty;
-    
-    wire [CELL_WBUFFER_ADDR_WIDTH:0] cnt;
-    wire [CELL_WBUFFER_ADDR_WIDTH-1:0] rd_ptr;
-    wire [CELL_WBUFFER_ADDR_WIDTH-1:0] wr_ptr;
 
     hbm_read_meta_fifo #(
         .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
-        .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
-        .CELL_HBM_ADDR_WIDTH(CELL_HBM_ADDR_WIDTH)
+        .CELL_RBUFFER_ADDR_WIDTH(CELL_RBUFFER_ADDR_WIDTH)
     ) hbm_read_meta_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
@@ -59,10 +53,7 @@ module hbm_read_meta_fifo_tb(
         .full(full),
         .rd_en(rd_en),
         .dout(dout),
-        .empty(empty),
-        .cnt(cnt),
-        .head(rd_ptr),
-        .tail(wr_ptr)
+        .empty(empty)
     );
 
     always begin
@@ -72,15 +63,11 @@ module hbm_read_meta_fifo_tb(
         #5;
     end
 
-    reg [3:0] test_case;
-    reg [3:0] error_cnt;
-
     initial begin
         din = 0;
         rst_n = 1'b0;
         wr_en = 0;
         rd_en = 0;
-        error_cnt = 0;
 
         #11;
         rst_n = 1'b1;

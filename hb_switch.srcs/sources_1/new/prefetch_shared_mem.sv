@@ -23,7 +23,7 @@
 module prefetch_shared_mem #(
     parameter DATA_WIDTH = 2048,
     parameter ADDR_WIDTH = 8,
-    parameter TCQ = 1    
+    parameter TCQ = 1
 )(
     // clk
     input clk,
@@ -47,52 +47,70 @@ module prefetch_shared_mem #(
     output [ADDR_WIDTH-1:0] d_last_free_addr
     );
 
-    // reg [ADDR_WIDTH-1:0] first_free_addr; // head of free list
-    reg [ADDR_WIDTH-1:0] last_free_addr; // tail of free list
+    localparam BRAM_ADDR_WIDTH = 8;
+    localparam BRAM_DATA_WIDTH = 2048;
 
-    assign d_last_free_addr = last_free_addr;
+    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_allocated_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_r_data;
+    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
+
+    assign b_r_addr = r_addr;
+    assign r_data = b_r_data;
+    assign b_w_addr = w_addr;
+    assign b_w_data = w_data;
+    assign next_free_addr = b_next_free_addr;
+    assign b_return_addr = return_addr;
+    assign next_allocated_addr = b_next_allocated_addr;
+
+    // debug
+    assign d_last_free_addr = b_last_free_addr;
 
     prefetch_cell_mem prefetch_cell_mem_i (
         // read port A
-        .addra(r_addr),
+        .addra(b_r_addr),
         .clka(clk),
-        .douta(r_data),
+        .douta(b_r_data),
         .ena(rd_en),
-        .wea(0),
+        .wea(1'b0),
         // write port B
-        .addrb(w_addr),
+        .addrb(b_w_addr),
         .clkb(clk),
-        .dinb(w_data),
+        .dinb(b_w_data),
         .enb(wr_en),
         .web(wr_en)
     );
 
     prefetch_addr_mem prefetch_addr_mem_free_list_i (
         // read port A
-        .addra(next_free_addr),
+        .addra(b_next_free_addr),
         .clka(clk),
-        .douta(next_free_addr),
+        .douta(b_next_free_addr),
         .ena(alloc_en),
-        .wea(0),
+        .wea(1'b0),
         // write port B
-        .addrb(last_free_addr),
+        .addrb(b_last_free_addr),
         .clkb(clk),
-        .dinb(return_addr),
+        .dinb(b_return_addr),
         .enb(free_en),
         .web(free_en)
     );
 
     prefetch_addr_mem prefetch_addr_mem_allocate_list_i (
         // read port A
-        .addra(return_addr),
+        .addra(b_return_addr),
         .clka(clk),
-        .douta(next_allocated_addr),
+        .douta(b_next_allocated_addr),
         .ena(free_en),
-        .wea(0),
+        .wea(1'b0),
         // write port B, mirror to free list
-        .addrb(last_free_addr),
+        .addrb(b_last_free_addr),
         .clkb(clk),
-        .dinb(return_addr),
+        .dinb(b_return_addr),
         .enb(free_en),
         .web(free_en)
     );
@@ -100,12 +118,11 @@ module prefetch_shared_mem #(
     // state machine
     always @(posedge clk) begin
         if (~rst_n) begin
-            // first_free_addr <= #TCQ 0;
-            last_free_addr <= #TCQ ~0;
+            b_last_free_addr <= #TCQ {ADDR_WIDTH{1'b1}};
         end 
         else begin
             if (free_en) begin
-                last_free_addr <= #TCQ return_addr;
+                b_last_free_addr <= #TCQ b_return_addr;
             end
         end
     end

@@ -32,18 +32,29 @@ module hbm_bucket_list #(
     output [HBM_BUCKET_ADDR_WIDTH-1:0] next_hbm_bucket_addr,
     // free port
     input free_en,
-    input [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr
+    input [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr,
+    // debug
+    output [HBM_BUCKET_ADDR_WIDTH-1:0] d_hbm_bucket_addr_tail
     );
 
-    reg [HBM_BUCKET_ADDR_WIDTH-1:0] hbm_bucket_addr_tail;
+    localparam BRAM_ADDR_WIDTH = 20;
+
+    reg [BRAM_ADDR_WIDTH-1:0] b_hbm_bucket_addr_tail;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_hbm_bucket_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_return_hbm_bucket_addr;
+
+    assign next_hbm_bucket_addr = b_next_hbm_bucket_addr;
+    assign b_return_hbm_bucket_addr = return_hbm_bucket_addr;
+
+    assign d_hbm_bucket_addr_tail = b_hbm_bucket_addr_tail;
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            hbm_bucket_addr_tail <= #TCQ ~0;
+            b_hbm_bucket_addr_tail <= #TCQ {HBM_BUCKET_ADDR_WIDTH{1'b1}};
         end
         else begin
             if (free_en) begin
-                hbm_bucket_addr_tail <= #TCQ return_hbm_bucket_addr;
+                b_hbm_bucket_addr_tail <= #TCQ b_return_hbm_bucket_addr;
             end
         end
     end
@@ -51,13 +62,14 @@ module hbm_bucket_list #(
     hbm_addr_mem hbm_addr_mem_i (
         // port a
         .clka(clk),
-        .addra(next_hbm_bucket_addr),
-        .douta(next_hbm_bucket_addr),
+        .addra(b_next_hbm_bucket_addr),
+        .douta(b_next_hbm_bucket_addr),
         .ena(alloc_en),
+        .wea(1'b0),
         // port b
         .clkb(clk),
-        .addrb(hbm_bucket_addr_tail),
-        .dinb(return_hbm_bucket_addr),
+        .addrb(b_hbm_bucket_addr_tail),
+        .dinb(b_return_hbm_bucket_addr),
         .enb(free_en),
         .web(free_en)
     );

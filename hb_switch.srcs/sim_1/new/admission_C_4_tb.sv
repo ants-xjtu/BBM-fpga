@@ -30,13 +30,14 @@ module admission_C_4_tb(
     parameter HBM_BUCKET_ADDR_WIDTH = 20;
     parameter CELL_HBM_ADDR_WIDTH = 23;
     parameter CELL_WBUFFER_ADDR_WIDTH = 6;
+    parameter CELL_GLOBAL_NUM_WIDTH = 20;
     parameter CELL_NUM_WIDTH = 6;
     parameter PKT_LEN_WIDTH = 16;
-    parameter PORT_NUM_WIDTH = 4;
+    parameter PORT_WIDTH = 4;
     parameter PORT_NUM = 4;
-    parameter CHANNEL_NUM = 4;
-    parameter CHANNEL_NUM_WIDTH = 4;
-    parameter PD_ID_WIDTH = 20;
+    parameter AXI_PORT_NUM = 4;
+    parameter AXI_PORT_WIDTH = 4;
+    parameter PD_ID_WIDTH = 18;
     localparam INTERLEAVE = 0;
     localparam PARALLEL = 1;
     parameter ADDR_MAP = INTERLEAVE;
@@ -44,7 +45,7 @@ module admission_C_4_tb(
     parameter CELL_NUM_START = 0;
     parameter PKT_LEN_START = CELL_NUM_START + CELL_NUM_WIDTH;
     parameter PORT_START = PKT_LEN_START + PKT_LEN_WIDTH;
-    parameter PD_ID_START = PORT_START + PORT_NUM_WIDTH;
+    parameter PD_ID_START = PORT_START + PORT_WIDTH;
     parameter LOCATION_START = PD_ID_START + PD_ID_WIDTH;
 
     parameter SRAM_TAIL_START = LOCATION_START + 1;
@@ -68,7 +69,7 @@ module admission_C_4_tb(
     wire [PD_WIDTH-1:0] pd_out;
     wire pd_valid_out;
     wire pd_drop;
-    wire [PORT_NUM_WIDTH-1:0] pd_port;
+    wire [PORT_WIDTH-1:0] pd_port;
     // cell in
     reg [CELL_DATA_WIDTH-1:0] cell_in;
     reg cell_valid_in;
@@ -77,20 +78,21 @@ module admission_C_4_tb(
     wire [CELL_DATA_WIDTH-1:0] cell_write;
     wire cell_write_en;
     wire cell_write_location;
-    wire [PORT_NUM_WIDTH-1:0] cell_write_port;
+    wire [PORT_WIDTH-1:0] cell_write_port;
     wire [PD_ID_WIDTH-1:0] cell_write_pd_id;
     reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_write_sram_addr;
     reg [HBM_BUCKET_ADDR_WIDTH-1:0] next_hbm_bucket_addr;
+    wire [AXI_PORT_WIDTH-1:0] cell_write_dram_axi_port;
     wire [CELL_HBM_ADDR_WIDTH-1:0] cell_write_hbm_addr;
     wire alloc_bucket;
-    reg [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:CHANNEL_NUM-1];
+    reg [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1];
     // counters
     reg [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells;
-    reg [CELL_SRAM_ADDR_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
+    reg [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
     reg pd_global_queue_full [0:PORT_NUM-1];
-    reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:CHANNEL_NUM-1];
+    reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1];
 
-    reg [PORT_NUM_WIDTH-1:0] port_in;
+    reg [PORT_WIDTH-1:0] port_in;
     reg [PKT_LEN_WIDTH-1:0] pkt_len_in;
     reg [CELL_NUM_WIDTH-1:0] cell_num_in;
 
@@ -98,7 +100,7 @@ module admission_C_4_tb(
 
     wire [CELL_NUM_WIDTH-1:0] cell_num_out = pd_out[CELL_NUM_WIDTH-1:CELL_NUM_START];
     wire [PKT_LEN_WIDTH-1:0] pkt_len_out = pd_out[PKT_LEN_START+PKT_LEN_WIDTH-1:PKT_LEN_START];
-    wire [PORT_NUM_WIDTH-1:0] port_out = pd_out[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+    wire [PORT_WIDTH-1:0] port_out = pd_out[PORT_START+PORT_WIDTH-1:PORT_START];
     wire [PD_ID_WIDTH-1:0] pd_id_out = pd_out[PD_ID_START+PD_ID_WIDTH-1:PD_ID_START];
     wire location_out = pd_out[LOCATION_START];
 
@@ -115,11 +117,12 @@ module admission_C_4_tb(
         .CELL_HBM_ADDR_WIDTH(CELL_HBM_ADDR_WIDTH),
         .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .CHANNEL_NUM(CHANNEL_NUM),
-        .CHANNEL_NUM_WIDTH(CHANNEL_NUM_WIDTH),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
+        .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .PD_ID_WIDTH(PD_ID_WIDTH)
     ) admission_i (
         .clk(clk),
@@ -145,6 +148,7 @@ module admission_C_4_tb(
         .next_hbm_bucket_addr(next_hbm_bucket_addr),
         .cell_write_hbm_addr(cell_write_hbm_addr),
         .alloc_bucket(alloc_bucket),
+        .cell_write_dram_axi_port(cell_write_dram_axi_port),
         .next_wbuffer_addr(next_wbuffer_addr),
         .free_sram_cells(free_sram_cells),
         .pd_global_queue_len(pd_global_queue_len),
@@ -164,7 +168,7 @@ module admission_C_4_tb(
         rst_n = 0;
         pd_valid_in = 0;
         cell_valid_in = 0;
-        for (i = 0; i < CHANNEL_NUM; i++) begin
+        for (i = 0; i < AXI_PORT_NUM; i++) begin
             free_wbuffer_cells[i] = 5;
             next_wbuffer_addr[i] = 0;
         end

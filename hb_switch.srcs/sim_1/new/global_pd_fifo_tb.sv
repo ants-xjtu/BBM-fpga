@@ -24,8 +24,8 @@ module global_pd_fifo_tb(
 
     );
 
-    parameter PD_WIDTH = 128;
-    parameter PD_NUM_WIDTH = 10;
+    parameter PD_WIDTH = 4;
+    parameter PD_NUM_WIDTH = 4;
     parameter DEPTH = 1 << PD_NUM_WIDTH;
 
     reg clk;
@@ -36,9 +36,6 @@ module global_pd_fifo_tb(
     reg rd_en;
     wire [PD_WIDTH-1:0] dout;
     wire empty;
-    wire [PD_NUM_WIDTH:0] cnt;
-    wire [PD_NUM_WIDTH-1:0] rd_ptr;
-    wire [PD_NUM_WIDTH-1:0] wr_ptr;
 
     global_pd_fifo #(
         .PD_WIDTH(PD_WIDTH),
@@ -51,10 +48,7 @@ module global_pd_fifo_tb(
         .full(full),
         .rd_en(rd_en),
         .dout(dout),
-        .empty(empty),
-        .cnt(cnt),
-        .head(rd_ptr),
-        .tail(wr_ptr)
+        .empty(empty)
     );
 
     always begin
@@ -64,15 +58,11 @@ module global_pd_fifo_tb(
         #5;
     end
 
-    reg [3:0] test_case;
-    reg [3:0] error_cnt;
-
     initial begin
         din = 0;
         rst_n = 1'b0;
         wr_en = 0;
         rd_en = 0;
-        error_cnt = 0;
 
         #11;
         rst_n = 1'b1;
