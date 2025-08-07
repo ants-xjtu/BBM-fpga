@@ -39,7 +39,9 @@ module sram_read_data_fifo #(
     // write ports
     input wr_en,
     input [SRAM_READ_DATA_WIDTH-1:0] din,
-    output reg full
+    output reg full,
+    // debug
+    output [SRAM_READ_DATA_ADDR_WIDTH:0] d_cnt
     );
 
     localparam DEPTH = 1 << SRAM_READ_DATA_ADDR_WIDTH;
@@ -70,6 +72,9 @@ module sram_read_data_fifo #(
 
     assign head = rd_ptr;
     assign tail = wr_ptr;
+
+    // debug
+    assign d_cnt = cnt;
 
     always @(*) begin
         casez ({write, read})

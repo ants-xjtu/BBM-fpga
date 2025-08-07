@@ -92,6 +92,9 @@ module admission_C_4_tb(
     reg pd_global_queue_full [0:PORT_NUM-1];
     reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1];
 
+    // debug
+    wire [2:0] d_state;
+
     reg [PORT_WIDTH-1:0] port_in;
     reg [PKT_LEN_WIDTH-1:0] pkt_len_in;
     reg [CELL_NUM_WIDTH-1:0] cell_num_in;
@@ -153,7 +156,8 @@ module admission_C_4_tb(
         .free_sram_cells(free_sram_cells),
         .pd_global_queue_len(pd_global_queue_len),
         .pd_global_queue_full(pd_global_queue_full),
-        .free_wbuffer_cells(free_wbuffer_cells)
+        .free_wbuffer_cells(free_wbuffer_cells),
+        .d_state(d_state)
     );
 
     always begin
@@ -169,7 +173,7 @@ module admission_C_4_tb(
         pd_valid_in = 0;
         cell_valid_in = 0;
         for (i = 0; i < AXI_PORT_NUM; i++) begin
-            free_wbuffer_cells[i] = 5;
+            free_wbuffer_cells[i] = 4;
             next_wbuffer_addr[i] = 0;
         end
         for (i = 0; i < PORT_NUM; i++) begin
@@ -180,6 +184,8 @@ module admission_C_4_tb(
 
         #11;
         rst_n = 1;
+
+        #10
         cell_in = {256{8'hA5}};
         cell_valid_in = 1;
         pd_valid_in = 1;
@@ -187,177 +193,159 @@ module admission_C_4_tb(
         cell_num_in = 4;
         port_in = 0;
         cell_write_sram_addr = 100;
-        free_sram_cells = 16;
+        free_sram_cells = 12;
 
         #10
-        pd_valid_in = 0;
+        port_in = 1;
 
         #10
         cell_write_sram_addr = 101;
-        free_sram_cells = 15;
+        free_sram_cells -= 1; // 11
 
         #10
         cell_write_sram_addr = 102;
-        free_sram_cells = 14;
+        free_sram_cells -= 1; //10
 
         #10
-        cell_valid_in = 0;
         cell_write_sram_addr = 103;
-        free_sram_cells = 13;
+        free_sram_cells -= 1; // 9
 
         #10
         next_pd_id += 1; // 1
         cell_write_sram_addr = 104;
-        free_sram_cells = 12;
-
-        #10
-        pd_valid_in = 1;
-        cell_valid_in = 1;
+        free_sram_cells -= 1; // 8
         port_in = 2;
 
-        #20
+        #10
         cell_write_sram_addr = 200;
-        free_sram_cells = 11;
+        free_sram_cells -= 1; // 7
 
         #10
         cell_write_sram_addr = 201;
-        free_sram_cells = 10;
+        free_sram_cells -= 1; // 6
 
         #10
         cell_write_sram_addr = 202;
-        free_sram_cells = 9;
+        free_sram_cells -= 1; // 5
 
         #10
+        port_in = 3;
         next_pd_id += 1; // 2
-        pd_valid_in = 0;
         cell_write_sram_addr = 203;
-        free_sram_cells = 8;
+        free_sram_cells -= 1; // 4
 
         #10
         cell_write_sram_addr = 204;
-        free_sram_cells = 7;
+        free_sram_cells -= 1; // 3
 
         #10
         cell_write_sram_addr = 205;
-        free_sram_cells = 6;
+        free_sram_cells -= 1; // 2
 
         #10
-        cell_valid_in = 0;
         cell_write_sram_addr = 206;
-        free_sram_cells = 5;
+        free_sram_cells -= 1; // 1
 
         #10
         next_pd_id += 1; // 3
+        port_in = 2;
         cell_write_sram_addr = 207;
-        free_sram_cells = 4;
+        free_sram_cells -= 1; // 0
 
         #10
-        pd_valid_in = 1;
-        cell_valid_in = 1;
-        port_in = 3;
-
-        #10
-        pd_valid_in = 0;
-
-        #10
-        free_wbuffer_cells[0] -= 1;
+        free_wbuffer_cells[0] -= 1; // 3
         next_wbuffer_addr[0] += 1;
 
         #10
-        free_wbuffer_cells[0] -= 1;
+        free_wbuffer_cells[0] -= 1; // 2
         next_wbuffer_addr[0] += 1;
 
         #10
-        cell_valid_in = 0;
-        free_wbuffer_cells[0] -= 1;
+        free_wbuffer_cells[0] -= 1; // 1
         next_wbuffer_addr[0] += 1;
 
         #10
-        pd_valid_in = 1;
-        cell_valid_in = 1;
-        free_wbuffer_cells[0] -= 1;
+        free_wbuffer_cells[0] -= 1; // 0
         next_wbuffer_addr[0] += 1;
         next_pd_id += 1; // 4
         next_hbm_bucket_addr = 2;
 
         #10
-
-        #10
-        free_wbuffer_cells[2] -= 1;
+        free_wbuffer_cells[2] -= 1; // 3
         next_wbuffer_addr[2] += 1;
 
         #10
-        free_wbuffer_cells[2] -= 1;
+        free_wbuffer_cells[2] -= 1; // 2
         next_wbuffer_addr[2] += 1;
 
         #10
-        free_wbuffer_cells[2] -= 1;
+        free_wbuffer_cells[2] -= 1; // 1
         next_wbuffer_addr[2] += 1;
 
         #10
-        pd_valid_in = 0;
-        free_wbuffer_cells[2] -= 1;
+        free_wbuffer_cells[2] -= 1; // 0
         next_wbuffer_addr[2] += 1;
         next_pd_id += 1; // 5
         next_hbm_bucket_addr = 4;
+        port_in = 1;
 
-        #30
-        cell_valid_in = 0;
-
-        #10
-        pd_valid_in = 1;
-        cell_valid_in = 1;
+        #40
         port_in = 0;
 
         #10
-        free_sram_cells = 5;
+        free_sram_cells += 1; // 1
 
         #10
-        free_sram_cells = 6;
+        free_sram_cells += 1; // 2
 
         #10
-        free_sram_cells = 7;
+        free_sram_cells += 1; // 3
 
         #10
-
-        #10
-        pd_valid_in = 0;
+        free_sram_cells += 1; // 4
+        port_in = 1;
 
         #10
         cell_write_sram_addr = 400;
+        free_sram_cells -= 1; // 3
+        free_wbuffer_cells[0] += 1; // 1
 
         #10
         cell_write_sram_addr = 401;
+        free_sram_cells -= 1; // 2
+        free_wbuffer_cells[0] += 1; // 2
 
         #10
         cell_write_sram_addr = 402;
         cell_valid_in = 0;
+        free_sram_cells -= 1;// 1
+        free_wbuffer_cells[0] += 1; // 3
 
         #10
         cell_write_sram_addr = 403;
         next_pd_id += 1; // 6
+        free_sram_cells -= 1; // 0
+        free_wbuffer_cells[0] += 1; // 4
+        port_in = 3;
 
         #10
-        pd_valid_in = 1;
-        cell_valid_in = 1;
-
-        #20
         cell_write_sram_addr = 500;
-        free_sram_cells = 6;
+        free_wbuffer_cells[0] -= 1; // 3
 
         #10
         cell_write_sram_addr = 501;
-        free_sram_cells = 5;
+        free_wbuffer_cells[0] -= 1; // 2
 
         #10
         cell_write_sram_addr = 502;
-        free_sram_cells = 4;
+        free_wbuffer_cells[0] -= 1; // 1
 
         #10
         cell_write_sram_addr = 503;
-        free_sram_cells = 3;
         pd_valid_in = 0;
         next_pd_id += 1; // 7
+        next_hbm_bucket_addr = 6;
+        free_wbuffer_cells[0] -= 1; // 0
 
         #30
         cell_valid_in = 0;

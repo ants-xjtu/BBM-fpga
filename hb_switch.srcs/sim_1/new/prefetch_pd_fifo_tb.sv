@@ -36,6 +36,7 @@ module prefetch_pd_fifo_tb(
     reg rd_en;
     wire [PD_WIDTH-1:0] dout;
     wire empty;
+    wire [PD_NUM_WIDTH:0] free_pd_slots;
 
     prefetch_pd_fifo #(
         .PD_WIDTH(PD_WIDTH),
@@ -48,7 +49,8 @@ module prefetch_pd_fifo_tb(
         .full(full),
         .rd_en(rd_en),
         .dout(dout),
-        .empty(empty)
+        .empty(empty),
+        .free_pd_slots(free_pd_slots)
     );
 
     always begin

@@ -29,24 +29,26 @@ module switch_core #(
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
     parameter CELL_ID_WIDTH = 64,
-    parameter CELL_NUM_WIDTH = 10,
-    parameter CELL_GLOBAL_NUM_WIDTH = 12,
+    parameter CELL_NUM_WIDTH = 6,
+    parameter CELL_GLOBAL_NUM_WIDTH = 20,
     parameter PKT_LEN_WIDTH = 14,
     parameter PORT_WIDTH = 4,
     parameter PORT_NUM = 4,
     parameter AXI_PORT_NUM = 4,
     parameter AXI_PORT_WIDTH = 4,
-    parameter PD_ID_WIDTH = 20,
+    parameter PD_ID_WIDTH = 18,
     parameter PD_NUM_WIDTH = 32,
+    localparam READ_META_WIDTH = CELL_PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     localparam INTERLEAVE = 0,
     localparam PARALLEL = 1,
     parameter ADDR_MAP = INTERLEAVE,
     parameter GLOBAL_PD_ADDR_WIDTH = 10,
     parameter PREFETCH_PD_ADDR_WIDTH = 4,
+    parameter SRAM_READ_DATA_ADDR_WIDTH = 6,
     parameter TCQ = 1
 )(
     // clock and reset
-    input clk, 
+    input clk,
     input rst_n,
     // PD in
     input [PD_WIDTH-1:0] pd_in,
@@ -67,12 +69,12 @@ module switch_core #(
     output cell_dram_write_en,
     output [PORT_WIDTH-1:0] cell_dram_write_port,
     output [PD_ID_WIDTH-1:0] cell_dram_write_pd_id,
-    output [AXI_PORT_WIDTH-1:0] cell_dram_write_axi_port, // determines which hbm channel to write
+    output [AXI_PORT_WIDTH-1:0] cell_dram_write_axi_port, // determines which hbm channel to write,
+    output [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_dram_prefetch_addr,
     input [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1],
     // cell read from dram
     input [CELL_DATA_WIDTH-1:0] cell_dram_read,
-    input [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_dram_prefetch_addr,
-    input [CELL_ID_WIDTH-1:0] cell_dram_id,
+    input [READ_META_WIDTH-1:0] cell_dram_meta,
     input [PORT_WIDTH-1:0] cell_dram_read_port,
     input cell_dram_valid,
     output cell_dram_rd,
@@ -91,15 +93,48 @@ module switch_core #(
     output [PD_NUM_WIDTH:0] accepted_pd,
     output [PD_NUM_WIDTH:0] dropped_pd,
     output [PD_NUM_WIDTH:0] buffered_pd,
-    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1]
+    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1],
+    // debug
+    output [PD_WIDTH-1:0] d_pd_admin,
+    output d_pd_admin_valid,
+    output [PORT_WIDTH-1:0] d_pd_admin_port,
+    output d_pd_admin_drop,
+    output [CELL_DATA_WIDTH-1:0] d_cell_write,
+    output d_cell_write_en,
+    output d_cell_write_location,
+    output [PORT_WIDTH-1:0] d_cell_write_port,
+    output [CELL_SRAM_ADDR_WIDTH-1:0] d_cell_write_sram_addr,
+    output [2:0] d_admin_state,
+    output d_pd_valid_in,
+    output [CELL_NUM_WIDTH-1:0] d_admin_cnt,
+    output [CELL_NUM_WIDTH-1:0] d_cell_num,
+    output [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells,
+    output [CELL_SRAM_ADDR_WIDTH-1:0] d_cell_read_sram_addr,
+    output [HBM_BUCKET_ADDR_WIDTH-1:0] d_next_hbm_bucket_addr,
+    output d_pd_global_queue_full [0:AXI_PORT_NUM-1],
+    output d_read_from_sram,
+    output d_read_from_dram,
+    output [PORT_WIDTH-1:0] d_cell_read_port,
+    output d_sram_read_data_fifo_full,
+    output d_cell_sram_valid,
+    output [CELL_ID_WIDTH-1:0] d_cell_sram_id,
+    output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_sram_prefetch_addr,
+    output d_cell_sram_rd,
+    output [SRAM_READ_DATA_ADDR_WIDTH:0] d_sram_read_data_fifo_cnt,
+    output d_sram_read_data_fifo_wr,
+    output [255:0] d_cell_rdy_map,
+    output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_read_prefetch_addr,
+    output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_next_alloc_prefetch_addr,
+    output d_egp_cell_read_en [0:PORT_NUM-1],
+    output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1],
+    output d_pd_prefetch_queue_full [0:PORT_NUM-1],
+    output [PREFETCH_PD_ADDR_WIDTH:0] d_pd_prefetch_queue_free_slots [0:PORT_NUM-1]
     );
 
     localparam SRAM_READ_DATA_WIDTH = CELL_ID_WIDTH + CELL_PREFETCH_ADDR_WIDTH + CELL_DATA_WIDTH;
-    localparam SRAM_READ_DATA_ADDR_WIDTH = 6;
 
     localparam READ_DATA_START = 0;
-    localparam READ_DATA_PREFETCH_ADDR_START = READ_DATA_START + CELL_DATA_WIDTH;
-    localparam READ_DATA_CELL_ID_START = READ_DATA_PREFETCH_ADDR_START + CELL_PREFETCH_ADDR_WIDTH;
+    localparam READ_DATA_META_START = READ_DATA_START + CELL_DATA_WIDTH;
 
     // pd id alloc port
     wire alloc_pd_id;
@@ -140,8 +175,7 @@ module switch_core #(
     reg [CELL_ID_WIDTH-1:0] sram_data_cell_id;
 
     // sram read data out
-    wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_sram_prefetch_addr;
-    wire [CELL_ID_WIDTH-1:0] cell_sram_id;
+    wire [READ_META_WIDTH-1:0] cell_sram_meta;
     wire cell_sram_valid;
     wire [CELL_DATA_WIDTH-1:0] cell_sram_read;
 
@@ -163,7 +197,8 @@ module switch_core #(
     wire [PD_WIDTH-1:0] pd_sch;
     wire pd_sch_valid;
     wire pd_sch_rd;
-    wire pd_prefetch_queue_full [0:PORT_NUM-1];
+    wire [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1];
+    reg pd_prefetch_queue_full [0:PORT_NUM-1];
 
     // sram read request fifo
     wire [SRAM_READ_DATA_WIDTH-1:0] sram_read_data_out;
@@ -174,7 +209,7 @@ module switch_core #(
     wire [SRAM_READ_DATA_WIDTH-1:0] sram_read_data_in;
 
     // prefetch request
-    wire cell_read_id;
+    wire [CELL_ID_WIDTH-1:0] cell_read_id;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_prefetch_addr;
     wire [PORT_WIDTH-1:0] cell_read_port;
 
@@ -202,16 +237,43 @@ module switch_core #(
                 sram_data_prefetch_addr <= #TCQ cell_read_sram_prefetch_addr;
                 sram_data_cell_id <= #TCQ cell_read_sram_id;
             end
+            else begin
+                sram_read_data_wr <= #TCQ 0;
+            end
         end
     end
 
-    assign sram_read_data_in = {sram_data_cell_id, sram_data_prefetch_addr, sram_data_cell};
+    assign sram_read_data_in = {sram_data_prefetch_addr, sram_data_cell_id, sram_data_cell};
 
     assign cell_sram_read = sram_read_data_out[READ_DATA_START+CELL_DATA_WIDTH-1:READ_DATA_START];
-    assign cell_sram_prefetch_addr = sram_read_data_out[READ_DATA_PREFETCH_ADDR_START+CELL_PREFETCH_ADDR_WIDTH-1:READ_DATA_PREFETCH_ADDR_START];
-    assign cell_sram_id = sram_read_data_out[READ_DATA_CELL_ID_START+CELL_ID_WIDTH-1:READ_DATA_CELL_ID_START];
+    assign cell_sram_meta = sram_read_data_out[READ_DATA_META_START+READ_META_WIDTH-1:READ_DATA_META_START];    
     assign cell_sram_valid = ~sram_read_data_empty;
 
+    // debug
+    assign d_pd_admin = pd_admin;
+    assign d_pd_admin_valid = pd_admin_valid;
+    assign d_pd_admin_port = pd_admin_port;
+    assign d_pd_admin_drop = pd_admin_drop;
+    assign d_cell_write = cell_write;
+    assign d_cell_write_en = cell_write_en;
+    assign d_cell_write_location = cell_write_to_dram;
+    assign d_cell_write_port = cell_write_port;
+    assign d_cell_write_sram_addr = cell_sram_write_addr;
+    assign d_free_sram_cells = free_sram_cells;
+    assign d_cell_read_sram_addr = cell_read_sram_addr;
+    assign d_next_hbm_bucket_addr = next_hbm_bucket_addr;
+    assign d_pd_global_queue_full = pd_global_queue_full;
+    assign d_read_from_sram = cell_read_sram_valid;
+    assign d_read_from_dram = cell_read_dram_valid;
+    assign d_cell_read_port = cell_read_port;
+    assign d_sram_read_data_fifo_full = sram_read_data_full;
+    assign d_cell_sram_id = cell_sram_meta[CELL_ID_WIDTH-1:0];
+    assign d_cell_sram_prefetch_addr = cell_sram_meta[READ_META_WIDTH-1:CELL_ID_WIDTH];
+    assign d_cell_sram_valid = cell_sram_valid;
+    assign d_cell_sram_rd = cell_sram_rd;
+    assign d_sram_read_data_fifo_wr = sram_read_data_wr;
+    assign d_pd_prefetch_queue_full = pd_prefetch_queue_full;
+    assign d_pd_prefetch_queue_free_slots = pd_prefetch_queue_free_slots;
 
     admission #(
         .PD_WIDTH(PD_WIDTH),
@@ -220,6 +282,7 @@ module switch_core #(
         .HBM_BUCKET_ADDR_WIDTH(HBM_BUCKET_ADDR_WIDTH),
         .CELL_HBM_ADDR_WIDTH(CELL_HBM_ADDR_WIDTH),
         .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
+        .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
@@ -230,6 +293,11 @@ module switch_core #(
         .ADDR_MAP(ADDR_MAP),
         .TCQ(TCQ)
     ) admission_i (
+        // debug
+        .d_cell_num(d_cell_num),
+        .d_cnt(d_admin_cnt),
+        .d_state(d_admin_state),
+        .d_pd_valid_in(d_pd_valid_in),
         .clk(clk),
         .rst_n(rst_n),
         .next_pd_id(next_pd_id),
@@ -250,7 +318,7 @@ module switch_core #(
         .cell_write_port(cell_write_port),
         .cell_write_pd_id(cell_dram_write_pd_id),
         .cell_write_sram_addr(cell_sram_write_addr),
-        .cell_write_dram_axi_port(cell_write_dram_axi_port),
+        .cell_write_dram_axi_port(cell_dram_write_axi_port),
         .next_hbm_bucket_addr(next_hbm_bucket_addr),
         .cell_write_hbm_addr(cell_dram_write_addr),
         .alloc_bucket(alloc_bucket),
@@ -333,14 +401,12 @@ module switch_core #(
         .free_bucket(free_bucket),
         .return_hbm_bucket_addr(return_hbm_bucket_addr),
         .cell_sram(cell_sram_read),
-        .cell_sram_id(cell_sram_id),
+        .cell_sram_meta(cell_sram_meta),
         .cell_sram_valid(cell_sram_valid),
-        .cell_sram_prefetch_addr(cell_sram_prefetch_addr),
         .cell_sram_rd(cell_sram_rd),
         .cell_dram(cell_dram_read),
-        .cell_dram_id(cell_dram_id),
+        .cell_dram_meta(cell_dram_meta),
         .cell_dram_valid(cell_dram_valid),
-        .cell_dram_prefetch_addr(cell_dram_prefetch_addr),
         .cell_dram_rd(cell_dram_rd),
         .cell_valid_out(cell_valid_out),
         .cell_read_sram_addr(cell_read_sram_addr),
@@ -348,13 +414,31 @@ module switch_core #(
         .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
         .cell_read_id(cell_read_id),
         .cell_read_pd_id(cell_read_dram_pd_id),
+        .cell_read_port(cell_read_port),
         .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .cell_prefetch_addr(cell_read_prefetch_addr),
         .read_from_sram(cell_read_sram_valid),
         .read_from_dram(cell_read_dram_valid),
         .next_cell_sram_addr(next_cell_sram_addr),
-        .pd_prefetch_queue_full(pd_prefetch_queue_full)
+        .pd_prefetch_queue_free_slots(pd_prefetch_queue_free_slots),
+        .d_cell_rdy_map(d_cell_rdy_map),
+        .d_cell_read_prefetch_addr(d_cell_read_prefetch_addr),
+        .d_next_alloc_prefetch_addr(d_next_alloc_prefetch_addr),
+        .d_egp_cell_read_en(d_egp_cell_read_en),
+        .d_egp_cell_read_addr(d_egp_cell_read_addr)
     );
+
+    integer i;
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (pd_prefetch_queue_free_slots[i] > 1) begin
+                pd_prefetch_queue_full[i] = 0;
+            end
+            else begin
+                pd_prefetch_queue_full[i] = 1;
+            end
+        end
+    end
 
     global_shared_mem #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
@@ -377,7 +461,9 @@ module switch_core #(
 
     statistics #(
         .PORT_NUM(PORT_NUM),
+        .PORT_WIDTH(PORT_WIDTH),
         .AXI_PORT_NUM(AXI_PORT_NUM),
+        .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
         .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
         .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
@@ -395,15 +481,19 @@ module switch_core #(
         .pd_global_queue_len(pd_global_queue_len),
         .pd_enqueue(pd_admin_valid),
         .pd_dequeue(pd_sch_valid & pd_sch_rd),
-        .pd_drop(pd_drop),
-        .cell_write_en(cell_sram_write_en),
-        .cell_write_port(cell_sram_write_port),
-        .cell_read_en(cell_read_sram_valid),
+        .pd_drop(pd_admin_drop),
+        .cell_write_en(cell_write_en),
+        .cell_write_to_dram(cell_write_to_dram),
+        .cell_write_port(cell_write_port),
+        .cell_read_en(cell_read_sram_valid | cell_read_dram_valid),
+        .cell_read_from_dram(cell_read_dram_valid),
         .cell_read_port(cell_read_port)
     );
 
     sram_read_data_fifo #(
-        .SRAM_READ_DATA_WIDTH(SRAM_READ_DATA_WIDTH),
+        .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
+        .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_READ_DATA_ADDR_WIDTH(SRAM_READ_DATA_ADDR_WIDTH),
         .TCQ(TCQ)
     ) sram_read_data_fifo_i (
@@ -414,7 +504,8 @@ module switch_core #(
         .empty(sram_read_data_empty),
         .wr_en(sram_read_data_wr),
         .din(sram_read_data_in),
-        .full(sram_read_data_full)
+        .full(sram_read_data_full),
+        .d_cnt(d_sram_read_data_fifo_cnt)
     );
 
 endmodule

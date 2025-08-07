@@ -27,14 +27,14 @@ module queuing_system_tb(
     parameter PD_WIDTH = 128;
     parameter GLOBAL_PD_ADDR_WIDTH = 10;
     parameter PORT_NUM = 4;
-    parameter PORT_NUM_WIDTH = 4;
+    parameter PORT_WIDTH = 4;
 
     reg clk;
     reg rst_n;
 
     reg [PD_WIDTH-1:0] pd_in;
     reg pd_valid_in;
-    reg [PORT_NUM_WIDTH-1:0] pd_port;
+    reg [PORT_WIDTH-1:0] pd_port;
     wire pd_global_queue_full [0:PORT_NUM-1];
 
     wire [PD_WIDTH-1:0] pd_out;
@@ -46,7 +46,7 @@ module queuing_system_tb(
         .PD_WIDTH(PD_WIDTH),
         .GLOBAL_PD_ADDR_WIDTH(GLOBAL_PD_ADDR_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH)
+        .PORT_NUM_WIDTH(PORT_WIDTH)
     ) queuing_system_i (
         .clk(clk),
         .rst_n(rst_n),

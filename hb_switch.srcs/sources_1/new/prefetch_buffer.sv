@@ -28,17 +28,18 @@ module prefetch_buffer #(
     parameter CELL_HBM_ADDR_WIDTH = 23,
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
-    parameter PD_ID_WIDTH = 20,
+    parameter PD_ID_WIDTH = 18,
     parameter CELL_ID_WIDTH = 64,
     parameter PREFETCH_PD_ADDR_WIDTH = 4,
     parameter PORT_NUM = 4,
     parameter PORT_WIDTH = 4,
     parameter AXI_PORT_WIDTH = 4,
-    parameter CELL_NUM_WIDTH = 10,
+    parameter CELL_NUM_WIDTH = 6,
     parameter PKT_LEN_WIDTH = 14,
     localparam INTERLEAVE = 0,
     localparam PARALLEL = 1,
     parameter ADDR_MAP = INTERLEAVE,
+    localparam READ_META_WIDTH = CELL_PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -56,14 +57,12 @@ module prefetch_buffer #(
     output [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr,
     // cell in
     input [CELL_DATA_WIDTH-1:0] cell_sram,
-    input [CELL_ID_WIDTH-1:0] cell_sram_id,
+    input [READ_META_WIDTH-1:0] cell_sram_meta,
     input cell_sram_valid,
-    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_sram_prefetch_addr,
     output cell_sram_rd,
     input [CELL_DATA_WIDTH-1:0] cell_dram,
-    input [CELL_ID_WIDTH-1:0] cell_dram_id,
+    input [READ_META_WIDTH-1:0] cell_dram_meta,
     input cell_dram_valid,
-    input [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_dram_prefetch_addr,
     output cell_dram_rd,
     // cell out from egress pipeline
     output reg cell_valid_out,
@@ -73,13 +72,14 @@ module prefetch_buffer #(
     output [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr, // cell addr of wbuffer
     output [CELL_ID_WIDTH-1:0] cell_read_id, // cell id from prefetch request
     output [PD_ID_WIDTH-1:0] cell_read_pd_id, // PD id of this cell
+    output [PORT_WIDTH-1:0] cell_read_port,
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_prefetch_addr, // cell write addr of prefetch buffer
     output read_from_sram, // whether to read from sram
     output read_from_dram, // whther to read from hbm
     input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // if read from sram, the next cell read addr
-    output [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port, 
+    output [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port,
     // queue info
-    output pd_prefetch_queue_full [0:PORT_NUM-1],
+    output [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1],
     // debug
     output d_cell_write_prefetch_en,
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_write_prefetch_addr,
@@ -108,7 +108,8 @@ module prefetch_buffer #(
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1],
     output d_egp_cell_read_en [0:PORT_NUM-1],
     output [PORT_WIDTH-1:0] d_port_en,
-    output [PORT_WIDTH-1:0] d_port_enabled
+    output [PORT_WIDTH-1:0] d_port_enabled,
+    output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_next_alloc_prefetch_addr
     );
 
     localparam PREFETCH_BUFFER_SIZE = 1 << CELL_PREFETCH_ADDR_WIDTH; // number of cells in prefetch buffer
@@ -129,6 +130,7 @@ module prefetch_buffer #(
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_return_prefetch_addr;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_next_prefetch_addr;
     // prefetch cell memory write port
+    wire [READ_META_WIDTH-1:0] cell_read_meta;
     wire [CELL_DATA_WIDTH-1:0] cell_write_prefetch_data;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_write_prefetch_addr;
     wire cell_write_prefetch_en;
@@ -174,6 +176,8 @@ module prefetch_buffer #(
     assign read_from_sram = cell_read_en & (~to_dram);
     assign read_from_dram = cell_read_en & to_dram;
 
+    assign cell_write_prefetch_addr = cell_read_meta[READ_META_WIDTH-1:CELL_ID_WIDTH];
+
     // debug
     assign d_cell_write_prefetch_en = cell_write_prefetch_en;
     assign d_cell_write_prefetch_addr = cell_write_prefetch_addr;
@@ -197,6 +201,7 @@ module prefetch_buffer #(
     assign d_egp_cell_read_en = egp_cell_read_en;
     assign d_port_en = port_en;
     assign d_port_enabled = port_enabled;
+    assign d_next_alloc_prefetch_addr = cell_alloc_prefetch_addr;
 
     prefetch_request #(
         .PD_WIDTH(PD_WIDTH),
@@ -204,6 +209,7 @@ module prefetch_buffer #(
         .HBM_BUCKET_ADDR_WIDTH(HBM_BUCKET_ADDR_WIDTH),
         .CELL_HBM_ADDR_WIDTH(CELL_HBM_ADDR_WIDTH),
         .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
+        .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
         .PD_ID_WIDTH(PD_ID_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
@@ -230,6 +236,7 @@ module prefetch_buffer #(
         .cell_read_id(cell_read_id),
         .cell_read_location(to_dram),
         .cell_read_pd_id(cell_read_pd_id),
+        .cell_read_port(cell_read_port),
         .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .next_cell_prefetch_addr(cell_alloc_prefetch_addr),
         .next_cell_sram_addr(next_cell_sram_addr),
@@ -321,23 +328,26 @@ module prefetch_buffer #(
         cell_valid_out = egp_cell_read_en[port_txmit];
     end
 
-    write_arbitrator #(
-        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-        .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH)
-    ) write_arbitrator_i (
-        .cell_sram(cell_sram),
-        .cell_sram_prefetch_addr(cell_sram_prefetch_addr),
-        .cell_sram_id(cell_sram_id),
-        .cell_sram_valid(cell_sram_valid),
-        .cell_sram_rd(cell_sram_rd),
-        .cell_dram(cell_dram),
-        .cell_dram_prefetch_addr(cell_dram_prefetch_addr),
-        .cell_dram_id(cell_dram_valid),
-        .cell_dram_valid(cell_dram_valid),
-        .cell_dram_rd(cell_dram_rd),
-        .cell_out(cell_write_prefetch_data),
-        .cell_out_prefetch_addr(cell_write_prefetch_addr),
-        .cell_valid_out(cell_write_prefetch_en)
+    cell_arbitrator #(
+        .DATA_WIDTH(CELL_DATA_WIDTH),
+        .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
+        .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .TCQ(TCQ)
+    ) cell_arbitrator_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .rdata_in_0(cell_sram),
+        .read_meta_in_0(cell_sram_meta),
+        .rdata_valid_in_0(cell_sram_valid),
+        .rdata_rd_in_0(cell_sram_rd),
+        .rdata_in_1(cell_dram),
+        .read_meta_in_1(cell_dram_meta),
+        .rdata_valid_in_1(cell_dram_valid),
+        .rdata_rd_in_1(cell_dram_rd),
+        .rdata_out(cell_write_prefetch_data),
+        .read_meta_out(cell_read_meta),
+        .rdata_valid_out(cell_write_prefetch_en),
+        .rdata_rd_out(1'b1)
     );
 
     genvar i;
@@ -352,10 +362,10 @@ module prefetch_buffer #(
                 .rst_n(rst_n),
                 .wr_en(pd_prefetch_queue_wr_en[i]),
                 .din(pd_prefetch_queue_din[i]),
-                .full(pd_prefetch_queue_full[i]),
                 .rd_en(pd_prefetch_queue_rd_en[i]),
                 .dout(pd_prefetch_queue_dout[i]),
-                .empty(pd_prefetch_queue_empty[i])
+                .empty(pd_prefetch_queue_empty[i]),
+                .free_pd_slots(pd_prefetch_queue_free_slots[i])
             );
         end
     endgenerate

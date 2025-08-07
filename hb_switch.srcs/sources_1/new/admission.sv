@@ -95,11 +95,13 @@ module admission #(
     parameter WBUFFER_ADDR_START = HBM_ADDR_START + HBM_BUCKET_ADDR_WIDTH;
 
     parameter IDLE = 3'b000;
-    parameter PD_FIRST = 3'b001;
-    parameter PD_MID = 3'b010;
-    parameter PD_LAST = 3'b011;
-    parameter PD_DROP = 3'b100;
-    parameter PD_DROP_LAST = 3'b101;
+    parameter PD_JUDGE = 3'b001;
+    parameter PD_ENQ_SRAM = 3'b010;
+    parameter PD_ENQ_SRAM_LAST = 3'b011;
+    parameter PD_ENQ_DRAM = 3'b100;
+    parameter PD_ENQ_DRAM_LAST = 3'b101;
+    parameter PD_DROP = 3'b110;
+    parameter PD_DROP_LAST = 3'b111;
 
     reg [PD_WIDTH-1:0] pd;
     reg [2:0] state;
@@ -116,6 +118,12 @@ module admission #(
 
     reg [HBM_BUCKET_ADDR_WIDTH-1:0] hbm_bucket_addr;
     reg [CELL_WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr; 
+
+    reg [1:0] pd_judge_result;
+
+    localparam ENQ_SRAM = 2'b00;
+    localparam ENQ_DRAM = 2'b01;
+    localparam DROP = 2'b10;
 
     assign cell_write = cell_in;
     assign cell_write_location = location;
@@ -136,158 +144,209 @@ module admission #(
         end
     end
 
+    always @(*) begin
+        case (state)
+            IDLE : begin
+                location = 0;
+                alloc_id = 0;
+                alloc_bucket = 0;
+                pd_rd = 1;
+                pd_drop = 0;
+                cell_write_en = 0;
+                cell_write_port = 0;
+                pd_valid_out = 0;
+            end
+            PD_JUDGE : begin
+                if ((free_sram_cells >= cell_num) && (pd_global_queue_full[port] == 0)) begin
+                    pd_judge_result = ENQ_SRAM;
+                    location = 0;
+                    alloc_id = 0;
+                    alloc_bucket = 0;
+                    pd_rd = 0;
+                    pd_drop = 0;
+                    cell_write_en = 1;
+                    cell_write_port = port;
+                    pd_valid_out = 0;
+                end
+                else if ((free_wbuffer_cells[cell_write_dram_axi_port] >= cell_num) 
+                    && (pd_global_queue_full[port] == 0)) begin
+                    pd_judge_result = ENQ_DRAM;
+                    location = 1;
+                    alloc_id = 0;
+                    alloc_bucket = 0;
+                    pd_rd = 0;
+                    pd_drop = 0;
+                    cell_write_en = 1;
+                    cell_write_port = port;
+                    pd_valid_out = 0;
+                    if (ADDR_MAP == INTERLEAVE) begin
+                        cell_write_hbm_addr = {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
+                    end
+                    else begin
+                        cell_write_hbm_addr = {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
+                    end
+                end
+                else begin
+                    pd_judge_result = DROP;
+                    location = 0;
+                    alloc_id = 0;
+                    alloc_bucket = 0;
+                    pd_rd = 0;
+                    pd_drop = 0;
+                    cell_write_en = 0;
+                    cell_write_port = port;
+                    pd_valid_out = 0;
+                end
+            end
+            PD_ENQ_SRAM : begin
+                location = 0;
+                alloc_id = 0;
+                alloc_bucket = 0;
+                pd_rd = 0;
+                pd_drop = 0;
+                cell_write_en = 1;
+                cell_write_port = port;
+                pd_valid_out = 0;
+            end
+            PD_ENQ_SRAM_LAST : begin
+                location = 0;
+                alloc_id = 1;
+                alloc_bucket = 0;
+                pd_rd = 1;
+                pd_drop = 0;
+                cell_write_en = 1;
+                cell_write_port = port;
+                pd_valid_out = 1;
+                pd_out = {cell_write_head, cell_write_sram_addr, location, next_pd_id, port, pkt_len, cell_num};
+                pd_port = port;
+            end
+            PD_ENQ_DRAM : begin
+                location = 1;
+                alloc_id = 0;
+                alloc_bucket = 0;
+                pd_rd = 0;
+                pd_drop = 0;
+                cell_write_en = 1;
+                cell_write_port = port;
+                pd_valid_out = 0;
+                if (ADDR_MAP == INTERLEAVE) begin
+                    cell_write_hbm_addr = {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
+                end
+                else begin
+                    cell_write_hbm_addr = {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
+                end
+                pd_port = port;
+            end
+            PD_ENQ_DRAM_LAST : begin
+                location = 1;
+                alloc_id = 1;
+                alloc_bucket = 1;
+                pd_rd = 1;
+                pd_drop = 0;
+                cell_write_en = 1;
+                cell_write_port = port;
+                pd_valid_out = 1;
+                if (ADDR_MAP == INTERLEAVE) begin
+                    cell_write_hbm_addr = {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
+                end
+                else begin
+                    cell_write_hbm_addr = {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
+                end
+                pd_out = {wbuffer_addr, hbm_bucket_addr, location, next_pd_id, port, pkt_len, cell_num};
+            end
+            PD_DROP : begin
+                location = 0;
+                alloc_id = 0;
+                alloc_bucket = 0;
+                pd_rd = 0;
+                pd_drop = 0;
+                cell_write_en = 0;
+                cell_write_port = port;
+                pd_valid_out = 0;
+            end
+            PD_DROP_LAST : begin
+                location = 0;
+                alloc_id = 0;
+                alloc_bucket = 0;
+                pd_rd = 1;
+                pd_drop = 1;
+                cell_write_en = 0;
+                cell_write_port = port;
+                pd_valid_out = 0;
+            end
+        endcase
+    end
+
     integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
             state <= #TCQ IDLE;
-            pd_rd <= #TCQ 0;
-            pd_drop <= #TCQ 0;
-            cell_write_en <= #TCQ 0;
-            cell_write_port <= #TCQ 0;
             cnt <= #TCQ 0;
             cell_rd <= #TCQ 0;
-            pd_valid_out <= #TCQ 0; 
-            alloc_id <= #TCQ 0;
-            alloc_bucket <= #TCQ 0;
             cell_num_in_bucket <= #TCQ 0;
         end
         else begin
             cell_rd <= #TCQ 1;
-            pd_valid_out <= #TCQ 0;
-            pd_drop <= #TCQ 0;
-            alloc_id <= #TCQ 0;
-            alloc_bucket <= #TCQ 0;
             case (state)
                 IDLE: begin
                     if (pd_valid_in) begin
-                        if ((free_sram_cells > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
-                            // to sram
-                            location <= #TCQ 0;
-                            state <= #TCQ PD_FIRST;
-                            cell_write_en <= #TCQ 1;
-                            cnt <= #TCQ 1;
-                            pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
-                        end
-                        else if ((free_wbuffer_cells[cell_write_dram_axi_port] > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
-                            // to dram
-                            location <= #TCQ 1;
-                            state <= #TCQ PD_FIRST;
-                            if (ADDR_MAP == INTERLEAVE) begin
-                                cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
-                            end
-                            else begin
-                                cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
-                            end
-                            cell_write_en <= #TCQ 1;
-                            cnt <= #TCQ 1;
-                            cell_num_in_bucket <= #TCQ 1;
-                            pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
-                        end
-                        else begin
-                            // drop
-                            pd <= #TCQ pd_in;
-                            state <= #TCQ PD_DROP;
-                            cell_write_en <= #TCQ 0;
-                            cnt <= #TCQ 1;
-                        end
+                        pd <= #TCQ pd_in;
+                        state <= #TCQ PD_JUDGE;
+                        cnt <= # TCQ 1;
                     end
                 end
-                PD_FIRST: begin
+                PD_JUDGE: begin
                     cell_write_en <= #TCQ 1;
                     cell_write_head <= #TCQ cell_write_sram_addr;
-                    cell_write_port <= #TCQ port;
                     wbuffer_addr <= #TCQ next_wbuffer_addr[cell_write_dram_axi_port];
                     hbm_bucket_addr <= #TCQ next_hbm_bucket_addr;
                     cnt <= #TCQ cnt + 1;
-                    state <= #TCQ PD_MID;
-                    if (location == 1) begin
+                    if (pd_judge_result == ENQ_SRAM) begin
+                        state <= #TCQ PD_ENQ_SRAM;
+                    end
+                    else if (pd_judge_result == ENQ_DRAM) begin
+                        state <= #TCQ PD_ENQ_DRAM;
                         cell_num_in_bucket <= #TCQ cell_num_in_bucket + 1;
-                        if (ADDR_MAP == INTERLEAVE) begin
-                            cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
-                        end
-                        else begin
-                            cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
-                        end
-                    end
-                end
-                PD_MID: begin
-                    cell_write_port <= #TCQ port;
-                    cnt <= #TCQ cnt + 1;
-                    if (location == 1) begin
-                        cell_num_in_bucket <= #TCQ cell_num_in_bucket + 1;
-                        if (ADDR_MAP == INTERLEAVE) begin
-                            cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
-                        end
-                        else begin
-                            cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
-                        end
-                    end
-                    if (cnt == cell_num - 1) begin
-                        state <= #TCQ PD_LAST;
-                        pd_rd <= #TCQ 1;
-                        alloc_id <= #TCQ 1;
-                        if (location == 1) begin
-                            alloc_bucket <= #TCQ 1;
-                        end
-                    end
-                end
-                PD_LAST: begin
-                    // cell_write_tail <= #TCQ cell_write_addr;
-                    pd_valid_out <= #TCQ 1;
-                    pd_rd <= #TCQ 0;
-                    alloc_id <= #TCQ 0;
-                    alloc_bucket <= #TCQ 0;
-                    if (location == 0) begin
-                        pd_out <= #TCQ {cell_write_head, cell_write_sram_addr, location, next_pd_id, port, pkt_len, cell_num};
                     end
                     else begin
-                        pd_out <= #TCQ {wbuffer_addr, hbm_bucket_addr, location, next_pd_id, port, pkt_len, cell_num};
+                        state <= #TCQ PD_DROP;
                     end
-                    pd_port <= #TCQ port;
+                end
+                PD_ENQ_SRAM: begin
+                    cnt <= #TCQ cnt + 1;
+                    if (cnt == cell_num - 1) begin
+                        state <= #TCQ PD_ENQ_SRAM_LAST;
+                    end
+                end
+                PD_ENQ_DRAM: begin
+                    cnt <= #TCQ cnt + 1;
+                    cell_num_in_bucket <= #TCQ cell_num_in_bucket + 1;
+                    if (cnt == cell_num - 1) begin
+                        state <= #TCQ PD_ENQ_DRAM_LAST;
+                    end
+                end
+                PD_ENQ_SRAM_LAST: begin
+                    cell_num_in_bucket <= # TCQ 0;
                     if (pd_valid_in) begin
-                        if ((free_sram_cells > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
-                            // to sram
-                            location <= #TCQ 0;
-                            state <= #TCQ PD_FIRST;
-                            cell_write_en <= #TCQ 1;
-                            cnt <= #TCQ 1;
-                            pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
-                        end
-                        else if ((free_wbuffer_cells[cell_write_dram_axi_port] > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
-                            // to dram
-                            location <= #TCQ 1;
-                            state <= #TCQ PD_FIRST;
-                            if (ADDR_MAP == INTERLEAVE) begin
-                                cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
-                            end
-                            else begin
-                                cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
-                            end
-                            cell_write_en <= #TCQ 1;
-                            cnt <= #TCQ 1;
-                            cell_num_in_bucket <= #TCQ 1;
-                            pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
-                        end
-                        else begin
-                            // drop
-                            pd <= #TCQ pd_in;
-                            state <= #TCQ PD_DROP;
-                            cell_write_en <= #TCQ 0;
-                            cnt <= #TCQ 1;
-                        end
+                        pd <= #TCQ pd_in;
+                        cnt <= # TCQ 1;
+                        state <= #TCQ PD_JUDGE;
                     end
                     else begin
                         cnt <= #TCQ 0;
-                        state <= #TCQ IDLE;
-                        cell_write_en <= #TCQ 0;
+                        state <= #TCQ IDLE; 
+                    end
+                end
+                PD_ENQ_DRAM_LAST: begin
+                    cell_num_in_bucket <= # TCQ 0;
+                    if (pd_valid_in) begin
+                        pd <= #TCQ pd_in;
+                        cnt <= # TCQ 1;
+                        state <= #TCQ PD_JUDGE;
+                    end
+                    else begin
+                        cnt <= #TCQ 0;
+                        state <= #TCQ IDLE; 
                     end
                 end
                 PD_DROP: begin
@@ -298,48 +357,15 @@ module admission #(
                     end
                 end
                 PD_DROP_LAST: begin
-                    pd_rd <= #TCQ 0;
-                    pd_drop <= #TCQ 1;
                     if (pd_valid_in) begin
-                        if ((free_sram_cells > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
-                            // to sram
-                            location <= #TCQ 0;
-                            state <= #TCQ PD_FIRST;
-                            cell_write_en <= #TCQ 1;
-                            cnt <= #TCQ 1;
-                            pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
-                        end
-                        else if ((free_wbuffer_cells[cell_write_dram_axi_port] > pd_in[CELL_NUM_START+CELL_NUM_WIDTH-1:CELL_NUM_START]) 
-                            && (pd_global_queue_full[pd_in[PORT_START+PORT_WIDTH-1:PORT_START]] == 0)) begin
-                            // to dram
-                            location <= #TCQ 1;
-                            state <= #TCQ PD_FIRST;
-                            if (ADDR_MAP == INTERLEAVE) begin
-                                cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
-                            end
-                            else begin
-                                cell_write_hbm_addr <= #TCQ {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
-                            end
-                            cell_write_en <= #TCQ 1;
-                            cnt <= #TCQ 1;
-                            cell_num_in_bucket <= #TCQ 1;
-                            pd <= #TCQ pd_in;
-                            cell_write_port <= #TCQ pd_in[PORT_START+PORT_WIDTH-1:PORT_START];
-                        end
-                        else begin
-                            // drop
-                            pd <= #TCQ pd_in;
-                            state <= #TCQ PD_DROP;
-                            cell_write_en <= #TCQ 0;
-                            cnt <= #TCQ 1;
-                        end
+                        pd <= #TCQ pd_in;
+                        cnt <= # TCQ 1;
+                        state <= #TCQ PD_JUDGE;
                     end
                     else begin
                         cnt <= #TCQ 0;
-                        state <= #TCQ IDLE;
-                        cell_write_en <= #TCQ 0;
+                        cell_num_in_bucket <= # TCQ 0;
+                        state <= #TCQ IDLE; 
                     end
                 end
             endcase

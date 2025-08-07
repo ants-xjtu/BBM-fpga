@@ -23,14 +23,14 @@
 module egress_pipeline #(
     parameter PORT_ID = 0,
     parameter PORT_NUM = 4,
-    parameter PORT_NUM_WIDTH = 4,
+    parameter PORT_WIDTH = 4,
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
-    parameter CELL_NUM_WIDTH = 10,
+    parameter CELL_NUM_WIDTH = 6,
     parameter PKT_LEN_WIDTH = 14,
     localparam PREFETCH_BUFFER_SIZE = 1 << CELL_PREFETCH_ADDR_WIDTH,
     parameter CELL_DATA_WIDTH = 2048,
     parameter PD_WIDTH = 128,
-    parameter PD_ID_WIDTH = 20,
+    parameter PD_ID_WIDTH = 18,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -60,7 +60,7 @@ module egress_pipeline #(
     output [15:0] d_pkt_len,
     output d_addr_valid,
     output [1:0] d_state,
-    output [PORT_NUM_WIDTH-1:0] d_cnt
+    output [PORT_WIDTH-1:0] d_cnt
     );
 
     parameter IDLE = 2'b00;
@@ -70,12 +70,12 @@ module egress_pipeline #(
     parameter CELL_NUM_START = 0;
     parameter PKT_LEN_START = CELL_NUM_START + CELL_NUM_WIDTH;
     parameter PORT_START = PKT_LEN_START + PKT_LEN_WIDTH;
-    parameter PD_ID_START = PORT_START + PORT_NUM_WIDTH;
+    parameter PD_ID_START = PORT_START + PORT_WIDTH;
     parameter CELL_TAIL_START = PD_ID_START + PD_ID_WIDTH;
     parameter CELL_HEAD_START = CELL_TAIL_START + CELL_PREFETCH_ADDR_WIDTH;
 
     reg [1:0] state;
-    reg [PORT_NUM_WIDTH-1:0] cnt;
+    reg [PORT_WIDTH-1:0] cnt;
     reg [CELL_PREFETCH_ADDR_WIDTH-1:0] next_cell_addr; // store next cell address
     reg addr_valid; // whether next addr stored is valid
     reg last_cell;

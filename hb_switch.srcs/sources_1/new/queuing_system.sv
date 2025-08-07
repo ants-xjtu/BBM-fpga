@@ -24,7 +24,7 @@ module queuing_system #(
     parameter PD_WIDTH = 128,
     parameter GLOBAL_PD_ADDR_WIDTH = 10,
     parameter PORT_NUM = 4,
-    parameter PORT_NUM_WIDTH = 4,
+    parameter PORT_WIDTH = 4,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -33,7 +33,7 @@ module queuing_system #(
     // PD in
     input [PD_WIDTH-1:0] pd_in,
     input pd_valid_in,
-    input [PORT_NUM_WIDTH-1:0] pd_port,
+    input [PORT_WIDTH-1:0] pd_port,
     output pd_global_queue_full [0:PORT_NUM-1],
     // PD out
     output [PD_WIDTH-1:0] pd_out,

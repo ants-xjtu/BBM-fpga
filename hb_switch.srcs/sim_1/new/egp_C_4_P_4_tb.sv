@@ -26,12 +26,12 @@ module egp_C_4_P_4_tb(
 
     parameter PORT_ID = 2;
     parameter PORT_NUM = 4;
-    parameter PORT_NUM_WIDTH = 4;
+    parameter PORT_WIDTH = 4;
     parameter CELL_PREFETCH_ADDR_WIDTH = 8;
-    parameter PD_ID_WIDTH = 20;
+    parameter PD_ID_WIDTH = 18;
     parameter CELL_DATA_WIDTH = 2048;
     parameter PD_WIDTH = 128;
-    parameter CELL_NUM_WIDTH = 10;
+    parameter CELL_NUM_WIDTH = 6;
     parameter PKT_LEN_WIDTH = 14;
 
     parameter INVALID_CELL_ADDR = {CELL_PREFETCH_ADDR_WIDTH{1'bx}};
@@ -59,7 +59,7 @@ module egp_C_4_P_4_tb(
     reg [PKT_LEN_WIDTH-1:0] pkt_len = 1024;
     reg [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_head_addr = 0;
     reg [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_tail_addr = 3;
-    reg [PORT_NUM_WIDTH-1:0] port = PORT_ID;
+    reg [PORT_WIDTH-1:0] port = PORT_ID;
 
     assign pd_in = {cell_head_addr, cell_tail_addr, pd_id_in, port, pkt_len, cell_num};
 
@@ -69,12 +69,12 @@ module egp_C_4_P_4_tb(
     wire [PKT_LEN_WIDTH-1:0] d_pkt_len;
     wire d_addr_valid;
     wire [1:0] d_state;
-    wire [PORT_NUM_WIDTH-1:0] d_cnt;
+    wire [PORT_WIDTH-1:0] d_cnt;
 
     egress_pipeline #(
         .PORT_ID(PORT_ID),
         .PORT_NUM(PORT_NUM),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
         .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),

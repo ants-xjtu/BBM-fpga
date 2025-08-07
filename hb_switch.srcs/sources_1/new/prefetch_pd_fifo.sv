@@ -35,7 +35,9 @@ module prefetch_pd_fifo #(
     // write ports
     input wr_en,
     input [PD_WIDTH-1:0] din,
-    output reg full
+    output reg full,
+    // cnt
+    output [PD_NUM_WIDTH:0] free_pd_slots
     );
 
     localparam DEPTH = 1 << PD_NUM_WIDTH;
@@ -64,8 +66,7 @@ module prefetch_pd_fifo #(
     assign write_ram = write;
     assign read_ram = (empty) ? write_ram : read;
 
-    assign head = rd_ptr;
-    assign tail = wr_ptr;
+    assign free_pd_slots = DEPTH - cnt;
 
     always @(*) begin
         casez ({write, read})

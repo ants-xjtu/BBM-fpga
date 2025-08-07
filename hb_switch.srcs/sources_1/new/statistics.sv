@@ -24,7 +24,8 @@ module statistics #(
     parameter PORT_NUM = 4,
     parameter PORT_WIDTH = 4,
     parameter AXI_PORT_NUM = 4,
-    parameter CELL_GLOBAL_NUM_WIDTH = 12,
+    parameter CELL_GLOBAL_NUM_WIDTH = 20,
+    parameter CELL_SRAM_ADDR_WIDTH = 12,
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter PD_NUM_WIDTH = 32,
     parameter TCQ = 1
@@ -38,7 +39,7 @@ module statistics #(
     output [PD_NUM_WIDTH:0] dropped_pd, // total numbers of dropped PD
     output [PD_NUM_WIDTH:0] buffered_pd, // numbers of PD buffered 
     // cell
-    output [CELL_GLOBAL_NUM_WIDTH:0] free_sram_cells,
+    output [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells,
     output [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1],
     input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:AXI_PORT_NUM-1],
     // queue
@@ -48,12 +49,14 @@ module statistics #(
     input pd_dequeue,
     input pd_drop,
     input cell_write_en,
+    input cell_write_to_dram,
     input [PORT_WIDTH-1:0] cell_write_port,
     input cell_read_en,
+    input cell_read_from_dram,
     input [PORT_WIDTH-1:0] cell_read_port
     );
 
-    parameter MAX_CELL_NUM = 1 << CELL_GLOBAL_NUM_WIDTH;
+    parameter MAX_CELL_NUM = 1 << CELL_SRAM_ADDR_WIDTH;
     parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << CELL_WBUFFER_ADDR_WIDTH;
 
     // internal counters
@@ -62,7 +65,7 @@ module statistics #(
     reg [PD_NUM_WIDTH:0] pd_buffered;
 
     reg [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len_per_port [0:AXI_PORT_NUM-1];
-    reg [CELL_GLOBAL_NUM_WIDTH:0] cell_sram_free;
+    reg [CELL_SRAM_ADDR_WIDTH:0] cell_sram_free;
 
     // outputs
     assign total_pd = pd_accepted + pd_dropped;
@@ -105,17 +108,29 @@ module statistics #(
                 pd_buffered <= #TCQ pd_buffered - 1;
             end
             if (cell_write_en && cell_read_en) begin
+                if (cell_write_to_dram && (~cell_read_from_dram)) begin
+                    // write to dram and read from sram
+                    cell_sram_free <= #TCQ cell_sram_free + 1;
+                end
+                else if ((~cell_write_to_dram) && cell_read_from_dram) begin
+                    // write to sram and read from dram
+                    cell_sram_free <= #TCQ cell_sram_free - 1;
+                end
                 if (cell_write_port != cell_read_port) begin
                     pd_global_queue_len_per_port[cell_write_port] <=#TCQ pd_global_queue_len_per_port[cell_write_port] + 1;
                     pd_global_queue_len_per_port[cell_read_port] <= #TCQ pd_global_queue_len_per_port[cell_read_port] - 1;
                 end
             end
             else if (cell_write_en) begin
-                cell_sram_free <= #TCQ cell_sram_free - 1;
+                if (~cell_write_to_dram) begin
+                    cell_sram_free <= #TCQ cell_sram_free - 1;
+                end
                 pd_global_queue_len_per_port[cell_write_port] <= #TCQ pd_global_queue_len_per_port[cell_write_port] + 1;
             end
             else if (cell_read_en) begin
-                cell_sram_free <= #TCQ cell_sram_free + 1;
+                if (~cell_read_from_dram) begin
+                    cell_sram_free <= #TCQ cell_sram_free + 1;
+                end
                 pd_global_queue_len_per_port[cell_read_port] <=#TCQ pd_global_queue_len_per_port[cell_read_port] - 1;
             end
         end

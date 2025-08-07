@@ -30,11 +30,12 @@ module prefetch_request_C_4_tb(
     parameter HBM_BUCKET_ADDR_WIDTH = 20;
     parameter CELL_WBUFFER_ADDR_WIDTH = 6;
     parameter CELL_PREFETCH_ADDR_WIDTH = 8;
-    parameter PD_ID_WIDTH = 20;
+    parameter PD_ID_WIDTH = 18;
     parameter CELL_ID_WIDTH = 64;
-    parameter CELL_NUM_WIDTH = 10;
+    parameter CELL_NUM_WIDTH = 6;
     parameter PKT_LEN_WIDTH = 14;
-    parameter PORT_NUM_WIDTH = 4;
+    parameter PORT_WIDTH = 4;
+    parameter AXI_PORT_WIDTH = 4;
 
     localparam INTERLEAVE = 0;
     localparam PARALLEL = 1;
@@ -43,7 +44,7 @@ module prefetch_request_C_4_tb(
     parameter CELL_NUM_START = 0;
     parameter PKT_LEN_START = CELL_NUM_START + CELL_NUM_WIDTH;
     parameter PORT_START = PKT_LEN_START + PKT_LEN_WIDTH;
-    parameter PD_ID_START = PORT_START + PORT_NUM_WIDTH;
+    parameter PD_ID_START = PORT_START + PORT_WIDTH;
     parameter LOCATION_START = PD_ID_START + PD_ID_WIDTH;
 
     parameter SRAM_TAIL_START = LOCATION_START + 1;
@@ -61,14 +62,14 @@ module prefetch_request_C_4_tb(
 
     reg clk;
     reg rst_n;
-    
+
     reg pd_valid_in;
     reg [PD_WIDTH-1:0] pd_in;
     wire pd_rd;
 
     wire [PD_WIDTH-1:0] pd_out;
     wire pd_valid_out;
-    wire [PORT_NUM_WIDTH-1:0] pd_port;
+    wire [PORT_WIDTH-1:0] pd_port;
 
     wire free_bucket;
     wire [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr;
@@ -80,6 +81,8 @@ module prefetch_request_C_4_tb(
     wire cell_read_en;
     wire [CELL_ID_WIDTH-1:0] cell_read_id;
     wire [PD_ID_WIDTH-1:0] cell_read_pd_id;
+    wire [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port;
+    wire [PORT_WIDTH-1:0] cell_read_port;
     wire cell_read_location;
 
     reg [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr;
@@ -88,10 +91,10 @@ module prefetch_request_C_4_tb(
 
     reg [PKT_LEN_WIDTH-1:0] pkt_len_in;
     reg [CELL_NUM_WIDTH-1:0] cell_num_in; 
-    reg [PORT_NUM_WIDTH-1:0] port_in;
+    reg [PORT_WIDTH-1:0] port_in;
     reg [PD_ID_WIDTH-1:0] pd_id_in;
     reg location_in;
-    
+
     reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_head_in;
     reg [CELL_SRAM_ADDR_WIDTH-1:0] cell_sram_tail_in;
     reg [HBM_BUCKET_ADDR_WIDTH-1:0] cell_hbm_addr_in;
@@ -108,7 +111,7 @@ module prefetch_request_C_4_tb(
 
     wire [CELL_NUM_WIDTH-1:0] cell_num_out = pd_out[CELL_NUM_WIDTH-1:CELL_NUM_START];
     wire [PKT_LEN_WIDTH-1:0] pkt_len_out = pd_out[PKT_LEN_START+PKT_LEN_WIDTH-1:PKT_LEN_START];
-    wire [PORT_NUM_WIDTH-1:0] port_out = pd_out[PORT_START+PORT_NUM_WIDTH-1:PORT_START];
+    wire [PORT_WIDTH-1:0] port_out = pd_out[PORT_START+PORT_WIDTH-1:PORT_START];
     wire [PD_ID_WIDTH-1:0] pd_id_out = pd_out[PD_ID_START+PD_ID_WIDTH-1:PD_ID_START];
 
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_prefetch_tail_out = pd_out[PREFETCH_TAIL_START+CELL_PREFETCH_ADDR_WIDTH-1:PREFETCH_TAIL_START];
@@ -125,7 +128,8 @@ module prefetch_request_C_4_tb(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
-        .PORT_NUM_WIDTH(PORT_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
+        .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .ADDR_MAP(ADDR_MAP)
     ) prefetch_request_i (
         .clk(clk),
@@ -146,6 +150,8 @@ module prefetch_request_C_4_tb(
         .cell_read_id(cell_read_id),
         .cell_read_location(cell_read_location),
         .cell_read_pd_id(cell_read_pd_id),
+        .cell_read_port(cell_read_port),
+        .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .next_cell_prefetch_addr(next_cell_prefetch_addr),
         .next_cell_sram_addr(next_cell_sram_addr),
         .alloc_prefetch(alloc_prefetch)
@@ -163,6 +169,8 @@ module prefetch_request_C_4_tb(
         #11
         // first pd
         rst_n = 1;
+
+        #10
         pd_valid_in = 1;
         cell_num_in = 4;
         pkt_len_in = 1024;
@@ -191,7 +199,7 @@ module prefetch_request_C_4_tb(
         pd_valid_in = 1;
         port_in = 3;
         pd_id_in = pd_id_in + 1;
-        cell_hbm_addr_in = 20;
+        cell_hbm_addr_in = 1025;
         cell_wbuffer_addr_in = 10;
         location_in = DRAM;
         #10;
