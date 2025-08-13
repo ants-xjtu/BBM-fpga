@@ -20,7 +20,14 @@ module queuing_system #(
     output [PD_WIDTH-1:0] pd_out,
     output pd_valid_out,
     input pd_rd_out,
-    input [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1]
+    input [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1],
+    // debug
+    output [PD_WIDTH-1:0] d_pd_l1_0,
+    output d_pd_l1_valid_0,
+    output [PD_WIDTH-1:0] d_pd_l1_1,
+    output d_pd_l1_valid_1,
+    output d_port_l1_0,
+    output d_port_l1_1
     );
 
     reg [PD_WIDTH-1:0] pd_in_array [0:PORT_NUM-1];
@@ -38,6 +45,14 @@ module queuing_system #(
     wire pd_l1_valid_1;
     wire pd_l1_rd_1;
     wire port_l1_1;
+
+    // debug
+    assign d_pd_l1_0 = pd_l1_0;
+    assign d_pd_l1_valid_0 = pd_l1_valid_0;
+    assign d_pd_l1_1 = pd_l1_1;
+    assign d_pd_l1_valid_1 = pd_l1_valid_1;
+    assign d_port_l1_0 = port_l1_0;
+    assign d_port_l1_1 = port_l1_1;
 
     integer j;
     always @(*) begin
@@ -98,8 +113,9 @@ module queuing_system #(
                 .pd_out(pd_l1_0),
                 .pd_valid_out(pd_l1_valid_0),
                 .pd_rd_out(pd_l1_rd_0),
+                .port_sched(port_l1_0),
                 .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots[0]),
-                .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots[1])
+                .pd_prefetch_queue_free_slots_1(pd_prefetch_queue_free_slots[1])
             );
 
             pd_arbitrator #(
@@ -119,8 +135,9 @@ module queuing_system #(
                 .pd_out(pd_l1_1),
                 .pd_valid_out(pd_l1_valid_1),
                 .pd_rd_out(pd_l1_rd_1),
+                .port_sched(port_l1_1),
                 .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots[2]),
-                .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots[3])
+                .pd_prefetch_queue_free_slots_1(pd_prefetch_queue_free_slots[3])
             );
 
             // level 0
@@ -142,7 +159,7 @@ module queuing_system #(
                 .pd_valid_out(pd_valid_out),
                 .pd_rd_out(pd_rd_out),
                 .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots[port_l1_0]),
-                .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots[port_l1_1 + 2])
+                .pd_prefetch_queue_free_slots_1(pd_prefetch_queue_free_slots[port_l1_1 + 2])
             );
         end
     endgenerate

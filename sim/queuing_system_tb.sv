@@ -6,6 +6,7 @@ module queuing_system_tb(
 
     parameter PD_WIDTH = 128;
     parameter GLOBAL_PD_ADDR_WIDTH = 10;
+    parameter PREFETCH_PD_ADDR_WIDTH = 4;
     parameter PORT_NUM = 4;
     parameter PORT_WIDTH = 4;
 
@@ -20,13 +21,21 @@ module queuing_system_tb(
     wire [PD_WIDTH-1:0] pd_out;
     wire pd_valid_out;
     reg pd_rd_out;
-    reg pd_prefetch_queue_full [0:PORT_NUM-1];
+    reg [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1];
+
+    wire [PD_WIDTH-1:0] d_pd_l1_0;
+    wire [PD_WIDTH-1:0] d_pd_l1_1;
+    wire d_pd_l1_valid_0;
+    wire d_pd_l1_valid_1;
+    wire d_port_l1_0;
+    wire d_port_l1_1;
 
     queuing_system #(
         .PD_WIDTH(PD_WIDTH),
         .GLOBAL_PD_ADDR_WIDTH(GLOBAL_PD_ADDR_WIDTH),
+        .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .PORT_NUM_WIDTH(PORT_WIDTH)
+        .PORT_WIDTH(PORT_WIDTH)
     ) UUT (
         .clk(clk),
         .rst_n(rst_n),
@@ -37,7 +46,13 @@ module queuing_system_tb(
         .pd_out(pd_out),
         .pd_valid_out(pd_valid_out),
         .pd_rd_out(pd_rd_out),
-        .pd_prefetch_queue_full(pd_prefetch_queue_full)
+        .pd_prefetch_queue_free_slots(pd_prefetch_queue_free_slots),
+        .d_pd_l1_0(d_pd_l1_0),
+        .d_pd_l1_1(d_pd_l1_1),
+        .d_pd_l1_valid_0(d_pd_l1_valid_0),
+        .d_pd_l1_valid_1(d_pd_l1_valid_1),
+        .d_port_l1_0(d_port_l1_0),
+        .d_port_l1_1(d_port_l1_1)
     );
 
     always begin
@@ -60,12 +75,14 @@ module queuing_system_tb(
         pd_in = 0;
         pd_port = 0;
         for (i = 0; i < PORT_NUM; i++) begin
-            pd_prefetch_queue_full[i] = 0;
+            pd_prefetch_queue_free_slots[i] = 4;
         end
         
         #11
         rst_n = 1;
 
+        // test single pd
+        // first pd
         #10
         pd_valid_in = 1;
         pd_in = 1024;
@@ -74,12 +91,13 @@ module queuing_system_tb(
         #10
         pd_valid_in = 0;
 
-        #10
+        #30
         pd_rd_out = 0;
 
         #30
         pd_rd_out = 1;
 
+        // second pd
         #30
         pd_valid_in = 1;
         pd_in += 1024;
@@ -87,110 +105,197 @@ module queuing_system_tb(
         #10
         pd_valid_in = 0;
 
-        #10
+        #30
         pd_rd_out = 0;
 
         #30
         pd_rd_out = 1;
 
+        // test consecutive pds
+        // pd port 0
         #30
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 0;
+
         #10
         pd_valid_in = 0;
 
-        #10
+        #30
         pd_rd_out = 0;
-
-        #20
+        
+        // pd port 1
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 1;
 
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
+
+        #20;
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
 
-        #20
+        // pd port 2
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 2;
 
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
+
+        #20 
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
 
-        #20
+        // pd port 3
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 3;
 
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
+
+        #20
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
 
-        #20
+        // test burst for port 1
+        // first pd
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 1;
 
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
+
+        #20
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
-
-        #20
+        // second pd
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 1;
 
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
+
+        #20
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
-
-        #20
+        // third pd
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 1;
 
+        pd_prefetch_queue_free_slots[1] -= 1; // 3
+
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
+
+        #20
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
-        pd_prefetch_queue_full[1] = 1;
+        // fourth pd
+        pd_valid_in = 1;
+        pd_in += 1024;
+        pd_port = 1;
+        
+        #10
+        pd_valid_in = 0;
+        
+        #20
+        pd_rd_out = 1;
+
+        #10
+        pd_rd_out = 0;
+        // two burst flow
+        pd_valid_in = 1;
+        pd_in += 1024;
+        pd_port = 1;
+        pd_prefetch_queue_free_slots[1] -= 1; // 2
+
+        #10
+        pd_valid_in = 0;
 
         #20
+        pd_rd_out = 1;
+
+        #10
+        // pd_rd_out = 0;
+
+        pd_valid_in = 1;
+        pd_in += 1024;
+        pd_port = 0;
+
+        pd_prefetch_queue_free_slots[1] -= 1; // 1
+
+        #10
+        pd_valid_in = 0;
+
+        #20
+
+        #10
+        pd_rd_out = 0;
         pd_valid_in = 1;
         pd_in += 1024;
         pd_port = 1;
 
+        pd_prefetch_queue_free_slots[1] -= 1; // 0
+
         #10
-        pd_rd_out = 1;
         pd_valid_in = 0;
 
-        #120
-        pd_prefetch_queue_full[1] = 0;
+        #20
+        pd_rd_out = 1;
+
+        #10
+        pd_valid_in = 1;
+        pd_in += 1024;
+        pd_port = 3;
+
+        #10
+        pd_valid_in = 0;
+
+        #20
+
+        #10
+        pd_prefetch_queue_free_slots[1] += 1; // 1
+
+        #40
+        pd_prefetch_queue_free_slots[1] += 1; // 2
+
+        #40
+        pd_prefetch_queue_free_slots[1] += 1; // 3
+
+        #20
+        pd_rd_out = 0;
+
+        #20
+        pd_prefetch_queue_free_slots[1] += 1; // 4
+
+        #10
+        pd_rd_out = 1;
 
         #10
         pd_rd_out = 0;
 
+        #30
+        pd_rd_out = 1; 
+
+        #1000;
         $finish;
     end
 
