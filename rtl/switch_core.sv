@@ -110,7 +110,6 @@ module switch_core #(
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_next_alloc_prefetch_addr,
     output d_egp_cell_read_en [0:PORT_NUM-1],
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1],
-    output d_pd_prefetch_queue_full [0:PORT_NUM-1],
     output [PREFETCH_PD_ADDR_WIDTH:0] d_pd_prefetch_queue_free_slots [0:PORT_NUM-1]
     );
 
@@ -239,7 +238,6 @@ module switch_core #(
     assign d_cell_sram_valid = cell_sram_valid;
     assign d_cell_sram_rd = cell_sram_rd;
     assign d_sram_read_data_fifo_wr = sram_read_data_wr;
-    assign d_pd_prefetch_queue_full = pd_prefetch_queue_full;
     assign d_pd_prefetch_queue_free_slots = pd_prefetch_queue_free_slots;
 
     (* keep = "true" *) reg rst_int_n = 1'b0;
@@ -363,7 +361,7 @@ module switch_core #(
         .pd_out(pd_sch),
         .pd_valid_out(pd_sch_valid),
         .pd_rd_out(pd_sch_rd),
-        .pd_prefetch_queue_full(pd_prefetch_queue_full)
+        .pd_prefetch_queue_free_slots(pd_prefetch_queue_free_slots)
     );
 
     hbm_bucket_list #(
@@ -433,18 +431,6 @@ module switch_core #(
         .d_egp_cell_read_en(d_egp_cell_read_en),
         .d_egp_cell_read_addr(d_egp_cell_read_addr)
     );
-
-    integer i;
-    always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            if (pd_prefetch_queue_free_slots[i] > 1) begin
-                pd_prefetch_queue_full[i] = 0;
-            end
-            else begin
-                pd_prefetch_queue_full[i] = 1;
-            end
-        end
-    end
 
     global_shared_mem #(
         .DATA_WIDTH(CELL_DATA_WIDTH),

@@ -43,8 +43,7 @@ module cell_arbitrator #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            rdata_valid_0 <= #TCQ 0;
-            rdata_valid_1 <= #TCQ 0;
+            
         end
         else begin
             if (rdata_rd_in_0) begin
@@ -55,6 +54,8 @@ module cell_arbitrator #(
                 end
                 else begin
                     rdata_valid_0 <= #TCQ 0;
+                    rdata_0 <= #TCQ 0;
+                    read_meta_0 <= #TCQ 0;
                 end
             end
             if (rdata_rd_in_1) begin
@@ -65,6 +66,8 @@ module cell_arbitrator #(
                 end
                 else begin
                     rdata_valid_1 <= #TCQ 0;
+                    rdata_1 <= #TCQ 0;
+                    read_meta_1 <= #TCQ 0;
                 end
             end
         end

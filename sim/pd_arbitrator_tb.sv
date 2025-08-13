@@ -5,29 +5,44 @@ module pd_arbitrator_tb(
     );
 
     parameter PD_WIDTH = 128;
-    parameter PORT_NUM = 4;
+    parameter PREFETCH_PD_ADDR_WIDTH = 2;
 
-    reg [PD_WIDTH-1:0] pd_in [0:PORT_NUM-1];
-    reg pd_valid_in [0:PORT_NUM-1];
-    wire pd_rd_in [0:PORT_NUM-1];
+    reg clk;
+    reg rst_n;
+
+    reg [PD_WIDTH-1:0] pd_in_0;
+    reg pd_valid_in_0;
+    wire pd_rd_in_0;
+
+    reg [PD_WIDTH-1:0] pd_in_1;
+    reg pd_valid_in_1;
+    wire pd_rd_in_1;
 
     wire [PD_WIDTH-1:0] pd_out;
     wire pd_valid_out;
     reg pd_rd_out;
 
-    reg pd_prefetch_queue_full [0:PORT_NUM-1];
+    reg [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots_0;
+    reg [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots_1;
 
     pd_arbitrator #(
         .PD_WIDTH(PD_WIDTH),
-        .PORT_NUM(PORT_NUM)
+        .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
+        .LEVEL(0)
     ) UUT (
-        .pd_in(pd_in),
-        .pd_valid_in(pd_valid_in),
-        .pd_rd_in(pd_rd_in),
+        .clk(clk),
+        .rst_n(rst_n),
+        .pd_in_0(pd_in_0),
+        .pd_valid_in_0(pd_valid_in_0),
+        .pd_rd_in_0(pd_rd_in_0),
+        .pd_in_1(pd_in_1),
+        .pd_valid_in_1(pd_valid_in_1),
+        .pd_rd_in_1(pd_rd_in_1),
         .pd_out(pd_out),
         .pd_valid_out(pd_valid_out),
         .pd_rd_out(pd_rd_out),
-        .pd_prefetch_queue_full(pd_prefetch_queue_full)
+        .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots_0),
+        .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots_1)
     );
 
     initial begin
@@ -37,55 +52,67 @@ module pd_arbitrator_tb(
 
     integer i;
     initial begin
+        rst_n = 0;
         pd_rd_out = 1;
-        for (i = 0; i < PORT_NUM; i++) begin
-            pd_valid_in[i] = 0;
-            pd_prefetch_queue_full[i] = 0;
-        end
+        pd_prefetch_queue_free_slots_0 = 4;
+        pd_prefetch_queue_free_slots_1 = 4;
+        pd_valid_in_0 = 0;
+        pd_valid_in_1 = 0;
+        pd_in_0 = 0;
+        pd_in_1 = 0;
+
+        #11
+        rst_n = 1;
 
         #10
-        pd_valid_in[0] = 1;
-        pd_in[0] = 1;
+        pd_in_0 = 1;
+        pd_valid_in_0 = 1;
 
         #10
-        pd_valid_in[0] = 0;
-        pd_rd_out = 0;
-
-        #30
-        pd_valid_in[2] = 1;
-        pd_rd_out = 1;
-        pd_in[2] = 2;
+        pd_valid_in_0 = 0;
+        pd_prefetch_queue_free_slots_0 = 3;
 
         #10
-        pd_valid_in[2] = 0;
-        pd_rd_out = 0;
-
-        #20
-        pd_prefetch_queue_full[1] = 1;
+        pd_in_1 = 2;
+        pd_valid_in_1 = 1;
 
         #10
-        pd_valid_in[1] = 1;
-        pd_in[1] = 5;
-        pd_rd_out = 1;
-
-        #20
-        pd_valid_in[2] = 1;
-        pd_in[2] = 10;
+        pd_valid_in_1 = 0;
+        pd_prefetch_queue_free_slots_1 = 3;
 
         #10
-        pd_valid_in[2] = 0;
-        pd_rd_out = 0;
+        pd_in_0 = 3;
+        pd_valid_in_0 = 1;
 
         #10
-        pd_prefetch_queue_full[1] = 0;
-
-        #20
-        pd_rd_out = 1;
+        pd_valid_in_0 = 0;
+        pd_prefetch_queue_free_slots_0 = 2;
+        pd_in_1 = 4;
+        pd_valid_in_1 = 1;
 
         #10
-        pd_rd_out = 0;
-        pd_valid_in[1] = 0;
+        pd_prefetch_queue_free_slots_1 = 2;
 
+        pd_in_0 = 5;
+        pd_valid_in_0 = 1;
+
+        pd_in_1 = 6;
+        pd_valid_in_1 = 1;
+
+        #10
+        pd_in_0 = 7;
+        pd_valid_in_0 = 1;
+        pd_prefetch_queue_free_slots_0 = 1;
+
+        pd_in_1 = 8;
+        pd_valid_in_1 = 1;
+
+        #10
+        pd_prefetch_queue_free_slots_1 = 1;
+        pd_valid_in_0 = 0;
+        pd_valid_in_1 = 0;
+
+        #1000;
         $finish;
     end
 
