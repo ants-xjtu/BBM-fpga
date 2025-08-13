@@ -148,7 +148,7 @@ $(FPGA_TOP).runs/impl_1/$(FPGA_TOP)_routed.dcp: $(FPGA_TOP).runs/synth_1/$(FPGA_
 
 # bit file
 # 生成bit文件，放入rev文件夹，自动维护历史版本
-$(FPGA_TOP).bit: %.runs/impl_1/%_routed.dcp
+$(FPGA_TOP).bit: $(FPGA_TOP).runs/impl_1/$(FPGA_TOP)_routed.dcp
 	echo "open_project $(FPGA_TOP).xpr" > generate_bit.tcl
 	echo "open_run impl_1" >> generate_bit.tcl
 	echo "write_bitstream -force $(FPGA_TOP).bit" >> generate_bit.tcl

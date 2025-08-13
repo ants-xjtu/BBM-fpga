@@ -202,28 +202,25 @@ module hb_switch (
     localparam SRAM_READ_DATA_ADDR_WIDTH = 6;
 
     wire [CELL_DATA_WIDTH-1:0] cell_in = ~0;
-    reg cell_in_valid = 0;
-    wire cell_in_rd = 0;
+    reg cell_valid_in = 0;
+    wire cell_rd;
 
-    wire [PD_WIDTH-1:0] pd_in = 0;
+    wire [PD_WIDTH-1:0] pd_in;
     reg pd_valid_in = 0;
-    wire pd_rd = 0;
+    wire pd_rd;
 
-    wire cell_valid_out = 0;
-    wire [PORT_WIDTH-1:0] port_txmit = 0;
-    wire pd_valid_out = 0;
+    wire cell_valid_out;
+    wire [PORT_WIDTH-1:0] port_txmit;
+    wire pd_valid_out;
 
-    wire [PD_NUM_WIDTH:0] total_pd = 0;
-    wire [PD_NUM_WIDTH:0] accepted_pd = 0;
-    wire [PD_NUM_WIDTH:0] buffered_pd = 0;
-    wire [PD_NUM_WIDTH:0] dropped_pd = 0;
-    wire [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1] = '{default: 0}; 
+    wire [PD_NUM_WIDTH:0] total_pd;
+    wire [PD_NUM_WIDTH:0] accepted_pd;
+    wire [PD_NUM_WIDTH:0] buffered_pd;
+    wire [PD_NUM_WIDTH:0] dropped_pd;
+    wire [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1]; 
 
     // 标记系统开始运行
-    wire start_probe = 0;
-
-    localparam PD_NUM = 256;
-    reg [8:0] pd_cnt = 0;
+    wire start_probe;
 
     // 全部写入port 0
     reg [PORT_WIDTH-1:0] pd_port_in = 0;
@@ -231,6 +228,18 @@ module hb_switch (
     reg [CELL_NUM_WIDTH-1:0] cell_num_in = 4;
 
     assign pd_in = {pd_port_in, pkt_len_in, cell_num_in};
+
+    always @(posedge clk_450mhz_bufg) begin
+        if (~sys_rst_450_n) begin
+            
+        end
+        else begin
+            if (start_probe) begin
+                pd_valid_in <= 1;
+                cell_valid_in <= 1;
+            end
+        end
+    end
 
     switch_top_sram #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
