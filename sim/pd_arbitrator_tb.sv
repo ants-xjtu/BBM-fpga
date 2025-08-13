@@ -25,6 +25,8 @@ module pd_arbitrator_tb(
     reg [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots_0;
     reg [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots_1;
 
+    wire port_sched;
+
     pd_arbitrator #(
         .PD_WIDTH(PD_WIDTH),
         .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
@@ -42,7 +44,8 @@ module pd_arbitrator_tb(
         .pd_valid_out(pd_valid_out),
         .pd_rd_out(pd_rd_out),
         .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots_0),
-        .pd_prefetch_queue_free_slots_0(pd_prefetch_queue_free_slots_1)
+        .pd_prefetch_queue_free_slots_1(pd_prefetch_queue_free_slots_1),
+        .port_sched(port_sched)
     );
 
     initial begin
@@ -50,7 +53,13 @@ module pd_arbitrator_tb(
         $dumpvars(0, pd_arbitrator_tb);
     end
 
-    integer i;
+    always begin
+        clk = 1;
+        #5;
+        clk = 0;
+        #5;
+    end
+
     initial begin
         rst_n = 0;
         pd_rd_out = 1;
@@ -109,8 +118,32 @@ module pd_arbitrator_tb(
 
         #10
         pd_prefetch_queue_free_slots_1 = 1;
+        pd_valid_in_1 = 0;
+
+        #20
+        pd_prefetch_queue_free_slots_1 = 3;
+
+        #10
+        pd_prefetch_queue_free_slots_0 = 3;
+
+        #10
+        pd_valid_in_0 = 0;
+        
+        #10
+        pd_rd_out = 0;
+
+        #10
+        pd_in_0 = 9;
+        pd_valid_in_0 = 1;
+        pd_in_1 = 10;
+        pd_valid_in_1 = 1;
+
+        #10
         pd_valid_in_0 = 0;
         pd_valid_in_1 = 0;
+
+        #10
+        pd_rd_out = 1;
 
         #1000;
         $finish;

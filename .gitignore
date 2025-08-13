@@ -13,6 +13,8 @@ fpga/*.ip_user_files
 fpga/*.runs
 fpga/*.srcs
 fpga/rev
+fpga/*.sim
+fpga/*.str
 *.csv
 *.ila
 .Xil

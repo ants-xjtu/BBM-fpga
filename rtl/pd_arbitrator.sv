@@ -67,31 +67,53 @@ module pd_arbitrator#(
     assign pd_valid_out = (pd_port_0_valid & admin_port_0) | (pd_port_1_valid & admin_port_1);
 
     always @(*) begin
-        if (pd_valid_in_0 && pd_valid_in_1) begin
+        if (pd_port_0_valid && pd_port_1_valid) begin
             if (admin_port_0) begin
                 port_sched = 0;
                 pd_out = pd_port_0;
                 pd_rd_in_0 = pd_rd_out;
                 pd_rd_in_1 = 0;
             end
-            else begin
+            else if (admin_port_1) begin
                 port_sched = 1;
                 pd_out = pd_port_1;
                 pd_rd_in_1 = pd_rd_out;
                 pd_rd_in_0 = 0;
             end
+            else begin
+                port_sched = 0;
+                pd_out = 0;
+                pd_rd_in_0 = 0;
+                pd_rd_in_1 = 0;
+            end
         end
-        else if (pd_valid_in_0) begin
-            port_sched = 0;
-            pd_out = pd_port_0;
-            pd_rd_in_0 = pd_rd_out;
-            pd_rd_in_1 = 1;
+        else if (pd_port_0_valid) begin
+            if (admin_port_0) begin
+                port_sched = 0;
+                pd_out = pd_port_0;
+                pd_rd_in_0 = pd_rd_out;
+                pd_rd_in_1 = 1;
+            end
+            else begin
+                port_sched = 0;
+                pd_out = 0;
+                pd_rd_in_0 = 0;
+                pd_rd_in_1 = 1;
+            end
         end
-        else if (pd_valid_in_1) begin
-            port_sched = 1;
-            pd_out = pd_port_1;
-            pd_rd_in_1 = pd_rd_out;
-            pd_rd_in_0 = 1;
+        else if (pd_port_1_valid) begin
+            if (admin_port_1) begin
+                port_sched = 1;
+                pd_out = pd_port_1;
+                pd_rd_in_1 = pd_rd_out;
+                pd_rd_in_0 = 1;
+            end
+            else begin
+                port_sched = 0;
+                pd_out = 0;
+                pd_rd_in_1 = 0;
+                pd_rd_in_0 = 1;
+            end
         end
         else begin
             port_sched = 0;
