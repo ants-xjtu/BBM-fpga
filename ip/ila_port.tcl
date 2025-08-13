@@ -12,4 +12,4 @@ set_property -dict [list \
     CONFIG.C_PROBE1_MU_CNT {1} \
     CONFIG.C_PROBE2_MU_CNT {1} \
     CONFIG.C_PROBE3_MU_CNT {1} \
-] [get_ips ila_pd_num]
+] [get_ips ila_port]

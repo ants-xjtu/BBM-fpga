@@ -1,5 +1,5 @@
 # Targets
-TOPTARGETS:= all tmpclean clean distclean program vivado project
+TOPTARGETS:= all tmpclean clean distclean program vivado project synthesis implementation
 
 # Subdirectories
 SUBDIRS = fpga
