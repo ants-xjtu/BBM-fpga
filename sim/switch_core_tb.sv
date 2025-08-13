@@ -113,7 +113,6 @@ module switch_core_tb(
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] d_next_alloc_prefetch_addr;
     wire d_egp_cell_read_en [0:PORT_NUM-1];
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1];
-    wire d_pd_prefetch_queue_full [0:PORT_NUM-1];
     wire [PREFETCH_PD_ADDR_WIDTH:0] d_pd_prefetch_queue_free_slots [0:PORT_NUM-1];
 
     reg [PKT_LEN_WIDTH-1:0] pkt_len_in;
@@ -171,7 +170,6 @@ module switch_core_tb(
     ) UUT (
         // debug
         .d_pd_prefetch_queue_free_slots(d_pd_prefetch_queue_free_slots),
-        .d_pd_prefetch_queue_full(d_pd_prefetch_queue_full),
         .d_egp_cell_read_addr(d_egp_cell_read_addr),
         .d_egp_cell_read_en(d_egp_cell_read_en),
         .d_next_alloc_prefetch_addr(d_next_alloc_prefetch_addr),

@@ -348,6 +348,7 @@ module switch_core #(
     queuing_system #(
         .PD_WIDTH(PD_WIDTH),
         .GLOBAL_PD_ADDR_WIDTH(GLOBAL_PD_ADDR_WIDTH),
+        .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .TCQ(TCQ)
