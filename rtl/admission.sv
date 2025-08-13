@@ -312,7 +312,6 @@ module admission #(
                     end
                 end
                 PD_JUDGE: begin
-                    cell_write_en <= #TCQ 1;
                     cell_write_head <= #TCQ cell_write_sram_addr;
                     wbuffer_addr <= #TCQ next_wbuffer_addr[cell_write_dram_axi_port];
                     hbm_bucket_addr <= #TCQ next_hbm_bucket_addr;

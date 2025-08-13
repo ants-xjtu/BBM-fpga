@@ -186,7 +186,7 @@ module switch_core #(
     wire [SRAM_READ_DATA_WIDTH-1:0] sram_read_data_out;
     wire sram_read_data_empty;
     wire sram_read_data_rd; // whether to pop current read request
-    reg sram_read_data_wr;
+    reg sram_read_data_wr = 0;
     wire sram_read_data_full;
     wire [SRAM_READ_DATA_WIDTH-1:0] sram_read_data_in;
 
@@ -441,7 +441,7 @@ module switch_core #(
         .rst_n(rst_g_mem_n),
         .rd_en(cell_read_sram_valid),
         .r_addr(cell_read_sram_addr),
-        .r_data(cell_sram_read),
+        .r_data(sram_data_cell),
         .wr_en(cell_sram_write_en),
         .w_addr(cell_sram_write_addr),
         .w_data(cell_sram_write),
