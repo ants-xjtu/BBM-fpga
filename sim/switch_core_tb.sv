@@ -6,7 +6,7 @@ module switch_core_tb(
 
     parameter PD_WIDTH = 128;
     parameter CELL_DATA_WIDTH = 2048;
-    parameter CELL_SRAM_ADDR_WIDTH = 3;
+    parameter CELL_SRAM_ADDR_WIDTH = 12;
     parameter HBM_BUCKET_ADDR_WIDTH = 20;
     parameter CELL_HBM_ADDR_WIDTH = 23;
     parameter CELL_WBUFFER_ADDR_WIDTH = 6;
@@ -288,7 +288,7 @@ module switch_core_tb(
         cell_valid_in = 1;
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 1;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         #40
@@ -296,7 +296,7 @@ module switch_core_tb(
         cell_valid_in = 1;
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         #20
@@ -310,7 +310,7 @@ module switch_core_tb(
         cell_valid_in = 1;
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 3;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         allocated_wbuffer_cells[0] += 1;
@@ -326,13 +326,13 @@ module switch_core_tb(
 
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         #40
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         #20
@@ -351,7 +351,7 @@ module switch_core_tb(
         #10
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
         allocated_wbuffer_cells[1] += 1;
         cell_dram_prefetch_addr += 1;
@@ -372,7 +372,7 @@ module switch_core_tb(
         #10
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         #40
@@ -381,7 +381,7 @@ module switch_core_tb(
 
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
         
         #20
@@ -422,7 +422,7 @@ module switch_core_tb(
         #10
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 2;
+        port_in = 0;
         cell_in = {256{8'h55}};
         allocated_wbuffer_cells[3] += 1;
 
@@ -432,7 +432,7 @@ module switch_core_tb(
         #30
         pkt_len_in = 1024;
         cell_num_in = 4;
-        port_in = 1;
+        port_in = 0;
         cell_in = {256{8'h55}};
 
         #40
