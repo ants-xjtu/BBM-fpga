@@ -13,7 +13,7 @@ module prefetch_buffer_tb(
     parameter CELL_PREFETCH_ADDR_WIDTH = 8;
     parameter PD_ID_WIDTH = 18;
     parameter CELL_ID_WIDTH = 64;
-    parameter PREFETCH_PD_ADDR_WIDTH = 4;
+    parameter PREFETCH_PD_FIFO_DEPTH = 1 << 4;
     parameter PORT_NUM = 4;
     parameter PORT_WIDTH = 4;
     parameter AXI_PORT_WIDTH = 4;
@@ -56,6 +56,7 @@ module prefetch_buffer_tb(
     wire cell_valid_out;
 
     wire [CELL_SRAM_ADDR_WIDTH-1:0] cell_read_sram_addr;
+    wire cell_read_first_addr;
     wire [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr;
     wire [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr;
     wire [CELL_ID_WIDTH-1:0] cell_read_id;
@@ -64,10 +65,9 @@ module prefetch_buffer_tb(
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_prefetch_addr;
     wire read_from_sram;
     wire read_from_dram;
-    reg [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr;
     wire [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port;
     // queue info
-    wire [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1];
+    wire [$clog2(PREFETCH_PD_FIFO_DEPTH):0] pd_prefetch_queue_free_slots [0:PORT_NUM-1];
 
     reg [CELL_NUM_WIDTH-1:0] cell_num_in;
     reg [PKT_LEN_WIDTH-1:0] pkt_len_in;
@@ -139,7 +139,7 @@ module prefetch_buffer_tb(
         .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
         .PD_ID_WIDTH(PD_ID_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
-        .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
+        .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
@@ -197,6 +197,7 @@ module prefetch_buffer_tb(
         .cell_dram_rd(cell_dram_rd),
         .cell_valid_out(cell_valid_out),
         .cell_read_sram_addr(cell_read_sram_addr),
+        .cell_read_first_addr(cell_read_first_addr),
         .cell_read_dram_addr(cell_read_dram_addr),
         .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
         .cell_read_id(cell_read_id),
@@ -205,7 +206,6 @@ module prefetch_buffer_tb(
         .cell_prefetch_addr(cell_prefetch_addr),
         .read_from_sram(read_from_sram),
         .read_from_dram(read_from_dram),
-        .next_cell_sram_addr(next_cell_sram_addr),
         .pd_prefetch_queue_free_slots(pd_prefetch_queue_free_slots),
         .cell_read_dram_axi_port(cell_read_dram_axi_port)
     );
@@ -232,7 +232,7 @@ module prefetch_buffer_tb(
         #11;
         rst_n = 1;
 
-        #20;
+        #10;
         pd_valid_in = 1;
         location_in = SRAM;
         cell_num_in = 4;
@@ -246,23 +246,23 @@ module prefetch_buffer_tb(
         pd_valid_in = 0;
 
         #10
-        next_cell_sram_addr = 1;
+        // next_cell_sram_addr = 1;
 
         #10
         cell_sram_valid = 1;
         cell_sram = {256{8'hA5}};
         cell_sram_id = 0;
         cell_sram_prefetch_addr = 0;
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         
         #10
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
        
         #10
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
@@ -291,17 +291,17 @@ module prefetch_buffer_tb(
         cell_sram_tail_in = 11;
         
         #10
-        next_cell_sram_addr = 5;
+        // next_cell_sram_addr = 5;
         
         #10
         cell_sram_valid = 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
 
         #10
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
@@ -313,7 +313,7 @@ module prefetch_buffer_tb(
         cell_sram_head_in = 20;
         cell_sram_tail_in = 23;
 
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
@@ -323,23 +323,23 @@ module prefetch_buffer_tb(
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
-        next_cell_sram_addr = 9;
+        // next_cell_sram_addr = 9;
 
         #10
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
 
         #10
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
 
         // fifth pd to dram, port 1
         #10
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
@@ -351,7 +351,7 @@ module prefetch_buffer_tb(
         cell_wbuffer_addr_in = 32;
         
         #10
-        next_cell_sram_addr = 21;
+        // next_cell_sram_addr = 21;
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
@@ -360,13 +360,13 @@ module prefetch_buffer_tb(
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
 
         #10
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
 
         // sixth pd to dram, port 1
         #10
@@ -379,7 +379,7 @@ module prefetch_buffer_tb(
         cell_sram += {256{8'hA5}};
         cell_sram_id += 1;
         cell_sram_prefetch_addr += 1;
-        next_cell_sram_addr += 1;
+        // next_cell_sram_addr += 1;
 
         #10
         

@@ -23,6 +23,7 @@ module global_shared_mem #(
     input [ADDR_WIDTH-1:0] return_addr,
     input free_en,
     output [ADDR_WIDTH-1:0] next_allocated_addr,
+    input cell_read_first_addr,
     // debug
     output [ADDR_WIDTH-1:0] d_last_free_addr
     );
@@ -44,7 +45,7 @@ module global_shared_mem #(
     assign b_w_addr = w_addr;
     assign b_w_data = w_data;
     assign next_free_addr = b_next_free_addr;
-    assign b_return_addr = return_addr;
+    assign b_return_addr = (cell_read_first_addr) ? return_addr: b_next_allocated_addr;
     assign next_allocated_addr = b_next_allocated_addr;
 
     // debug

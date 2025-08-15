@@ -56,6 +56,7 @@ module prefetch_request_C_4_tb(
 
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_prefetch_addr;
     wire [CELL_SRAM_ADDR_WIDTH-1:0] cell_read_sram_addr;
+    wire cell_read_first_addr;
     wire [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr;
     wire [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr;
     wire cell_read_en;
@@ -65,7 +66,7 @@ module prefetch_request_C_4_tb(
     wire [PORT_WIDTH-1:0] cell_read_port;
     wire cell_read_location;
 
-    reg [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr;
+    // reg [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr;
     reg [CELL_PREFETCH_ADDR_WIDTH-1:0] next_cell_prefetch_addr;
     wire alloc_prefetch;
 
@@ -123,6 +124,7 @@ module prefetch_request_C_4_tb(
         .free_bucket(free_bucket),
         .return_hbm_bucket_addr(return_hbm_bucket_addr),
         .cell_read_sram_addr(cell_read_sram_addr),
+        .cell_read_first_addr(cell_read_first_addr),
         .cell_read_dram_addr(cell_read_dram_addr),
         .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
         .cell_read_en(cell_read_en),
@@ -133,7 +135,7 @@ module prefetch_request_C_4_tb(
         .cell_read_port(cell_read_port),
         .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .next_cell_prefetch_addr(next_cell_prefetch_addr),
-        .next_cell_sram_addr(next_cell_sram_addr),
+        // .next_cell_sram_addr(next_cell_sram_addr),
         .alloc_prefetch(alloc_prefetch)
     );
 
@@ -151,11 +153,12 @@ module prefetch_request_C_4_tb(
 
     initial begin
         rst_n = 0;
+        
         #11
-        // first pd
         rst_n = 1;
 
         #10
+        // first pd
         pd_valid_in = 1;
         cell_num_in = 4;
         pkt_len_in = 1024;
@@ -169,13 +172,13 @@ module prefetch_request_C_4_tb(
         pd_valid_in = 0;
         #10;
         next_cell_prefetch_addr = 101;
-        next_cell_sram_addr = 1;
+        // next_cell_sram_addr = 1;
         #10;
         next_cell_prefetch_addr = 102;
-        next_cell_sram_addr = 2;
+        // next_cell_sram_addr = 2;
         #10;
         next_cell_prefetch_addr = 103;
-        next_cell_sram_addr = 3;
+        // next_cell_sram_addr = 3;
         #10;
         next_cell_prefetch_addr = 104;
         
@@ -204,13 +207,13 @@ module prefetch_request_C_4_tb(
         next_cell_prefetch_addr = 200;
         #10
         next_cell_prefetch_addr = 201;
-        next_cell_sram_addr = 9;
+        // next_cell_sram_addr = 9;
         #10
         next_cell_prefetch_addr = 202;
-        next_cell_sram_addr = 10;
+        // next_cell_sram_addr = 10;
         #10
         next_cell_prefetch_addr = 203;
-        next_cell_sram_addr = 11;
+        // next_cell_sram_addr = 11;
         #11
         next_cell_prefetch_addr = 204;
 

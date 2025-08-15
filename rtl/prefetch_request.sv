@@ -33,6 +33,7 @@ module prefetch_request #(
     output [HBM_BUCKET_ADDR_WIDTH-1:0] return_hbm_bucket_addr,
     // read request out
     output [CELL_SRAM_ADDR_WIDTH-1:0] cell_read_sram_addr,
+    output reg cell_read_first_addr,
     output [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr,
     output [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr,
     output reg cell_read_en,
@@ -44,7 +45,7 @@ module prefetch_request #(
     output reg [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port,
     // memery alloc port
     input [CELL_PREFETCH_ADDR_WIDTH-1:0] next_cell_prefetch_addr, // next cell write addr of prefetch buffer
-    input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // next cell read addr of on-chip shared buffer
+    // input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // next cell read addr of on-chip shared buffer
     output reg alloc_prefetch // whether allocate one cell room
     );
 
@@ -86,7 +87,7 @@ module prefetch_request #(
     reg [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_prefetch_head = 0;
 
     // output logic
-    assign cell_read_sram_addr = (state == PD_FIRST) ? cell_sram_head : next_cell_sram_addr;
+    assign cell_read_sram_addr = cell_sram_head;
     assign cell_read_dram_addr = (ADDR_MAP == INTERLEAVE) ? 
         {hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000} 
         : {hbm_bucket_addr, cell_num_in_bucket, 1'b0};
@@ -110,43 +111,28 @@ module prefetch_request #(
         case (state)
             IDLE : begin
                 cell_read_en = 0;
-                pd_valid_out = 0;
                 free_bucket = 0;
                 alloc_prefetch = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_FIRST: begin
                 cell_read_en = 1;
-                pd_valid_out = 0;
                 free_bucket = 0;
                 alloc_prefetch = 1;
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_MID: begin
                 cell_read_en = 1;
-                pd_valid_out = 0;
                 free_bucket = 0;
                 alloc_prefetch = 1;
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_LAST: begin
                 cell_read_en = 1;
-                pd_valid_out = 1;
                 free_bucket = location;
                 alloc_prefetch = 1;
-                pd_out = {cell_prefetch_head, next_cell_prefetch_addr, pd_id, port, pkt_len, cell_num};
-                pd_port = port;
             end
             default: begin
                 cell_read_en = 0;
-                pd_valid_out = 0;
                 free_bucket = 0;
                 alloc_prefetch = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
         endcase
     end
@@ -155,17 +141,23 @@ module prefetch_request #(
         if (~rst_n) begin
             state <= #TCQ IDLE;
             pd_rd <= #TCQ 0;
+            pd_out <= #TCQ 0;
+            cell_read_first_addr <= #TCQ 0;
         end
         else begin
-            case (state) 
+            pd_out <= #TCQ 0;
+            pd_valid_out <= #TCQ 0;
+            pd_port <= #TCQ 0;
+            case (state)
                 IDLE: begin
                     if (pd_valid_in) begin
-                        state <= #TCQ PD_FIRST;      
+                        state <= #TCQ PD_FIRST;
                         pd <= #TCQ pd_in;
                         cell_read_id <= #TCQ cell_id_gen;
                         cell_id_gen <= #TCQ cell_id_gen + 1;
                         cell_cnt <= #TCQ 1;
                         pd_rd <= #TCQ 0;
+                        cell_read_first_addr <= #TCQ 1;
                     end
                     else begin
                         pd_rd <= #TCQ 1;
@@ -178,6 +170,7 @@ module prefetch_request #(
                     cell_read_id <= #TCQ cell_id_gen;
                     cell_id_gen <= #TCQ cell_id_gen + 1;
                     state <= #TCQ PD_MID;
+                    cell_read_first_addr <= #TCQ 0;
                 end
                 PD_MID: begin
                     cell_num_in_bucket <= #TCQ cell_num_in_bucket + 1;
@@ -191,6 +184,9 @@ module prefetch_request #(
                 end
                 PD_LAST: begin
                     cell_num_in_bucket <= #TCQ 0;
+                    pd_out <= #TCQ {cell_prefetch_head, next_cell_prefetch_addr, pd_id, port, pkt_len, cell_num};
+                    pd_valid_out <= #TCQ 1;
+                    pd_port <= #TCQ port;
                     if (pd_valid_in) begin
                         state <= #TCQ PD_FIRST;
                         pd <= #TCQ pd_in;
@@ -198,6 +194,7 @@ module prefetch_request #(
                         cell_id_gen <= #TCQ cell_id_gen + 1;
                         cell_read_id <= #TCQ cell_id_gen;
                         pd_rd <= #TCQ 0;
+                        cell_read_first_addr <= #TCQ 1;
                     end
                     else begin
                         pd_rd <= #TCQ 1;

@@ -23,10 +23,10 @@ module switch_core_tb(
     localparam INTERLEAVE = 0;
     localparam PARALLEL = 1;
     parameter ADDR_MAP = INTERLEAVE;
-    parameter GLOBAL_PD_ADDR_WIDTH = 10;
-    parameter PREFETCH_PD_ADDR_WIDTH = 2;
+    parameter GLOBAL_PD_FIFO_DEPTH = 1 << 10;
+    parameter PREFETCH_PD_FIFO_DEPTH = 1 << 2;
     parameter CELL_GLOBAL_NUM_WIDTH = 20;
-    parameter SRAM_READ_DATA_ADDR_WIDTH = 6;
+    parameter SRAM_READ_DATA_FIFO_DEPTH = 1 << 6;
 
     localparam READ_META_WIDTH = CELL_PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
 
@@ -97,7 +97,7 @@ module switch_core_tb(
     wire [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells;
     wire [CELL_SRAM_ADDR_WIDTH-1:0] d_cell_read_sram_addr;
     wire [HBM_BUCKET_ADDR_WIDTH-1:0] d_next_hbm_bucket_addr;
-    wire d_pd_global_queue_full [0:AXI_PORT_NUM-1];
+    wire d_pd_global_queue_rd [0:AXI_PORT_NUM-1];
     wire d_read_from_sram;
     wire d_read_from_dram;
     wire [PORT_WIDTH-1:0] d_cell_read_port;
@@ -106,14 +106,14 @@ module switch_core_tb(
     wire [CELL_ID_WIDTH-1:0] d_cell_sram_id;
     wire d_cell_sram_valid;
     wire d_cell_sram_rd;
-    wire [SRAM_READ_DATA_ADDR_WIDTH:0] d_sram_read_data_fifo_cnt;
+    wire [$clog2(SRAM_READ_DATA_FIFO_DEPTH):0] d_sram_read_data_fifo_cnt;
     wire d_sram_read_data_fifo_wr;
     wire [255:0] d_cell_rdy_map;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_read_prefetch_addr;
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] d_next_alloc_prefetch_addr;
     wire d_egp_cell_read_en [0:PORT_NUM-1];
     wire [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1];
-    wire [PREFETCH_PD_ADDR_WIDTH:0] d_pd_prefetch_queue_free_slots [0:PORT_NUM-1];
+    wire [$clog2(PREFETCH_PD_FIFO_DEPTH):0] d_pd_prefetch_queue_free_slots [0:PORT_NUM-1];
 
     reg [PKT_LEN_WIDTH-1:0] pkt_len_in;
     reg [CELL_NUM_WIDTH-1:0] cell_num_in;
@@ -164,9 +164,9 @@ module switch_core_tb(
         .PD_ID_WIDTH(PD_ID_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .ADDR_MAP(ADDR_MAP),
-        .GLOBAL_PD_ADDR_WIDTH(GLOBAL_PD_ADDR_WIDTH),
-        .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
-        .SRAM_READ_DATA_ADDR_WIDTH(SRAM_READ_DATA_ADDR_WIDTH)
+        .GLOBAL_PD_FIFO_DEPTH(GLOBAL_PD_FIFO_DEPTH),
+        .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
+        .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
     ) UUT (
         // debug
         .d_pd_prefetch_queue_free_slots(d_pd_prefetch_queue_free_slots),
@@ -185,7 +185,7 @@ module switch_core_tb(
         .d_read_from_sram(d_read_from_sram),
         .d_read_from_dram(d_read_from_dram),
         .d_cell_read_port(d_cell_read_port),
-        .d_pd_global_queue_full(d_pd_global_queue_full),
+        .d_pd_global_queue_rd(d_pd_global_queue_rd),
         .d_next_hbm_bucket_addr(d_next_hbm_bucket_addr),
         .d_cell_read_sram_addr(d_cell_read_sram_addr),
         .d_free_sram_cells(d_free_sram_cells),

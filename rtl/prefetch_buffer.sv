@@ -10,7 +10,7 @@ module prefetch_buffer #(
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
     parameter PD_ID_WIDTH = 18,
     parameter CELL_ID_WIDTH = 64,
-    parameter PREFETCH_PD_ADDR_WIDTH = 4,
+    parameter PREFETCH_PD_FIFO_DEPTH = 1 << 4,
     parameter PORT_NUM = 4,
     parameter PORT_WIDTH = 4,
     parameter AXI_PORT_WIDTH = 4,
@@ -48,6 +48,7 @@ module prefetch_buffer #(
     output cell_valid_out,
     // read request
     output [CELL_SRAM_ADDR_WIDTH-1:0] cell_read_sram_addr, // cell read addr of sram
+    output cell_read_first_addr,
     output [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr, // cell read addr of hbm
     output [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr, // cell addr of wbuffer
     output [CELL_ID_WIDTH-1:0] cell_read_id, // cell id from prefetch request
@@ -59,7 +60,7 @@ module prefetch_buffer #(
     input [CELL_SRAM_ADDR_WIDTH-1:0] next_cell_sram_addr, // if read from sram, the next cell read addr
     output [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port,
     // queue info
-    output [PREFETCH_PD_ADDR_WIDTH:0] pd_prefetch_queue_free_slots [0:PORT_NUM-1],
+    output [$clog2(PREFETCH_PD_FIFO_DEPTH):0] pd_prefetch_queue_free_slots [0:PORT_NUM-1],
     // debug
     output d_cell_write_prefetch_en,
     output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_write_prefetch_addr,
@@ -125,7 +126,7 @@ module prefetch_buffer #(
     // pd prefetch queue read port
     wire pd_prefetch_queue_rd_en [0:PORT_NUM-1];
     wire [PD_WIDTH-1:0] pd_prefetch_queue_dout [0:PORT_NUM-1];
-    wire pd_prefetch_queue_empty [0:PORT_NUM-1];
+    wire pd_prefetch_queue_dout_valid [0:PORT_NUM-1];
 
     // pd prefetch queue write port
     reg pd_prefetch_queue_wr_en [0:PORT_NUM-1];
@@ -227,6 +228,7 @@ module prefetch_buffer #(
         .free_bucket(free_bucket),
         .return_hbm_bucket_addr(return_hbm_bucket_addr),
         .cell_read_sram_addr(cell_read_sram_addr),
+        .cell_read_first_addr(cell_read_first_addr),
         .cell_read_dram_addr(cell_read_dram_addr),
         .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
         .cell_read_en(cell_read_en),
@@ -237,7 +239,7 @@ module prefetch_buffer #(
         .cell_read_port(cell_read_port),
         .cell_read_dram_axi_port(cell_read_dram_axi_port),
         .next_cell_prefetch_addr(cell_alloc_prefetch_addr),
-        .next_cell_sram_addr(next_cell_sram_addr),
+        // .next_cell_sram_addr(next_cell_sram_addr),
         .alloc_prefetch(alloc_prefetch)
     );
 
@@ -351,19 +353,19 @@ module prefetch_buffer #(
     genvar i;
     generate
         for (i = 0; i < PORT_NUM; i++) begin: pd_prefetch_queue_set
-            prefetch_pd_fifo #(
-                .PD_WIDTH(PD_WIDTH),
-                .PD_NUM_WIDTH(PREFETCH_PD_ADDR_WIDTH),
+            fwft_fifo #(
+                .DATA_WIDTH(PD_WIDTH),
+                .DEPTH(PREFETCH_PD_FIFO_DEPTH),
                 .TCQ(TCQ)
-            ) prefetch_pd_fifo_i (
+            ) fwft_fifo_prefetch_pd_i (
                 .clk(clk),
                 .rst_n(rst_fifo_n),
-                .wr_en(pd_prefetch_queue_wr_en[i]),
-                .din(pd_prefetch_queue_din[i]),
-                .rd_en(pd_prefetch_queue_rd_en[i]),
-                .dout(pd_prefetch_queue_dout[i]),
-                .empty(pd_prefetch_queue_empty[i]),
-                .free_pd_slots(pd_prefetch_queue_free_slots[i])
+                .wdata_valid(pd_prefetch_queue_wr_en[i]),
+                .wdata(pd_prefetch_queue_din[i]),
+                .rdata_rd(pd_prefetch_queue_rd_en[i]),
+                .rdata(pd_prefetch_queue_dout[i]),
+                .rdata_valid(pd_prefetch_queue_dout_valid[i]),
+                .free_slots(pd_prefetch_queue_free_slots[i])
             );
         end
     endgenerate
@@ -390,7 +392,7 @@ module prefetch_buffer #(
                 .clk(clk),
                 .rst_n(rst_egp_n),
                 .pd_in(pd_prefetch_queue_dout[i]),
-                .pd_valid_in(~pd_prefetch_queue_empty[i]),
+                .pd_valid_in(pd_prefetch_queue_dout_valid[i]),
                 .pd_rd(pd_prefetch_queue_rd_en[i]),
                 .pd_valid_out(egp_pd_valid_out[i]),
                 .pd_id_out(egp_pd_id_out[i]),

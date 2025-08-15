@@ -69,7 +69,7 @@ module admission_C_4_tb(
     // counters
     reg [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells;
     reg [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
-    reg pd_global_queue_full [0:PORT_NUM-1];
+    reg pd_global_queue_rd [0:PORT_NUM-1];
     reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1];
 
     // debug
@@ -135,7 +135,7 @@ module admission_C_4_tb(
         .next_wbuffer_addr(next_wbuffer_addr),
         .free_sram_cells(free_sram_cells),
         .pd_global_queue_len(pd_global_queue_len),
-        .pd_global_queue_full(pd_global_queue_full),
+        .pd_global_queue_rd(pd_global_queue_rd),
         .free_wbuffer_cells(free_wbuffer_cells),
         .d_state(d_state)
     );
@@ -162,7 +162,7 @@ module admission_C_4_tb(
             next_wbuffer_addr[i] = 0;
         end
         for (i = 0; i < PORT_NUM; i++) begin
-            pd_global_queue_full[i] = 0;
+            pd_global_queue_rd[i] = 1;
         end
         next_pd_id = 0;
         next_hbm_bucket_addr = 0;

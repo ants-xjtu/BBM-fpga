@@ -53,7 +53,7 @@ module admission #(
     // counters
     input [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells,
     input [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1],
-    input pd_global_queue_full [0:PORT_NUM-1],
+    input pd_global_queue_rd [0:PORT_NUM-1],
     input [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1],
     // debug
     output [2:0] d_state,
@@ -131,59 +131,43 @@ module admission #(
                 location = 0;
                 alloc_id = 0;
                 alloc_bucket = 0;
-                pd_drop = 0;
                 cell_write_en = 0;
                 cell_write_port = 0;
-                pd_valid_out = 0;
                 cell_write_hbm_addr = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_JUDGE : begin
-                if ((free_sram_cells >= cell_num) && (pd_global_queue_full[port] == 0)) begin
+                if ((free_sram_cells >= cell_num) && (pd_global_queue_rd[port])) begin
                     pd_judge_result = ENQ_SRAM;
                     location = 0;
                     alloc_id = 0;
                     alloc_bucket = 0;
-                    pd_drop = 0;
                     cell_write_en = 1;
                     cell_write_port = port;
-                    pd_valid_out = 0;
                     cell_write_hbm_addr = 0;
-                    pd_out = 0;
-                    pd_port = 0;
                 end
                 else if ((free_wbuffer_cells[cell_write_dram_axi_port] >= cell_num) 
-                    && (pd_global_queue_full[port] == 0)) begin
+                    && (pd_global_queue_rd[port])) begin
                     pd_judge_result = ENQ_DRAM;
                     location = 1;
                     alloc_id = 0;
                     alloc_bucket = 0;
-                    pd_drop = 0;
                     cell_write_en = 1;
                     cell_write_port = port;
-                    pd_valid_out = 0;
                     if (ADDR_MAP == INTERLEAVE) begin
                         cell_write_hbm_addr = {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
                     end
                     else begin
                         cell_write_hbm_addr = {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
                     end
-                    pd_out = 0;
-                    pd_port = 0;
                 end
                 else begin
                     pd_judge_result = DROP;
                     location = 0;
                     alloc_id = 0;
                     alloc_bucket = 0;
-                    pd_drop = 0;
                     cell_write_en = 0;
                     cell_write_port = port;
-                    pd_valid_out = 0;
                     cell_write_hbm_addr = 0;
-                    pd_out = 0;
-                    pd_port = 0;
                 end
             end
             PD_ENQ_SRAM : begin
@@ -191,101 +175,73 @@ module admission #(
                 location = 0;
                 alloc_id = 0;
                 alloc_bucket = 0;
-                pd_drop = 0;
                 cell_write_en = 1;
                 cell_write_port = port;
-                pd_valid_out = 0;
                 cell_write_hbm_addr = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_ENQ_SRAM_LAST : begin
                 pd_judge_result = 0;
                 location = 0;
                 alloc_id = 1;
                 alloc_bucket = 0;
-                pd_drop = 0;
                 cell_write_en = 1;
                 cell_write_port = port;
-                pd_valid_out = 1;
                 cell_write_hbm_addr = 0;
-                pd_out = {cell_write_head, cell_write_sram_addr, location, next_pd_id, port, pkt_len, cell_num};
-                pd_port = port;
             end
             PD_ENQ_DRAM : begin
                 pd_judge_result = 0;
                 location = 1;
                 alloc_id = 0;
                 alloc_bucket = 0;
-                pd_drop = 0;
                 cell_write_en = 1;
                 cell_write_port = port;
-                pd_valid_out = 0;
                 if (ADDR_MAP == INTERLEAVE) begin
                     cell_write_hbm_addr = {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
                 end
                 else begin
                     cell_write_hbm_addr = {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
                 end
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_ENQ_DRAM_LAST : begin
                 pd_judge_result = 0;
                 location = 1;
                 alloc_id = 1;
                 alloc_bucket = 1;
-                pd_drop = 0;
                 cell_write_en = 1;
                 cell_write_port = port;
-                pd_valid_out = 1;
                 if (ADDR_MAP == INTERLEAVE) begin
                     cell_write_hbm_addr = {next_hbm_bucket_addr[HBM_BUCKET_ADDR_WIDTH-1:2], cell_num_in_bucket, 3'b000};
                 end
                 else begin
                     cell_write_hbm_addr = {next_hbm_bucket_addr, cell_num_in_bucket, 1'b0};
                 end
-                pd_out = {wbuffer_addr, hbm_bucket_addr, location, next_pd_id, port, pkt_len, cell_num};
-                pd_port = port;
             end
             PD_DROP : begin
                 pd_judge_result = 0;
                 location = 0;
                 alloc_id = 0;
                 alloc_bucket = 0;
-                pd_drop = 0;
                 cell_write_en = 0;
                 cell_write_port = port;
-                pd_valid_out = 0;
                 cell_write_hbm_addr = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
             PD_DROP_LAST : begin
                 pd_judge_result = 0;
                 location = 0;
                 alloc_id = 0;
                 alloc_bucket = 0;
-                pd_drop = 1;
                 cell_write_en = 0;
                 cell_write_port = port;
                 cell_write_hbm_addr = 0;
-                pd_valid_out = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
             default: begin
                 pd_judge_result = 0;
                 location = 0;
                 alloc_id = 0;
                 alloc_bucket = 0;
-                pd_drop = 0;
                 cell_write_en = 0;
                 cell_write_port = 0;
                 cell_write_hbm_addr = 0;
-                pd_valid_out = 0;
-                pd_out = 0;
-                pd_port = 0;
             end
         endcase
     end
@@ -296,9 +252,16 @@ module admission #(
             state <= #TCQ IDLE;
             cell_rd <= #TCQ 0;
             pd_rd <= #TCQ 0;
+            pd_port <= #TCQ 0;
+            pd_valid_out <= #TCQ 0; 
+            pd_out <= #TCQ 0;
+            pd_drop <= #TCQ 0;
         end
         else begin
+            pd_valid_out <= #TCQ 0;
             cell_rd <= #TCQ 1;
+            pd_port <= #TCQ 0;
+            pd_drop <= #TCQ 0;
             case (state)
                 IDLE: begin
                     if (pd_valid_in) begin
@@ -349,7 +312,10 @@ module admission #(
                     end
                 end
                 PD_ENQ_SRAM_LAST: begin
-                    cell_num_in_bucket <= # TCQ 0;
+                    cell_num_in_bucket <= #TCQ 0;
+                    pd_port <= #TCQ port;
+                    pd_valid_out <= #TCQ 1;
+                    pd_out <= #TCQ {cell_write_head, cell_write_sram_addr, location, next_pd_id, port, pkt_len, cell_num};
                     if (pd_valid_in) begin
                         pd <= #TCQ pd_in;
                         cnt <= # TCQ 1;
@@ -364,6 +330,9 @@ module admission #(
                 end
                 PD_ENQ_DRAM_LAST: begin
                     cell_num_in_bucket <= # TCQ 0;
+                    pd_port <= #TCQ port;
+                    pd_valid_out <= #TCQ 1;
+                    pd_out <= #TCQ {wbuffer_addr, hbm_bucket_addr, location, next_pd_id, port, pkt_len, cell_num};
                     if (pd_valid_in) begin
                         pd <= #TCQ pd_in;
                         cnt <= # TCQ 1;
@@ -384,6 +353,7 @@ module admission #(
                     end
                 end
                 PD_DROP_LAST: begin
+                    pd_drop <= #TCQ 1;
                     if (pd_valid_in) begin
                         pd <= #TCQ pd_in;
                         cnt <= # TCQ 1;
