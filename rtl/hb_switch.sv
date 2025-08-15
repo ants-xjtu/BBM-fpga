@@ -308,56 +308,57 @@ module hb_switch (
     //     end
     // endgenerate
 
-    localparam DATA_WIDTH = 2048;
-    localparam ADDR_WIDTH = 12;
-
-    reg rd_en = 0;
-    wire [DATA_WIDTH-1:0] r_data;
-    reg [ADDR_WIDTH-1:0] r_addr = 0;
-
-    reg wr_en = 0;
-    reg [DATA_WIDTH-1:0] w_data = ~0;
-    reg [ADDR_WIDTH-1:0] w_addr = 0;
-
-    reg alloc_en;
-    wire [ADDR_WIDTH-1:0] next_free_addr;
+    localparam PD_WIDTH = 128;
+    localparam PD_NUM_WIDTH = 10;
     
-    reg [ADDR_WIDTH-1:0] return_addr = 0;
-    reg free_en = 0;
-    wire [ADDR_WIDTH-1:0] next_allocated_addr;
+    reg [PD_WIDTH-1:0] wdata;
+    reg wdata_valid;
+    wire wdata_rd;
+    wire [PD_WIDTH-1:0] rdata;
+    wire rdata_valid;
+    reg rdata_rd;
+    wire [PD_NUM_WIDTH:0] d_cnt;
 
-    global_shared_mem #(
-        .DATA_WIDTH(DATA_WIDTH),
-        .ADDR_WIDTH(ADDR_WIDTH)
-    ) global_shared_mem_i (
+    reg start;
+
+    global_pd_fifo #(
+        .PD_WIDTH(PD_WIDTH),
+        .PD_NUM_WIDTH(PD_NUM_WIDTH)
+    ) global_pd_fifo_i (
         .clk(clk_450mhz_bufg),
         .rst_n(sys_rst_450_n),
-        .rd_en(rd_en),
-        .r_addr(r_addr),
-        .r_data(r_data),
-        .wr_en(wr_en),
-        .w_addr(w_addr),
-        .w_data(w_data),
-        .alloc_en(alloc_en),
-        .next_free_addr(next_free_addr),
-        .free_en(free_en),
-        .return_addr(return_addr),
-        .next_allocated_addr(next_allocated_addr)
+        .wdata_valid(wdata_valid),
+        .wdata(wdata),
+        .wdata_rd(wdata_rd),
+        .rdata_rd(rdata_rd),
+        .rdata(rdata),
+        .rdata_valid(rdata_valid),
+        .d_cnt(d_cnt)
     );
 
     ila_0 ila_i (
         .clk(clk_450mhz_bufg),
-        .probe0(alloc_en),
-        .probe1(next_free_addr)
+        .probe0(start),
+        .probe1(wdata_valid),
+        .probe2(wdata),
+        .probe3(wdata_rd),
+        .probe4(rdata_valid),
+        .probe5(rdata),
+        .probe6(rdata_rd),
+        .probe7(d_cnt)
     );
 
     always @(posedge clk_450mhz_bufg) begin
         if (~sys_rst_450_n) begin
-            alloc_en <= 0;
+            start <= 0;
+            wdata_valid <= 0;
+            wdata <= 100;
+            rdata_rd <= 0;
         end
         else begin
-            alloc_en <= 1;
+            start <= 1;
         end
     end
+
 
 endmodule
