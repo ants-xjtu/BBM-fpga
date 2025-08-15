@@ -348,17 +348,34 @@ module hb_switch (
         .probe7(d_cnt)
     );
 
+    reg [11:0] cnt;
+
     always @(posedge clk_450mhz_bufg) begin
         if (~sys_rst_450_n) begin
             start <= 0;
             wdata_valid <= 0;
             wdata <= 100;
             rdata_rd <= 0;
+            cnt <= 0;
         end
         else begin
             start <= 1;
+            if (cnt <= 1100) begin
+                wdata <= wdata + 1;
+                wdata_valid <= 1;
+                cnt <= cnt + 1;    
+            end
+            else if (cnt <= 2200) begin
+                wdata_valid <= 0;
+                cnt <= cnt + 1;
+                rdata_rd <= 1;
+            end
+            else begin
+                cnt <= cnt;
+                wdata <= wdata + 1;
+                wdata_valid <= 1;
+            end
         end
     end
-
 
 endmodule

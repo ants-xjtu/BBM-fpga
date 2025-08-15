@@ -16,6 +16,7 @@ fpga/rev
 fpga/*.sim
 fpga/*.str
 fpga/timing_reports*
+fpga/*.rpt
 *.csv
 *.ila
 .Xil
