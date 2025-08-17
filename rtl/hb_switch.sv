@@ -190,15 +190,15 @@ module hb_switch (
     localparam PORT_WIDTH = 4;
     localparam PORT_NUM = 4;
     localparam PD_NUM_WIDTH = 32;
-    localparam CELL_GLOBAL_NUM_WIDTH = 12;
-    localparam CELL_SRAM_ADDR_WIDTH = 12;
-    localparam CELL_PREFETCH_ADDR_WIDTH = 6;
+    localparam CELL_GLOBAL_NUM_WIDTH = 10;
+    localparam CELL_SRAM_ADDR_WIDTH = 10; // 256KB On-chip SRAM
+    localparam CELL_PREFETCH_ADDR_WIDTH = 6; // 16KB Port Prefetch Buffer, 4KB per port
     localparam CELL_ID_WIDTH = 64;
     localparam CELL_NUM_WIDTH = 6;
     localparam PKT_LEN_WIDTH = 14;
     localparam PD_ID_WIDTH = 18;
-    localparam GLOBAL_PD_FIFO_DEPTH = 1 << 10;
-    localparam PREFETCH_PD_FIFO_DEPTH = 1 << 2;
+    localparam GLOBAL_PD_FIFO_DEPTH = 1 << 8; // most 256 PDs (1K cell, 256KB ram) queue per port
+    localparam PREFETCH_PD_FIFO_DEPTH = 1 << 2; // most 4 PDs (16 cell, 4KB ram) queue per port,  
     localparam SRAM_READ_DATA_FIFO_DEPTH = 1 << 6;
 
     wire [CELL_DATA_WIDTH-1:0] cell_in = ~0;
@@ -221,6 +221,16 @@ module hb_switch (
 
     // 标记系统开始运行
     wire start_probe;
+    reg [12:0] cnt;
+
+    wire [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells;
+    wire [CELL_NUM_WIDTH-1:0] d_cell_num;
+    wire d_pd_global_queue_rd_0;
+    wire [PORT_WIDTH-1:0] d_cell_read_port;
+    wire [PORT_WIDTH-1:0] d_cell_write_port;
+    wire d_cell_read_en;
+    wire d_cell_write_en;
+    wire d_cell_write_location;
 
     // 全部写入port 0
     reg [PORT_WIDTH-1:0] pd_port_in = 0;
@@ -231,12 +241,20 @@ module hb_switch (
 
     always @(posedge clk_450mhz_bufg) begin
         if (~sys_rst_450_n) begin
-            
+            cnt <= 0;
         end
         else begin
             if (start_probe) begin
-                pd_valid_in <= 1;
-                cell_valid_in <= 1;
+                if (cnt < 2048) begin
+                    pd_valid_in <= 1;
+                    cell_valid_in <= 1;
+                    cnt <= cnt + 1;
+                end
+                else begin
+                    pd_valid_in <= 0;
+                    cell_valid_in <= 0;
+                    cnt <= cnt;
+                end
             end
         end
     end
@@ -274,7 +292,16 @@ module hb_switch (
         .buffered_pd(buffered_pd),
         .dropped_pd(dropped_pd),
         .pd_global_queue_len(pd_global_queue_len),
-        .start_probe(start_probe)
+        .start_probe(start_probe),
+        // debug
+        .d_free_sram_cells(d_free_sram_cells),
+        .d_cell_num(d_cell_num),
+        .d_pd_global_queue_rd_0(d_pd_global_queue_rd_0),
+        .d_cell_read_en(d_cell_read_en),
+        .d_cell_read_port(d_cell_read_port),
+        .d_cell_write_en(d_cell_write_en),
+        .d_cell_write_port(d_cell_write_port),
+        .d_cell_write_location(d_cell_write_location)
     );
 
     ila_0 ila_i (
@@ -291,6 +318,14 @@ module hb_switch (
         .probe9(pd_global_queue_len[1]),
         .probe10(pd_global_queue_len[2]),
         .probe11(pd_global_queue_len[3])
+        // ,.probe12(d_free_sram_cells),
+        // .probe13(d_cell_num),
+        // .probe14(d_pd_global_queue_rd_0),
+        // .probe15(d_cell_write_en),
+        // .probe16(d_cell_write_port),
+        // .probe17(d_cell_write_location),
+        // .probe18(d_cell_read_en),
+        // .probe19(d_cell_read_port)
     );
 
     // localparam PD_WIDTH = 128;

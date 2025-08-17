@@ -3,7 +3,6 @@
 module statistics #(
     parameter PORT_NUM = 4,
     parameter PORT_WIDTH = 4,
-    parameter AXI_PORT_NUM = 4,
     parameter CELL_GLOBAL_NUM_WIDTH = 20,
     parameter CELL_SRAM_ADDR_WIDTH = 12,
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
@@ -20,10 +19,8 @@ module statistics #(
     output [PD_NUM_WIDTH:0] buffered_pd, // numbers of PD buffered 
     // cell
     output [CELL_SRAM_ADDR_WIDTH:0] free_sram_cells,
-    output [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_NUM-1],
-    input [CELL_WBUFFER_ADDR_WIDTH:0] allocated_wbuffer_cells [0:AXI_PORT_NUM-1],
     // queue
-    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:AXI_PORT_NUM-1], // numbered as cells
+    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1], // numbered as cells
     // control signal
     input pd_enqueue,
     input pd_dequeue,
@@ -37,14 +34,13 @@ module statistics #(
     );
 
     parameter MAX_CELL_NUM = 1 << CELL_SRAM_ADDR_WIDTH;
-    parameter MAX_WBUFFER_CELLS_PER_CHANNEL = 1 << CELL_WBUFFER_ADDR_WIDTH;
 
     // internal counters
     reg [PD_NUM_WIDTH:0] pd_accepted = 0;
     reg [PD_NUM_WIDTH:0] pd_dropped = 0;
     reg [PD_NUM_WIDTH:0] pd_buffered = 0;
 
-    reg [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len_per_port [0:AXI_PORT_NUM-1] = '{default: 0};
+    reg [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len_per_port [0:PORT_NUM-1] = '{default: 0};
     reg [CELL_SRAM_ADDR_WIDTH:0] cell_sram_free = 0;
 
     // outputs
@@ -55,13 +51,6 @@ module statistics #(
 
     assign free_sram_cells = cell_sram_free;
     assign pd_global_queue_len = pd_global_queue_len_per_port;
-
-    genvar i;
-    generate
-        for (i = 0; i < PORT_NUM; i = i + 1) begin
-            assign free_wbuffer_cells[i] = MAX_WBUFFER_CELLS_PER_CHANNEL - allocated_wbuffer_cells[i];
-        end
-    endgenerate
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -74,12 +63,18 @@ module statistics #(
                     pd_buffered <= #TCQ pd_buffered + 1;
                 end
             end
+
             if (pd_drop) begin
                 pd_dropped <= #TCQ pd_dropped + 1;
             end
+            else begin
+                pd_dropped <= #TCQ pd_dropped;
+            end
+
             if (pd_dequeue && ~pd_enqueue) begin
                 pd_buffered <= #TCQ pd_buffered - 1;
             end
+            
             if (cell_write_en && cell_read_en) begin
                 if (cell_write_to_dram && (~cell_read_from_dram)) begin
                     // write to dram and read from sram

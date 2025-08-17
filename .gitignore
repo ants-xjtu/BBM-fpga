@@ -19,5 +19,6 @@ fpga/timing_reports*
 fpga/*.rpt
 *.csv
 *.ila
+scripts/*.png
 .Xil
 

@@ -19,7 +19,7 @@ set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas hw_ila_1]
 # set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas hw_ila_5]
 # set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas hw_ila_6]
 
-set_property COMPARE_VALUE.0 neq1'b0 [get_hw_probes start]
+set_property COMPARE_VALUE.0 neq1'b0 [get_hw_probes start_probe]
 # set_property COMPARE_VALUE.0 neq1'b0 [get_hw_probes start_probe_2]
 # set_property COMPARE_VALUE.0 neq1'b0 [get_hw_probes start_probe_3]
 # set_property COMPARE_VALUE.0 neq1'b0 [get_hw_probes start_probe_4]
@@ -56,7 +56,7 @@ current_hw_ila_data [upload_hw_ila_data hw_ila_1]
 # current_hw_ila_data [upload_hw_ila_data hw_ila_6] 
 
 # Write ila data, which can be opened in vivado
-write_hw_ila_data -force my_hw_ila_data [current_hw_ila_data]
+# write_hw_ila_data -force my_hw_ila_data [current_hw_ila_data]
 # write_hw_ila_data -force my_hw_ila_data_2 [current_hw_ila_data]
 # write_hw_ila_data -force my_hw_ila_data_3 [current_hw_ila_data]
 # write_hw_ila_data -force my_hw_ila_data_4 [current_hw_ila_data]

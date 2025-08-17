@@ -243,19 +243,19 @@ module prefetch_buffer #(
         .alloc_prefetch(alloc_prefetch)
     );
 
+    reg egp_cell_read_en_r1 [0:PORT_NUM-1] = '{default: 0};
+
     integer j;
     always @(*) begin
+        port_en = 0;
+        cell_read_prefetch_en = 0;
+        cell_read_prefetch_addr = 0;
         for (j = 0; j < PORT_NUM; j++) begin
-            if (egp_cell_read_en[j] == 1) begin
+            if (egp_cell_read_en_r1[j] == 1) begin
                 port_en = j;
                 cell_read_prefetch_en = 1;
                 cell_read_prefetch_addr = egp_cell_read_addr[j];
                 break;
-            end
-            else begin
-                port_en = 0;
-                cell_read_prefetch_en = 0;
-                cell_read_prefetch_addr = 0;
             end
         end
     end
@@ -286,6 +286,14 @@ module prefetch_buffer #(
             else begin
                 pd_prefetch_queue_din[j] = 0;
                 pd_prefetch_queue_wr_en[j] = 0;
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (rst_int_n) begin
+            for (j = 0; j < PORT_NUM; j++) begin
+                egp_cell_read_en_r1[j] <= egp_cell_read_en[j];
             end
         end
     end

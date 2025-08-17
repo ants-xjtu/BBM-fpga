@@ -73,7 +73,7 @@ module queuing_system #(
         for (i = 0; i < PORT_NUM; i++) begin: pd_global_queue_set
             fwft_fifo #(
                 .DATA_WIDTH(PD_WIDTH),
-                .DEPTH(PREFETCH_PD_FIFO_DEPTH)
+                .DEPTH(GLOBAL_PD_FIFO_DEPTH)
             ) fwft_fifo_global_pd_i (
                 .clk(clk),
                 .rst_n(rst_n),

@@ -166,7 +166,7 @@ module admission #(
                     alloc_id = 0;
                     alloc_bucket = 0;
                     cell_write_en = 0;
-                    cell_write_port = port;
+                    cell_write_port = 0;
                     cell_write_hbm_addr = 0;
                 end
             end
@@ -222,7 +222,7 @@ module admission #(
                 alloc_id = 0;
                 alloc_bucket = 0;
                 cell_write_en = 0;
-                cell_write_port = port;
+                cell_write_port = 0;
                 cell_write_hbm_addr = 0;
             end
             PD_DROP_LAST : begin
@@ -231,7 +231,7 @@ module admission #(
                 alloc_id = 0;
                 alloc_bucket = 0;
                 cell_write_en = 0;
-                cell_write_port = port;
+                cell_write_port = 0;
                 cell_write_hbm_addr = 0;
             end
             default: begin

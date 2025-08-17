@@ -5,17 +5,20 @@ module switch_top_sram #(
     parameter PD_WIDTH = 128,
     parameter PORT_WIDTH = 4,
     parameter PORT_NUM = 4,
+    parameter AXI_PORT_NUM = 4,
+    parameter AXI_PORT_WIDTH = 4,
     parameter PD_NUM_WIDTH = 32,
     parameter CELL_GLOBAL_NUM_WIDTH = 12,
     parameter CELL_SRAM_ADDR_WIDTH = 12,
     parameter CELL_PREFETCH_ADDR_WIDTH = 6,
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6,
     parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 6,
     parameter PKT_LEN_WIDTH = 14,
     parameter PD_ID_WIDTH = 18,
-    parameter GLOBAL_PD_ADDR_WIDTH = 10,
-    parameter PREFETCH_PD_ADDR_WIDTH = 2,
-    parameter SRAM_READ_DATA_ADDR_WIDTH = 6
+    parameter GLOBAL_PD_FIFO_DEPTH = 1 << 10,
+    parameter PREFETCH_PD_FIFO_DEPTH = 1 << 4,
+    parameter SRAM_READ_DATA_FIFO_DEPTH = 1 << 6
 )(
     // clock and reset
     input clk,
@@ -40,7 +43,16 @@ module switch_top_sram #(
     output [PD_NUM_WIDTH:0] dropped_pd,
     output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1],
     // start signal
-    output start_probe
+    output start_probe,
+    // debug
+    output [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells,
+    output [CELL_NUM_WIDTH-1:0] d_cell_num,
+    output d_pd_global_queue_rd_0,
+    output d_cell_read_en,
+    output [PORT_WIDTH-1:0] d_cell_read_port,
+    output d_cell_write_en,
+    output [PORT_WIDTH-1:0] d_cell_write_port,
+    output d_cell_write_location
     );
 
     (* keep = "TRUE" *) reg rst_core_n = 0;
@@ -53,6 +65,10 @@ module switch_top_sram #(
             rst_prefetch_n <= 1'b1;
         end
     end
+
+    reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1] = '{default: 0};
+    wire d_pd_global_queue_rd [0:PORT_WIDTH-1];
+    assign d_pd_global_queue_rd_0 = d_pd_global_queue_rd[0];
 
     switch_core #(
         .PD_WIDTH(PD_WIDTH),
@@ -67,9 +83,9 @@ module switch_top_sram #(
         .PORT_WIDTH(PORT_WIDTH),
         .PD_ID_WIDTH(PD_ID_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
-        .GLOBAL_PD_ADDR_WIDTH(GLOBAL_PD_ADDR_WIDTH),
-        .PREFETCH_PD_ADDR_WIDTH(PREFETCH_PD_ADDR_WIDTH),
-        .SRAM_READ_DATA_ADDR_WIDTH(SRAM_READ_DATA_ADDR_WIDTH)
+        .GLOBAL_PD_FIFO_DEPTH(GLOBAL_PD_FIFO_DEPTH),
+        .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
+        .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
     ) switch_core_i (
         .start_probe(start_probe),
         .clk(clk),
@@ -88,7 +104,16 @@ module switch_top_sram #(
         .total_pd(total_pd),
         .accepted_pd(accepted_pd),
         .dropped_pd(dropped_pd),
-        .buffered_pd(buffered_pd)
+        .buffered_pd(buffered_pd),
+        .free_wbuffer_cells(free_wbuffer_cells), // disable hbm,
+        .d_free_sram_cells(d_free_sram_cells),
+        .d_cell_num(d_cell_num),
+        .d_pd_global_queue_rd(d_pd_global_queue_rd),
+        .d_read_from_sram(d_cell_read_en),
+        .d_cell_read_port(d_cell_read_port),
+        .d_cell_write_en(d_cell_write_en),
+        .d_cell_write_port(d_cell_write_port),
+        .d_cell_write_location(d_cell_write_location)
     );
 
 endmodule

@@ -80,17 +80,17 @@ module egress_pipeline #(
         if (cell_rdy_map[cell_read_addr] && (state == READ)) begin
             cell_read_en = 1;
             if (last_cell) begin
-                pd_rd = 1;
+                // pd_rd = 1;
                 pd_valid_out = 1;
             end
             else begin
-                pd_rd = 0;
+                // pd_rd = 0;
                 pd_valid_out = 0;
             end
         end
         else begin
             cell_read_en = 0;
-            pd_rd = 0;
+            // pd_rd = 0;
             pd_valid_out = 0;
         end
     end
@@ -114,14 +114,19 @@ module egress_pipeline #(
     always @(posedge clk) begin
         if (~rst_n) begin
             state <= #TCQ IDLE;
+            pd_rd <= #TCQ 0;
         end
         else begin
+            pd_rd <= #TCQ 0;
             if (next_cell_read_addr_valid && addr_valid == 1) begin
                 next_cell_addr <= #TCQ next_cell_read_addr;
             end
             else if (addr_valid == 0 && pd_valid_in) begin
                 next_cell_addr <= #TCQ cell_head_addr;
                 addr_valid <= #TCQ 1;
+            end
+            if (pd_rd) begin
+                addr_valid <= #TCQ 0;
             end
             case (state)
                 IDLE: begin
@@ -136,8 +141,8 @@ module egress_pipeline #(
                 end
                 READ: begin
                     last_cell <= #TCQ 0;
-                    if (pd_rd) begin
-                        addr_valid <= #TCQ 0;
+                    if (last_cell) begin
+                        pd_rd <= #TCQ 1;
                     end
                     if (PORT_NUM > 1) begin
                         state <= #TCQ SEND;
