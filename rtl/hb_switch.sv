@@ -53,8 +53,7 @@ module hb_switch (
     // 全局复位信号计数器，延迟复位
     reg [3:0] cnt_rst = 4'h0;
     // MMCM复位信号
-    // keep = true防止被综合器优化
-    (* keep = "TRUE" *) reg rst_mmcm_n = 0;
+    reg rst_mmcm_n = 0;
     // 同步100Mhz时钟的外部复位信号，控制延迟复位计数器
     (* keep = "TRUE" *) reg rst_100_n = 1;
     // 双触发器转换外部输入复位信号，100Mhz对齐
@@ -327,75 +326,5 @@ module hb_switch (
         // .probe18(d_cell_read_en),
         // .probe19(d_cell_read_port)
     );
-
-    // localparam PD_WIDTH = 128;
-    // localparam PD_NUM_WIDTH = 10;
-    
-    // reg [PD_WIDTH-1:0] wdata;
-    // reg wdata_valid;
-    // wire wdata_rd;
-    // wire [PD_WIDTH-1:0] rdata;
-    // wire rdata_valid;
-    // reg rdata_rd;
-    // wire [PD_NUM_WIDTH:0] d_cnt;
-
-    // reg start;
-
-    // global_pd_fifo #(
-    //     .PD_WIDTH(PD_WIDTH),
-    //     .PD_NUM_WIDTH(PD_NUM_WIDTH)
-    // ) global_pd_fifo_i (
-    //     .clk(clk_450mhz_bufg),
-    //     .rst_n(sys_rst_450_n),
-    //     .wdata_valid(wdata_valid),
-    //     .wdata(wdata),
-    //     .wdata_rd(wdata_rd),
-    //     .rdata_rd(rdata_rd),
-    //     .rdata(rdata),
-    //     .rdata_valid(rdata_valid),
-    //     .d_cnt(d_cnt)
-    // );
-
-    // ila_0 ila_i (
-    //     .clk(clk_450mhz_bufg),
-    //     .probe0(start),
-    //     .probe1(wdata_valid),
-    //     .probe2(wdata),
-    //     .probe3(wdata_rd),
-    //     .probe4(rdata_valid),
-    //     .probe5(rdata),
-    //     .probe6(rdata_rd),
-    //     .probe7(d_cnt)
-    // );
-
-    // reg [11:0] cnt;
-
-    // always @(posedge clk_450mhz_bufg) begin
-    //     if (~sys_rst_450_n) begin
-    //         start <= 0;
-    //         wdata_valid <= 0;
-    //         wdata <= 100;
-    //         rdata_rd <= 0;
-    //         cnt <= 0;
-    //     end
-    //     else begin
-    //         start <= 1;
-    //         if (cnt <= 1100) begin
-    //             wdata <= wdata + 1;
-    //             wdata_valid <= 1;
-    //             cnt <= cnt + 1;    
-    //         end
-    //         else if (cnt <= 2200) begin
-    //             wdata_valid <= 0;
-    //             cnt <= cnt + 1;
-    //             rdata_rd <= 1;
-    //         end
-    //         else begin
-    //             cnt <= cnt;
-    //             wdata <= wdata + 1;
-    //             wdata_valid <= 1;
-    //         end
-    //     end
-    // end
 
 endmodule
