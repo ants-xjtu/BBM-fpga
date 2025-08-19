@@ -1,0 +1,128 @@
+`timescale 1ns / 1ps
+
+module switch_top #(
+    parameter CELL_DATA_WIDTH = 2048,
+    parameter PD_WIDTH = 128,
+    parameter PORT_WIDTH = 4,
+    parameter PORT_NUM = 4,
+    parameter AXI_PORT_NUM = 4,
+    parameter AXI_PORT_WIDTH = 4,
+    parameter PD_NUM_WIDTH = 32,
+    parameter CELL_GLOBAL_NUM_WIDTH = 12,
+    parameter CELL_SRAM_ADDR_WIDTH = 12,
+    parameter CELL_PREFETCH_ADDR_WIDTH = 8,
+    parameter CELL_WBUFFER_ADDR_WIDTH = 6,
+    parameter CELL_ID_WIDTH = 64,
+    parameter CELL_NUM_WIDTH = 6,
+    parameter PKT_LEN_WIDTH = 14,
+    parameter PD_ID_WIDTH = 18,
+    parameter GLOBAL_PD_FIFO_DEPTH = 1 << 10,
+    parameter PREFETCH_PD_FIFO_DEPTH = 1 << 6 - 1,
+    parameter SRAM_READ_DATA_FIFO_DEPTH = 1 << 6,
+    parameter string BUFFER_TYPE = "SRAM"
+)(
+    // clock and reset
+    input clk,
+    input rst_n,
+    // cell input
+    input [CELL_DATA_WIDTH-1:0] cell_in,
+    input cell_valid_in,
+    output cell_rd,
+    // PD input
+    input [PD_WIDTH-1:0] pd_in,
+    input pd_valid_in,
+    output pd_rd,
+    // cell output
+    output cell_valid_out,
+    // PD output
+    output [PORT_WIDTH-1:0] port_txmit,
+    output pd_valid_out,
+    // output counters
+    output [PD_NUM_WIDTH:0] total_pd,
+    output [PD_NUM_WIDTH:0] accepted_pd,
+    output [PD_NUM_WIDTH:0] buffered_pd,
+    output [PD_NUM_WIDTH:0] dropped_pd,
+    output [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1],
+    // start signal
+    output start_probe,
+    // debug
+    output [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells,
+    output [CELL_NUM_WIDTH-1:0] d_cell_num,
+    output d_pd_global_queue_rd_0,
+    output d_cell_read_en,
+    output [PORT_WIDTH-1:0] d_cell_read_port,
+    output d_cell_write_en,
+    output [PORT_WIDTH-1:0] d_cell_write_port,
+    output d_cell_write_location
+    );
+
+    (* keep = "TRUE" *) reg rst_core_n = 0;
+    (* keep = "TRUE" *) reg rst_prefetch_n = 0;
+
+    // 复位信号缓冲
+    always @(posedge clk) begin
+        if (rst_n) begin
+            rst_core_n <= 1'b1;
+            rst_prefetch_n <= 1'b1;
+        end
+    end
+
+    generate
+        if (BUFFER_TYPE == "SRAM") begin
+            reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1] = '{default: 0};
+        end
+        else begin
+            wire [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1];
+        end
+    endgenerate
+
+    wire d_pd_global_queue_rd [0:PORT_WIDTH-1];
+    assign d_pd_global_queue_rd_0 = d_pd_global_queue_rd[0];
+
+    switch_core #(
+        .PD_WIDTH(PD_WIDTH),
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
+        .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
+        .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
+        .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
+        .PORT_NUM(PORT_NUM),
+        .PORT_WIDTH(PORT_WIDTH),
+        .PD_ID_WIDTH(PD_ID_WIDTH),
+        .PD_NUM_WIDTH(PD_NUM_WIDTH),
+        .GLOBAL_PD_FIFO_DEPTH(GLOBAL_PD_FIFO_DEPTH),
+        .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
+        .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
+    ) switch_core_i (
+        .start_probe(start_probe),
+        .clk(clk),
+        .rst_core_n(rst_core_n),
+        .rst_prefetch_n(rst_prefetch_n),
+        .pd_in(pd_in),
+        .pd_valid_in(pd_valid_in),
+        .pd_rd(pd_rd),
+        .pd_valid_out(pd_valid_out),
+        .port_txmit(port_txmit),
+        .cell_in(cell_in),
+        .cell_valid_in(cell_valid_in),
+        .cell_rd(cell_rd),
+        .cell_valid_out(cell_valid_out),
+        .pd_global_queue_len(pd_global_queue_len),
+        .total_pd(total_pd),
+        .accepted_pd(accepted_pd),
+        .dropped_pd(dropped_pd),
+        .buffered_pd(buffered_pd),
+        .free_wbuffer_cells(free_wbuffer_cells), // disable hbm,
+        .d_free_sram_cells(d_free_sram_cells),
+        .d_cell_num(d_cell_num),
+        .d_pd_global_queue_rd(d_pd_global_queue_rd),
+        .d_read_from_sram(d_cell_read_en),
+        .d_cell_read_port(d_cell_read_port),
+        .d_cell_write_en(d_cell_write_en),
+        .d_cell_write_port(d_cell_write_port),
+        .d_cell_write_location(d_cell_write_location)
+    );
+
+endmodule

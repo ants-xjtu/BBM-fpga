@@ -262,14 +262,6 @@ module switch_core #(
         end
         else begin
             start_probe <= #TCQ 1;
-            // if (cell_read_sram_valid) begin
-            //     sram_read_data_wr <= #TCQ 1;
-            //     sram_data_prefetch_addr <= #TCQ cell_read_sram_prefetch_addr;
-            //     sram_data_cell_id <= #TCQ cell_read_sram_id;
-            // end
-            // else begin
-            //     sram_read_data_wr <= #TCQ 0;
-            // end
         end
     end
 

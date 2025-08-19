@@ -199,132 +199,203 @@ module hb_switch (
     localparam GLOBAL_PD_FIFO_DEPTH = 1 << 8; // most 256 PDs (1K cell, 256KB ram) queue per port
     localparam PREFETCH_PD_FIFO_DEPTH = 1 << 2; // most 4 PDs (16 cell, 4KB ram) queue per port,  
     localparam SRAM_READ_DATA_FIFO_DEPTH = 1 << 6;
+    localparam BUFFER_TYPE = "SRAM";
+    localparam TXN_DATA_WIDTH = 2048;
+    localparam REQ_TYPE_WIDTH = 1;
+    localparam ADDR_WIDTH_PER_AXI_PORT = 23;
+    localparam BURST_LENGTH = 4;
+    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH;
 
-    wire [CELL_DATA_WIDTH-1:0] cell_in = ~0;
-    reg cell_valid_in = 0;
-    wire cell_rd;
+    // wire [CELL_DATA_WIDTH-1:0] cell_in = ~0;
+    // reg cell_valid_in = 0;
+    // wire cell_rd;
 
-    wire [PD_WIDTH-1:0] pd_in;
-    reg pd_valid_in = 0;
-    wire pd_rd;
+    // wire [PD_WIDTH-1:0] pd_in;
+    // reg pd_valid_in = 0;
+    // wire pd_rd;
 
-    wire cell_valid_out;
-    wire [PORT_WIDTH-1:0] port_txmit;
-    wire pd_valid_out;
+    // wire cell_valid_out;
+    // wire [PORT_WIDTH-1:0] port_txmit;
+    // wire pd_valid_out;
 
-    wire [PD_NUM_WIDTH:0] total_pd;
-    wire [PD_NUM_WIDTH:0] accepted_pd;
-    wire [PD_NUM_WIDTH:0] buffered_pd;
-    wire [PD_NUM_WIDTH:0] dropped_pd;
-    wire [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1]; 
+    // wire [PD_NUM_WIDTH:0] total_pd;
+    // wire [PD_NUM_WIDTH:0] accepted_pd;
+    // wire [PD_NUM_WIDTH:0] buffered_pd;
+    // wire [PD_NUM_WIDTH:0] dropped_pd;
+    // wire [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
 
-    // 标记系统开始运行
-    wire start_probe;
-    reg [12:0] cnt;
+    // // 标记系统开始运行
+    // wire start_probe;
+    // reg [12:0] cnt;
 
-    wire [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells;
-    wire [CELL_NUM_WIDTH-1:0] d_cell_num;
-    wire d_pd_global_queue_rd_0;
-    wire [PORT_WIDTH-1:0] d_cell_read_port;
-    wire [PORT_WIDTH-1:0] d_cell_write_port;
-    wire d_cell_read_en;
-    wire d_cell_write_en;
-    wire d_cell_write_location;
+    // wire [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells;
+    // wire [CELL_NUM_WIDTH-1:0] d_cell_num;
+    // wire d_pd_global_queue_rd_0;
+    // wire [PORT_WIDTH-1:0] d_cell_read_port;
+    // wire [PORT_WIDTH-1:0] d_cell_write_port;
+    // wire d_cell_read_en;
+    // wire d_cell_write_en;
+    // wire d_cell_write_location;
 
-    // 全部写入port 0
-    reg [PORT_WIDTH-1:0] pd_port_in = 0;
-    reg [PKT_LEN_WIDTH-1:0] pkt_len_in = 1024;
-    reg [CELL_NUM_WIDTH-1:0] cell_num_in = 4;
+    // // 全部写入port 0
+    // reg [PORT_WIDTH-1:0] pd_port_in = 0;
+    // reg [PKT_LEN_WIDTH-1:0] pkt_len_in = 1024;
+    // reg [CELL_NUM_WIDTH-1:0] cell_num_in = 4;
 
-    assign pd_in = {pd_port_in, pkt_len_in, cell_num_in};
+    // assign pd_in = {pd_port_in, pkt_len_in, cell_num_in};
+
+    // always @(posedge clk_450mhz_bufg) begin
+    //     if (~sys_rst_450_n) begin
+    //         cnt <= 0;
+    //     end
+    //     else begin
+    //         if (start_probe) begin
+    //             if (cnt < 2048) begin
+    //                 pd_valid_in <= 1;
+    //                 cell_valid_in <= 1;
+    //                 cnt <= cnt + 1;
+    //             end
+    //             else begin
+    //                 pd_valid_in <= 0;
+    //                 cell_valid_in <= 0;
+    //                 cnt <= cnt;
+    //             end
+    //         end
+    //     end
+    // end
+
+    // switch_top_sram #(
+    //     .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+    //     .PD_WIDTH(PD_WIDTH),
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .PORT_NUM(PORT_NUM),
+    //     .PD_NUM_WIDTH(PD_NUM_WIDTH),
+    //     .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
+    //     .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
+    //     .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
+    //     .CELL_ID_WIDTH(CELL_ID_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
+    //     .PD_ID_WIDTH(PD_ID_WIDTH),
+    //     .GLOBAL_PD_FIFO_DEPTH(GLOBAL_PD_FIFO_DEPTH),
+    //     .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
+    //     .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
+    // ) switch_top_sram_i (
+    //     .clk(clk_450mhz_bufg),
+    //     .rst_n(sys_rst_450_n),
+    //     .cell_in(cell_in),
+    //     .cell_valid_in(cell_valid_in),
+    //     .cell_rd(cell_rd),
+    //     .pd_in(pd_in),
+    //     .pd_valid_in(pd_valid_in),
+    //     .pd_rd(pd_rd),
+    //     .cell_valid_out(cell_valid_out),
+    //     .port_txmit(port_txmit),
+    //     .pd_valid_out(pd_valid_out),
+    //     .total_pd(total_pd),
+    //     .accepted_pd(accepted_pd),
+    //     .buffered_pd(buffered_pd),
+    //     .dropped_pd(dropped_pd),
+    //     .pd_global_queue_len(pd_global_queue_len),
+    //     .start_probe(start_probe),
+    //     // debug
+    //     .d_free_sram_cells(d_free_sram_cells),
+    //     .d_cell_num(d_cell_num),
+    //     .d_pd_global_queue_rd_0(d_pd_global_queue_rd_0),
+    //     .d_cell_read_en(d_cell_read_en),
+    //     .d_cell_read_port(d_cell_read_port),
+    //     .d_cell_write_en(d_cell_write_en),
+    //     .d_cell_write_port(d_cell_write_port),
+    //     .d_cell_write_location(d_cell_write_location)
+    // );
+
+    // ila_0 ila_i (
+    //     .clk(clk_450mhz_bufg),
+    //     .probe0(start_probe),
+    //     .probe1(total_pd),
+    //     .probe2(accepted_pd),
+    //     .probe3(buffered_pd),
+    //     .probe4(dropped_pd),
+    //     .probe5(cell_valid_out),
+    //     .probe6(pd_valid_out),
+    //     .probe7(port_txmit),
+    //     .probe8(pd_global_queue_len[0]),
+    //     .probe9(pd_global_queue_len[1]),
+    //     .probe10(pd_global_queue_len[2]),
+    //     .probe11(pd_global_queue_len[3])
+    //     // ,.probe12(d_free_sram_cells),
+    //     // .probe13(d_cell_num),
+    //     // .probe14(d_pd_global_queue_rd_0),
+    //     // .probe15(d_cell_write_en),
+    //     // .probe16(d_cell_write_port),
+    //     // .probe17(d_cell_write_location),
+    //     // .probe18(d_cell_read_en),
+    //     // .probe19(d_cell_read_port)
+    // );
+
+    // start
+    reg start_traffic;
+    // output
+    wire [REQ_WIDTH-1:0] req;
+    wire req_valid;
+    reg req_rdy;
+    wire [TXN_DATA_WIDTH-1:0] wdata;
+    wire wdata_valid;
+    reg wdata_rdy;
+    reg [TXN_DATA_WIDTH-1:0] rdata;
+    reg rdata_valid;
+    wire rdata_rdy;
+    // debug
+    wire d_addr;
+    wire d_req_type;
+    wire d_burst_len;
+
+    hbm_traffic_generator #(
+        .ACCESS_TYPE("LINEAR"),
+        .BATCH_SIZE(16),
+        .STRIDE(0),
+        .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
+        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
+        .BURST_LENGTH(BURST_LENGTH)
+    ) hbm_traffic_generator_i (
+        .clk(clk_450mhz_bufg),
+        .rst_n(sys_rst_450_n),
+        .start_traffic(start_traffic),
+        .req(req),
+        .req_valid(req_valid),
+        .req_rdy(req_rdy),
+        .wdata(wdata),
+        .wdata_valid(wdata_valid),
+        .wdata_rdy(wdata_rdy),
+        .rdata(rdata),
+        .rdata_valid(rdata_valid),
+        .rdata_rdy(rdata_rdy),
+        .d_addr(d_addr),
+        .d_req_type(d_req_type),
+        .d_burst_len(d_burst_len)
+    );
 
     always @(posedge clk_450mhz_bufg) begin
         if (~sys_rst_450_n) begin
-            cnt <= 0;
+            start_traffic <= 0;
+            req_rdy <= 0;
+            wdata_rdy <= 0;
+            rdata <= 0;
+            rdata_valid <= 0;
         end
         else begin
-            if (start_probe) begin
-                if (cnt < 2048) begin
-                    pd_valid_in <= 1;
-                    cell_valid_in <= 1;
-                    cnt <= cnt + 1;
-                end
-                else begin
-                    pd_valid_in <= 0;
-                    cell_valid_in <= 0;
-                    cnt <= cnt;
-                end
-            end
+            start_traffic <= 1;
+            req_rdy <= 1;
+            wdata_rdy <= 1;
         end
     end
 
-    switch_top_sram #(
-        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-        .PD_WIDTH(PD_WIDTH),
-        .PORT_WIDTH(PORT_WIDTH),
-        .PORT_NUM(PORT_NUM),
-        .PD_NUM_WIDTH(PD_NUM_WIDTH),
-        .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
-        .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
-        .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
-        .PD_ID_WIDTH(PD_ID_WIDTH),
-        .GLOBAL_PD_FIFO_DEPTH(GLOBAL_PD_FIFO_DEPTH),
-        .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
-        .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
-    ) switch_top_sram_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .cell_in(cell_in),
-        .cell_valid_in(cell_valid_in),
-        .cell_rd(cell_rd),
-        .pd_in(pd_in),
-        .pd_valid_in(pd_valid_in),
-        .pd_rd(pd_rd),
-        .cell_valid_out(cell_valid_out),
-        .port_txmit(port_txmit),
-        .pd_valid_out(pd_valid_out),
-        .total_pd(total_pd),
-        .accepted_pd(accepted_pd),
-        .buffered_pd(buffered_pd),
-        .dropped_pd(dropped_pd),
-        .pd_global_queue_len(pd_global_queue_len),
-        .start_probe(start_probe),
-        // debug
-        .d_free_sram_cells(d_free_sram_cells),
-        .d_cell_num(d_cell_num),
-        .d_pd_global_queue_rd_0(d_pd_global_queue_rd_0),
-        .d_cell_read_en(d_cell_read_en),
-        .d_cell_read_port(d_cell_read_port),
-        .d_cell_write_en(d_cell_write_en),
-        .d_cell_write_port(d_cell_write_port),
-        .d_cell_write_location(d_cell_write_location)
-    );
-
     ila_0 ila_i (
         .clk(clk_450mhz_bufg),
-        .probe0(start_probe),
-        .probe1(total_pd),
-        .probe2(accepted_pd),
-        .probe3(buffered_pd),
-        .probe4(dropped_pd),
-        .probe5(cell_valid_out),
-        .probe6(pd_valid_out),
-        .probe7(port_txmit),
-        .probe8(pd_global_queue_len[0]),
-        .probe9(pd_global_queue_len[1]),
-        .probe10(pd_global_queue_len[2]),
-        .probe11(pd_global_queue_len[3])
-        // ,.probe12(d_free_sram_cells),
-        // .probe13(d_cell_num),
-        // .probe14(d_pd_global_queue_rd_0),
-        // .probe15(d_cell_write_en),
-        // .probe16(d_cell_write_port),
-        // .probe17(d_cell_write_location),
-        // .probe18(d_cell_read_en),
-        // .probe19(d_cell_read_port)
+        .probe0(start_traffic),
+        .probe1(d_addr),
+        .probe2(d_burst_len)
     );
 
 endmodule
