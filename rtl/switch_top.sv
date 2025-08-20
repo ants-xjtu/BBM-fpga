@@ -71,6 +71,7 @@ module switch_top #(
 
     generate
         if (BUFFER_TYPE == "SRAM") begin
+            // cell write to dram
             reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1] = '{default: 0};
             wire [CELL_DATA_WIDTH-1:0] cell_dram_write;
             wire [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr;
@@ -80,12 +81,14 @@ module switch_top #(
             wire [PD_ID_WIDTH-1:0] cell_dram_write_pd_id;
             reg [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1] = '{default: 0};
 
+            // cell read from to dram
             reg [CELL_DATA_WIDTH-1:0] cell_dram_read = 0;
             reg [READ_META_WIDTH-1:0] cell_dram_meta = 0;
             reg [PORT_WIDTH-1:0] cell_dram_read_port = 0;
             reg cell_dram_valid;
             wire cell_dram_rd;
 
+            // cell read request to dram
             wire [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr;
             wire cell_read_dram_valid;
             wire [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr;
@@ -97,6 +100,7 @@ module switch_top #(
         end
         else begin
             // between switch core and mmu
+            // cell write to dram
             wire [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1];
             wire [CELL_DATA_WIDTH-1:0] cell_dram_write;
             wire [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr;
@@ -107,12 +111,14 @@ module switch_top #(
             wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_dram_prefetch_addr;
             wire [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1];
 
+            // cell read from to dram
             wire [CELL_DATA_WIDTH-1:0] cell_dram_read;
             wire [READ_META_WIDTH-1:0] cell_dram_meta;
             wire [PORT_WIDTH-1:0] cell_dram_read_port;
             wire cell_dram_valid;
             wire cell_dram_rd;
 
+            // cell read request to dram
             wire [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr;
             wire cell_read_dram_valid;
             wire [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr;
@@ -121,6 +127,19 @@ module switch_top #(
             wire [PORT_WIDTH-1:0] cell_read_dram_port;
             wire [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port;
             wire cell_read_dram_rd;
+
+            // between mmu and hbm interface
+            wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
+            wire wdata_valid [0:AXI_PORT_NUM-1];
+            wire wdata_rdy [0:AXI_PORT_NUM-1];
+
+            wire [TXN_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
+            wire rdata_valid [0:AXI_PORT_NUM-1];
+            wire rdata_rdy [0:AXI_PORT_NUM-1];
+        
+            wire [REQ_WIDTH-1:0] req;
+            wire req_valid;
+            wire req_rdy;
         end
     endgenerate
 
@@ -203,5 +222,81 @@ module switch_top #(
         .d_cell_write_port(d_cell_write_port),
         .d_cell_write_location(d_cell_write_location)
     );
+
+    generate
+        if (BUFFER_TYPE == "HBM" || BUFFER_TYPE == "HYBRID") begin
+            hbm_mmu #(
+                .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+                .CELL_HBM_ADDR_WIDTH(CELL_HBM_ADDR_WIDTH),
+                .CELL_WBUFFER_ADDR_WIDTH(CELL_WBUFFER_ADDR_WIDTH),
+                .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
+                .CELL_RBUFFER_ADDR_WIDTH(CELL_RBUFFER_ADDR_WIDTH),
+                .PD_ID_WIDTH(PD_ID_WIDTH),
+                .CELL_ID_WIDTH(CELL_ID_WIDTH),
+                .CMD_WIDTH(CMD_WIDTH),
+                .BURST_LENGTH(BURST_LENGTH),
+                .AXI_PORT_NUM(AXI_PORT_NUM),
+                .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
+                .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+                .ADDR_MAP(ADDR_MAP)
+            ) hbm_mmu_i (
+                .clk(clk),
+                .rst_n(rst_n),
+                .cell_write_en(cell_dram_write_en),
+                .cell_write(cell_dram_write),
+                .cell_write_hbm_addr(cell_dram_write_addr),
+                .cell_write_pd_id(cell_dram_write_pd_id),
+                .cell_write_axi_port(cell_dram_write_axi_port),
+                .next_wbuffer_addr(next_wbuffer_addr),
+                .allocated_wbuffer_cells(allocated_wbuffer_cells),
+                .cell_read_valid(cell_dram_valid),
+                .cell_read(cell_dram_read),
+                .cell_read_prefetch_addr(cell_dram_prefetch_addr),
+                .cell_read_id_out(cell_dram_id),
+                .cell_read_rd(cell_dram_rd),
+                .cell_read_en(cell_read_dram_valid),
+                .cell_read_hbm_addr(cell_read_dram_addr),
+                .cell_read_pd_id(cell_read_dram_pd_id),
+                .cell_read_prefetch_addr_in(cell_read_prefetch_addr),
+                .cell_read_id_in(cell_read_dram_id),
+                .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
+                .cell_read_axi_port(cell_read_dram_axi_port),
+                .req_out(req),
+                .req_out_valid(req_valid),
+                .req_out_rd(req_rdy),
+                .wdata_out(wdata),
+                .wdata_out_valid(wdata_valid),
+                .wdata_out_rd(wdata_rdy),
+                .rdata_in(rdata_in),
+                .rdata_in_valid(rdata_valid),
+                .rdata_in_rd(rdata_rdy)
+            );
+
+            hbm_interface #(
+                .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+                .ADDR_WIDTH_PER_AXI_PORT(CELL_HBM_ADDR_WIDTH),
+                .CMD_WIDTH(CMD_WIDTH),
+                .BURST_SIZE(BURST_SIZE),
+                .BURST_LENGTH(BURST_LENGTH),
+                .AXI_PORT_NUM(AXI_PORT_NUM),
+                .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
+                .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
+                .STACK_WIDTH(STACK_WIDTH)
+            ) hbm_interface_i (
+                .HBM_REF_CLK_0(HBM_REF_CLK_0),
+                .clk(clk),
+                .rst_n(rst_n),
+                .req_in(req),
+                .req_valid(req_valid),
+                .req_rdy(req_rdy),
+                .wdata_in(wdata),
+                .wdata_valid(wdata_valid),
+                .wdata_rdy(wdata_rdy),
+                .rdata_out(rdata),
+                .rdata_valid(rdata_valid),
+                .rdata_rdy(rdata_rdy)
+            );
+        end
+    endgenerate
 
 endmodule

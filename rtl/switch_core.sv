@@ -44,7 +44,7 @@ module switch_core #(
     output cell_rd,
     // cell out
     output cell_valid_out,
-    // cell write request to dram
+    // cell write to dram
     output [CELL_DATA_WIDTH-1:0] cell_dram_write,
     output [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr,
     output cell_dram_write_en,

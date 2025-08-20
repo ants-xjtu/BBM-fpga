@@ -405,7 +405,8 @@ module hb_switch #(
         .clk(clk_450mhz_bufg),
         .probe0(start_traffic),
         .probe1(d_addr),
-        .probe2(d_burst_len)
+        .probe2(d_burst_len),
+        .probe3(d_req_type)
     );
 
 endmodule
