@@ -31,9 +31,9 @@ module hbm_traffic_generator #(
     // PRBS
     input [PRBS_WIDTH-1:0] prbs_seed,
     // debug
-    output d_addr,
+    output [ADDR_WIDTH_PER_AXI_PORT-1:0] d_addr,
     output d_req_type,
-    output d_burst_len
+    output [BURST_LENGTH-1:0] d_burst_len
 );
     
     localparam READ = 1'b0;
@@ -42,7 +42,7 @@ module hbm_traffic_generator #(
     localparam HBM_DATA_WIDTH = 256;
     localparam TXN_SIZE = TXN_DATA_WIDTH / HBM_DATA_WIDTH;
 
-    localparam BIT_MASK = $clog2(BATCH_SIZE * TXN_DATA_WIDTH / 8 / HBM_DATA_WIDTH);
+    localparam BIT_MASK = $clog2(BATCH_SIZE * TXN_SIZE);
 
     wire [BURST_LENGTH-1:0] burst_len;
     assign burst_len = TXN_SIZE - 1;

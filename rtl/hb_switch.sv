@@ -356,12 +356,12 @@ module hb_switch #(
     reg rdata_valid;
     wire rdata_rdy;
     // debug
-    wire d_addr;
+    wire [CELL_HBM_ADDR_WIDTH-1:0] d_addr;
     wire d_req_type;
-    wire d_burst_len;
+    wire [BURST_LENGTH-1:0] d_burst_len;
 
     hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
+        .ACCESS_TYPE("RANDOM"),
         .BATCH_SIZE(16),
         .STRIDE(0),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
@@ -381,6 +381,7 @@ module hb_switch #(
         .rdata(rdata),
         .rdata_valid(rdata_valid),
         .rdata_rdy(rdata_rdy),
+        .prbs_seed(23'h123456),
         .d_addr(d_addr),
         .d_req_type(d_req_type),
         .d_burst_len(d_burst_len)

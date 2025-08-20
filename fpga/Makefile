@@ -69,6 +69,7 @@ SYN_FILES += rtl/wbuffer.sv
 SYN_FILES += rtl/wr_engine.sv
 SYN_FILES += rtl/fwft_fifo.sv
 SYN_FILES += rtl/prbs.sv
+SYN_FILES += rtl/hbm_traffic_generator.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
