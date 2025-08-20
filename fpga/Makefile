@@ -68,6 +68,7 @@ SYN_FILES += rtl/switch_traffic_generator.sv
 SYN_FILES += rtl/wbuffer.sv
 SYN_FILES += rtl/wr_engine.sv
 SYN_FILES += rtl/fwft_fifo.sv
+SYN_FILES += rtl/prbs.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
@@ -127,6 +128,7 @@ SIM_FILES += sim/switch_core_tb.sv
 SIM_FILES += sim/wbuffer_tb.sv
 SIM_FILES += sim/wr_engine_tb.sv
 SIM_FILES += sim/fwft_fifo_tb.sv
+SIM_FILES += sim/prbs_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

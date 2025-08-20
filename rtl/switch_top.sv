@@ -12,6 +12,8 @@ module switch_top #(
     parameter CELL_SRAM_ADDR_WIDTH = 12,
     parameter CELL_PREFETCH_ADDR_WIDTH = 8,
     parameter CELL_WBUFFER_ADDR_WIDTH = 6,
+    parameter CELL_HBM_ADDR_WIDTH = 23,
+    parameter HBM_BUCKET_ADDR_WIDTH = 20,
     parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 6,
     parameter PKT_LEN_WIDTH = 14,
@@ -70,9 +72,55 @@ module switch_top #(
     generate
         if (BUFFER_TYPE == "SRAM") begin
             reg [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1] = '{default: 0};
+            wire [CELL_DATA_WIDTH-1:0] cell_dram_write;
+            wire [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr;
+            wire cell_dram_write_en;
+            wire [PORT_WIDTH-1:0] cell_dram_write_port;
+            wire [AXI_PORT_WIDTH-1:0] cell_dram_write_axi_port;
+            wire [PD_ID_WIDTH-1:0] cell_dram_write_pd_id;
+            reg [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1] = '{default: 0};
+
+            reg [CELL_DATA_WIDTH-1:0] cell_dram_read = 0;
+            reg [READ_META_WIDTH-1:0] cell_dram_meta = 0;
+            reg [PORT_WIDTH-1:0] cell_dram_read_port = 0;
+            reg cell_dram_valid;
+            wire cell_dram_rd;
+
+            wire [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr;
+            wire cell_read_dram_valid;
+            wire [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr;
+            wire [PD_ID_WIDTH-1:0] cell_read_dram_pd_id;
+            wire [CELL_ID_WIDTH-1:0] cell_read_dram_id;
+            wire [PORT_WIDTH-1:0] cell_read_dram_port;
+            wire [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port;
+            reg cell_read_dram_rd = 0;
         end
         else begin
+            // between switch core and mmu
             wire [CELL_WBUFFER_ADDR_WIDTH:0] free_wbuffer_cells [0:AXI_PORT_WIDTH-1];
+            wire [CELL_DATA_WIDTH-1:0] cell_dram_write;
+            wire [CELL_HBM_ADDR_WIDTH-1:0] cell_dram_write_addr;
+            wire cell_dram_write_en;
+            wire [PORT_WIDTH-1:0] cell_dram_write_port;
+            wire [AXI_PORT_WIDTH-1:0] cell_dram_write_axi_port;
+            wire [PD_ID_WIDTH-1:0] cell_dram_write_pd_id;
+            wire [CELL_PREFETCH_ADDR_WIDTH-1:0] cell_read_dram_prefetch_addr;
+            wire [CELL_WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr [0:AXI_PORT_NUM-1];
+
+            wire [CELL_DATA_WIDTH-1:0] cell_dram_read;
+            wire [READ_META_WIDTH-1:0] cell_dram_meta;
+            wire [PORT_WIDTH-1:0] cell_dram_read_port;
+            wire cell_dram_valid;
+            wire cell_dram_rd;
+
+            wire [CELL_HBM_ADDR_WIDTH-1:0] cell_read_dram_addr;
+            wire cell_read_dram_valid;
+            wire [CELL_WBUFFER_ADDR_WIDTH-1:0] cell_read_wbuffer_addr;
+            wire [PD_ID_WIDTH-1:0] cell_read_dram_pd_id;
+            wire [CELL_ID_WIDTH-1:0] cell_read_dram_id;
+            wire [PORT_WIDTH-1:0] cell_read_dram_port;
+            wire [AXI_PORT_WIDTH-1:0] cell_read_dram_axi_port;
+            wire cell_read_dram_rd;
         end
     endgenerate
 
@@ -96,25 +144,56 @@ module switch_top #(
         .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
         .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
     ) switch_core_i (
+        // ready to start signal
         .start_probe(start_probe),
+        // clock and reset
         .clk(clk),
         .rst_core_n(rst_core_n),
         .rst_prefetch_n(rst_prefetch_n),
+        // PD in
         .pd_in(pd_in),
         .pd_valid_in(pd_valid_in),
         .pd_rd(pd_rd),
+        // PD out
         .pd_valid_out(pd_valid_out),
         .port_txmit(port_txmit),
+        // cell in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
         .cell_rd(cell_rd),
+        // cell out
         .cell_valid_out(cell_valid_out),
+        // statistics
         .pd_global_queue_len(pd_global_queue_len),
         .total_pd(total_pd),
         .accepted_pd(accepted_pd),
         .dropped_pd(dropped_pd),
         .buffered_pd(buffered_pd),
-        .free_wbuffer_cells(free_wbuffer_cells), // disable hbm,
+        .free_wbuffer_cells(free_wbuffer_cells),
+        // cell write request to dram
+        .cell_dram_write(cell_dram_write),
+        .cell_dram_write_addr(cell_dram_write_addr),
+        .cell_dram_write_en(cell_dram_write_en),
+        .cell_dram_write_port(cell_dram_write_port),
+        .cell_dram_write_pd_id(cell_dram_write_pd_id),
+        .cell_dram_write_axi_port(cell_dram_write_axi_port),
+        .cell_read_dram_prefetch_addr(cell_read_dram_prefetch_addr),
+        .next_wbuffer_addr(next_wbuffer_addr),
+        // cell read from dram
+        .cell_dram_read(cell_dram_read),
+        .cell_dram_meta(cell_dram_meta),
+        .cell_dram_valid(cell_dram_valid),
+        .cell_dram_rd(cell_dram_rd),
+        // cell read request to dram
+        .cell_read_dram_addr(cell_read_dram_addr),
+        .cell_read_dram_valid(cell_read_dram_valid),
+        .cell_read_wbuffer_addr(cell_read_wbuffer_addr),
+        .cell_read_dram_pd_id(cell_read_dram_pd_id),
+        .cell_read_dram_id(cell_read_dram_id),
+        .cell_read_dram_port(cell_read_dram_port),
+        .cell_read_dram_axi_port(cell_read_dram_axi_port),
+        .cell_read_dram_rd(cell_read_dram_rd),
+        // debug
         .d_free_sram_cells(d_free_sram_cells),
         .d_cell_num(d_cell_num),
         .d_pd_global_queue_rd(d_pd_global_queue_rd),

@@ -1,4 +1,8 @@
-module hb_switch (
+`timescale 1ns / 1ps
+
+module hb_switch #(
+    parameter BUFFER_TYPE = "SRAM"
+)(
     input  wire         clk_100mhz_p,
     input  wire         clk_100mhz_n,
     output              hbm_cattrip_output
@@ -183,7 +187,7 @@ module hb_switch (
         .O(clk_450mhz_bufg)
     );
 
-    // TODO user logic
+    // SRAM parameters
     localparam CELL_DATA_WIDTH = 2048;
     localparam PD_WIDTH = 128;
     localparam PORT_WIDTH = 4;
@@ -199,7 +203,13 @@ module hb_switch (
     localparam GLOBAL_PD_FIFO_DEPTH = 1 << 8; // most 256 PDs (1K cell, 256KB ram) queue per port
     localparam PREFETCH_PD_FIFO_DEPTH = 1 << 2; // most 4 PDs (16 cell, 4KB ram) queue per port,  
     localparam SRAM_READ_DATA_FIFO_DEPTH = 1 << 6;
-    localparam BUFFER_TYPE = "SRAM";
+    
+    // HBM parmeters
+    localparam CELL_HBM_ADDR_WIDTH = 23;
+    localparam HBM_BUCKET_ADDR_WIDTH = 20;
+    localparam CELL_WBUFFER_ADDR_WIDTH = 6;
+    localparam AXI_PORT_NUM = 4;
+    localparam AXI_PORT_WIDTH = 4;
     localparam TXN_DATA_WIDTH = 2048;
     localparam REQ_TYPE_WIDTH = 1;
     localparam ADDR_WIDTH_PER_AXI_PORT = 23;
