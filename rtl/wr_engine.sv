@@ -2,16 +2,16 @@
 
 module wr_engine #(
     parameter N = 8, // multiple between upper level data and HBM data, e.g. when N = 4 and HBM data is 256bits(32B), then upper level data is 1024bits(128B) 
-    parameter ADDR_WIDTH = 28, // address width, 28b(256MB) per port
+    parameter ADDR_WIDTH_PER_AXI_PORT = 23, // address width, 28b(256MB) per port
     parameter HBM_DATA_WIDTH = 256, // HBM data width: 256b -> 32B
     parameter TXN_DATA_WIDTH = HBM_DATA_WIDTH * N, // data width of one txn
-    parameter CMD_WIDTH = 1, // one bit to differentiate read or write request
+    parameter REQ_TYPE_WIDTH = 1, // one bit to differentiate read or write request
     parameter BURST_LENGTH = 4, // burst length (arlen/awlen), [0, 15]
     parameter BURST_SIZE = 5, // burst size (awsize/arsize), fixed 32 for HBM IP, i.e. 5 bits for 32
     parameter STACK_WIDTH = 1, // number of HBM stacks
     parameter AXI_PORT_WIDTH = 4, // number of HBM pesudo channels
-    localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH, // address used in AXI protocol
-    localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
+    localparam AXI_ADDR_WIDTH = ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
+    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter ENGINE_ID = 0, // identify axi ports
     parameter STACK_ID = 0, // identify stack
     parameter TCQ = 1
@@ -84,8 +84,8 @@ module wr_engine #(
     end
 
     req2axi #(
-        .ADDR_WIDTH(ADDR_WIDTH),
-        .CMD_WIDTH(CMD_WIDTH),
+        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
+        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
         .STACK_WIDTH(STACK_WIDTH),

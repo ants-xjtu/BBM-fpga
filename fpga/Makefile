@@ -96,6 +96,7 @@ IP_TCL_FILES += ip/prefetch_cell_mem.tcl
 # IP_TCL_FILES += ip/ila_port.tcl
 IP_TCL_FILES += ip/vio_0.tcl
 IP_TCL_FILES += ip/ila_0.tcl
+IP_TCL_FILES += ip/hbm_0.tcl
 
 # Simulation
 SIM_FILES = sim/admission_C_4_tb.sv

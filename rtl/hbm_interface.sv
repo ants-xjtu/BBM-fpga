@@ -3,20 +3,22 @@
 module hbm_interface #(
     parameter TXN_DATA_WIDTH = 2048, // data width in one txn
     parameter ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
-    parameter CMD_WIDTH = 1,
+    parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter AXI_PORT_NUM = 4, // number of active AXI ports
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
-    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + CMD_WIDTH + BURST_LENGTH,
+    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
     parameter TCQ = 1
 )(
+    // clock and reset
     input HBM_REF_CLK_0,
+    input APB_0_PCLK,
+    input clk,
+    input rst_n,
     // port signal
-    input clk [0:AXI_PORT_NUM-1],
-    input rst_n [0:AXI_PORT_NUM-1],
     input [REQ_WIDTH-1:0] req_in [0:AXI_PORT_NUM-1],
     input req_valid [0:AXI_PORT_NUM-1],
     output req_rdy [0:AXI_PORT_NUM-1],
@@ -27,7 +29,16 @@ module hbm_interface #(
     output rdata_valid [0:AXI_PORT_NUM-1],
     input rdata_rdy [0:AXI_PORT_NUM-1],
     output wresp_valid [0:AXI_PORT_NUM-1],
-    output [5:0] wresp_id [0:AXI_PORT_NUM-1]
+    output [5:0] wresp_id [0:AXI_PORT_NUM-1],
+    // temp
+    output DRAM_0_STAT_CATTRIP,
+    output [6:0] DRAM_0_STAT_TEMP,
+    // apb
+    output apb_complete_0,
+    input APB_0_PRESET_N,
+    // debug
+    output [32:0] d_axi_araddr [0:AXI_PORT_NUM-1],
+    output d_axi_arready [0:AXI_PORT_NUM-1]
     );
 
     localparam AXI_ADDR_WIDTH = ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
@@ -69,16 +80,71 @@ module hbm_interface #(
     wire axi_rlast [0:MAX_AXI_PORT_NUM-1];
     wire axi_rvalid [0:MAX_AXI_PORT_NUM-1];
 
+    // APB
+    wire [31:0] APB_0_PWDATA = 32'h0;
+    wire [21:0] APB_0_PADDR = 22'h0;
+    wire APB_0_PENABLE = 1'b0;
+    wire APB_0_PSEL = 1'b0;
+    wire APB_0_PWRITE = 1'b0;
+    wire [31:0] APB_0_PRDATA;
+    wire APB_0_PREADY;
+    wire APB_0_PSLVERR;
+
+    // reset tree
+    (* keep = "true" *) reg rst_axi_0_n;
+    (* keep = "true" *) reg rst_axi_1_n;
+    (* keep = "true" *) reg rst_axi_2_n;
+    (* keep = "true" *) reg rst_axi_3_n;
+    (* keep = "true" *) reg rst_axi_4_n;
+    (* keep = "true" *) reg rst_axi_5_n;
+    (* keep = "true" *) reg rst_axi_6_n;
+    (* keep = "true" *) reg rst_axi_7_n;
+
+    (* keep = "true" *) wire rst_axi_n [0:MAX_AXI_PORT_NUM-1];
+
+    always @(posedge clk) begin
+        if (rst_n) begin
+            rst_axi_0_n <= 1'b1;
+            rst_axi_1_n <= 1'b1;
+            rst_axi_2_n <= 1'b1;
+            rst_axi_3_n <= 1'b1;
+            rst_axi_4_n <= 1'b1;
+            rst_axi_5_n <= 1'b1;
+            rst_axi_6_n <= 1'b1;
+            rst_axi_7_n <= 1'b1;
+        end
+    end
+
+    assign rst_axi_n[0] = rst_axi_0_n;
+    assign rst_axi_n[1] = rst_axi_0_n;
+    assign rst_axi_n[2] = rst_axi_1_n;
+    assign rst_axi_n[3] = rst_axi_1_n;
+    assign rst_axi_n[4] = rst_axi_2_n;
+    assign rst_axi_n[5] = rst_axi_2_n;
+    assign rst_axi_n[6] = rst_axi_3_n;
+    assign rst_axi_n[7] = rst_axi_3_n;
+    assign rst_axi_n[8] = rst_axi_4_n;
+    assign rst_axi_n[9] = rst_axi_4_n;
+    assign rst_axi_n[10] = rst_axi_5_n;
+    assign rst_axi_n[11] = rst_axi_5_n;
+    assign rst_axi_n[12] = rst_axi_6_n;
+    assign rst_axi_n[13] = rst_axi_6_n;
+    assign rst_axi_n[14] = rst_axi_7_n;
+    assign rst_axi_n[15] = rst_axi_7_n;
+
+    assign d_axi_araddr = axi_araddr;
+    assign d_axi_arready = axi_arready;
+
     genvar i;
     genvar j;
     generate
-        for (i = 0; i < AXI_PORT_WIDTH; i++) begin: wr_eng_set
+        for (i = 0; i < AXI_PORT_NUM; i++) begin: wr_eng_set
             wr_engine #(
                 .N(N),
                 .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
                 .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
                 .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
-                .CMD_WIDTH(CMD_WIDTH),
+                .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
                 .BURST_LENGTH(BURST_LENGTH),
                 .BURST_SIZE(BURST_SIZE),
                 .STACK_WIDTH(STACK_WIDTH),
@@ -87,8 +153,8 @@ module hbm_interface #(
                 .ENGINE_ID(i),
                 .TCQ(TCQ)
             ) wr_engine_i (
-                .clk(clk[i]),
-                .rst_n(rst_n[i]),
+                .clk(clk),
+                .rst_n(rst_axi_n[i]),
                 .req(req_in[i]),
                 .req_valid(req_valid[i]),
                 .req_rdy(req_rdy[i]),
@@ -143,8 +209,8 @@ module hbm_interface #(
     hbm_0 hbm_i (
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         // port 0 signals
-        .AXI_00_ACLK(clk[0]),
-        .AXI_00_ARESET_N(rst_n[0]),
+        .AXI_00_ACLK(clk),
+        .AXI_00_ARESET_N(rst_axi_n[0]),
         .AXI_00_ARADDR(axi_araddr[0]),
         .AXI_00_ARBURST(axi_arburst[0]),
         .AXI_00_ARID(axi_arid[0]),
@@ -175,8 +241,8 @@ module hbm_interface #(
         .AXI_00_WSTRB(axi_wstrb[0]),
         .AXI_00_WVALID(axi_wvalid[0]),
         // port 1 signals
-        .AXI_01_ACLK(clk[1]),
-        .AXI_01_ARESET_N(rst_n[1]),
+        .AXI_01_ACLK(clk),
+        .AXI_01_ARESET_N(rst_axi_n[1]),
         .AXI_01_ARADDR(axi_araddr[1]),
         .AXI_01_ARBURST(axi_arburst[1]),
         .AXI_01_ARID(axi_arid[1]),
@@ -207,8 +273,8 @@ module hbm_interface #(
         .AXI_01_WSTRB(axi_wstrb[1]),
         .AXI_01_WVALID(axi_wvalid[1]),
         // port 2 signals
-        .AXI_02_ACLK(clk[2]),
-        .AXI_02_ARESET_N(rst_n[2]),
+        .AXI_02_ACLK(clk),
+        .AXI_02_ARESET_N(rst_axi_n[2]),
         .AXI_02_ARADDR(axi_araddr[2]),
         .AXI_02_ARBURST(axi_arburst[2]),
         .AXI_02_ARID(axi_arid[2]),
@@ -239,8 +305,8 @@ module hbm_interface #(
         .AXI_02_WSTRB(axi_wstrb[2]),
         .AXI_02_WVALID(axi_wvalid[2]),
         // port 3 signals
-        .AXI_03_ACLK(clk[3]),
-        .AXI_03_ARESET_N(rst_n[3]),
+        .AXI_03_ACLK(clk),
+        .AXI_03_ARESET_N(rst_axi_n[3]),
         .AXI_03_ARADDR(axi_araddr[3]),
         .AXI_03_ARBURST(axi_arburst[3]),
         .AXI_03_ARID(axi_arid[3]),
@@ -271,8 +337,8 @@ module hbm_interface #(
         .AXI_03_WSTRB(axi_wstrb[3]),
         .AXI_03_WVALID(axi_wvalid[3]),
         // port 4 signals
-        .AXI_04_ACLK(clk[4]),
-        .AXI_04_ARESET_N(rst_n[4]),
+        .AXI_04_ACLK(clk),
+        .AXI_04_ARESET_N(rst_axi_n[4]),
         .AXI_04_ARADDR(axi_araddr[4]),
         .AXI_04_ARBURST(axi_arburst[4]),
         .AXI_04_ARID(axi_arid[4]),
@@ -303,8 +369,8 @@ module hbm_interface #(
         .AXI_04_WSTRB(axi_wstrb[4]),
         .AXI_04_WVALID(axi_wvalid[4]),
         // port 5 signals
-        .AXI_05_ACLK(clk[5]),
-        .AXI_05_ARESET_N(rst_n[5]),
+        .AXI_05_ACLK(clk),
+        .AXI_05_ARESET_N(rst_axi_n[5]),
         .AXI_05_ARADDR(axi_araddr[5]),
         .AXI_05_ARBURST(axi_arburst[5]),
         .AXI_05_ARID(axi_arid[5]),
@@ -335,8 +401,8 @@ module hbm_interface #(
         .AXI_05_WSTRB(axi_wstrb[5]),
         .AXI_05_WVALID(axi_wvalid[5]),
         // port 6 signals
-        .AXI_06_ACLK(clk[6]),
-        .AXI_06_ARESET_N(rst_n[6]),
+        .AXI_06_ACLK(clk),
+        .AXI_06_ARESET_N(rst_axi_n[6]),
         .AXI_06_ARADDR(axi_araddr[6]),
         .AXI_06_ARBURST(axi_arburst[6]),
         .AXI_06_ARID(axi_arid[6]),
@@ -367,8 +433,8 @@ module hbm_interface #(
         .AXI_06_WSTRB(axi_wstrb[6]),
         .AXI_06_WVALID(axi_wvalid[6]),
         // port 7 signals
-        .AXI_07_ACLK(clk[7]),
-        .AXI_07_ARESET_N(rst_n[7]),
+        .AXI_07_ACLK(clk),
+        .AXI_07_ARESET_N(rst_axi_n[7]),
         .AXI_07_ARADDR(axi_araddr[7]),
         .AXI_07_ARBURST(axi_arburst[7]),
         .AXI_07_ARID(axi_arid[7]),
@@ -399,8 +465,8 @@ module hbm_interface #(
         .AXI_07_WSTRB(axi_wstrb[7]),
         .AXI_07_WVALID(axi_wvalid[7]),
         // port 0 signals
-        .AXI_08_ACLK(clk[8]),
-        .AXI_08_ARESET_N(rst_n[8]),
+        .AXI_08_ACLK(clk),
+        .AXI_08_ARESET_N(rst_axi_n[8]),
         .AXI_08_ARADDR(axi_araddr[8]),
         .AXI_08_ARBURST(axi_arburst[8]),
         .AXI_08_ARID(axi_arid[8]),
@@ -431,8 +497,8 @@ module hbm_interface #(
         .AXI_08_WSTRB(axi_wstrb[8]),
         .AXI_08_WVALID(axi_wvalid[8]),
         // port 9 signals
-        .AXI_09_ACLK(clk[9]),
-        .AXI_09_ARESET_N(rst_n[9]),
+        .AXI_09_ACLK(clk),
+        .AXI_09_ARESET_N(rst_axi_n[9]),
         .AXI_09_ARADDR(axi_araddr[9]),
         .AXI_09_ARBURST(axi_arburst[9]),
         .AXI_09_ARID(axi_arid[9]),
@@ -463,8 +529,8 @@ module hbm_interface #(
         .AXI_09_WSTRB(axi_wstrb[9]),
         .AXI_09_WVALID(axi_wvalid[9]),
         // port 10 signals
-        .AXI_10_ACLK(clk[10]),
-        .AXI_10_ARESET_N(rst_n[10]),
+        .AXI_10_ACLK(clk),
+        .AXI_10_ARESET_N(rst_axi_n[10]),
         .AXI_10_ARADDR(axi_araddr[10]),
         .AXI_10_ARBURST(axi_arburst[10]),
         .AXI_10_ARID(axi_arid[10]),
@@ -495,8 +561,8 @@ module hbm_interface #(
         .AXI_10_WSTRB(axi_wstrb[10]),
         .AXI_10_WVALID(axi_wvalid[10]),
         // port 11 signals
-        .AXI_11_ACLK(clk[11]),
-        .AXI_11_ARESET_N(rst_n[11]),
+        .AXI_11_ACLK(clk),
+        .AXI_11_ARESET_N(rst_axi_n[11]),
         .AXI_11_ARADDR(axi_araddr[11]),
         .AXI_11_ARBURST(axi_arburst[11]),
         .AXI_11_ARID(axi_arid[11]),
@@ -527,8 +593,8 @@ module hbm_interface #(
         .AXI_11_WSTRB(axi_wstrb[11]),
         .AXI_11_WVALID(axi_wvalid[11]),
         // port 12 signals
-        .AXI_12_ACLK(clk[12]),
-        .AXI_12_ARESET_N(rst_n[12]),
+        .AXI_12_ACLK(clk),
+        .AXI_12_ARESET_N(rst_axi_n[12]),
         .AXI_12_ARADDR(axi_araddr[12]),
         .AXI_12_ARBURST(axi_arburst[12]),
         .AXI_12_ARID(axi_arid[12]),
@@ -559,8 +625,8 @@ module hbm_interface #(
         .AXI_12_WSTRB(axi_wstrb[12]),
         .AXI_12_WVALID(axi_wvalid[12]),
         // port 13 signals
-        .AXI_13_ACLK(clk[13]),
-        .AXI_13_ARESET_N(rst_n[13]),
+        .AXI_13_ACLK(clk),
+        .AXI_13_ARESET_N(rst_axi_n[13]),
         .AXI_13_ARADDR(axi_araddr[13]),
         .AXI_13_ARBURST(axi_arburst[13]),
         .AXI_13_ARID(axi_arid[13]),
@@ -591,8 +657,8 @@ module hbm_interface #(
         .AXI_13_WSTRB(axi_wstrb[13]),
         .AXI_13_WVALID(axi_wvalid[13]),
         // port 14 signals
-        .AXI_14_ACLK(clk[14]),
-        .AXI_14_ARESET_N(rst_n[14]),
+        .AXI_14_ACLK(clk),
+        .AXI_14_ARESET_N(rst_axi_n[14]),
         .AXI_14_ARADDR(axi_araddr[14]),
         .AXI_14_ARBURST(axi_arburst[14]),
         .AXI_14_ARID(axi_arid[14]),
@@ -623,8 +689,8 @@ module hbm_interface #(
         .AXI_14_WSTRB(axi_wstrb[14]),
         .AXI_14_WVALID(axi_wvalid[14]),
         // port 15 signals
-        .AXI_15_ACLK(clk[15]),
-        .AXI_15_ARESET_N(rst_n[15]),
+        .AXI_15_ACLK(clk),
+        .AXI_15_ARESET_N(rst_axi_n[15]),
         .AXI_15_ARADDR(axi_araddr[15]),
         .AXI_15_ARBURST(axi_arburst[15]),
         .AXI_15_ARID(axi_arid[15]),
@@ -653,7 +719,22 @@ module hbm_interface #(
         .AXI_15_WLAST(axi_wlast[15]),
         .AXI_15_WREADY(axi_wready[15]),
         .AXI_15_WSTRB(axi_wstrb[15]),
-        .AXI_15_WVALID(axi_wvalid[15])
+        .AXI_15_WVALID(axi_wvalid[15]),
+        // APB port
+        .APB_0_PCLK(APB_0_PCLK),
+        .APB_0_PRESET_N(APB_0_PRESET_N),
+        .APB_0_PWDATA(APB_0_PWDATA),
+        .APB_0_PADDR(APB_0_PADDR),
+        .APB_0_PENABLE(APB_0_PENABLE),
+        .APB_0_PSEL(APB_0_PSEL),
+        .APB_0_PWRITE(APB_0_PWRITE),
+        .APB_0_PRDATA(APB_0_PRDATA),
+        .APB_0_PREADY(APB_0_PREADY),
+        .APB_0_PSLVERR(APB_0_PSLVERR),
+        .apb_complete_0(apb_complete_0),
+        // DRAM TEMPERATURE
+        .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
+        .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP)
     );
 
 endmodule

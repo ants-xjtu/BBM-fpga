@@ -1,16 +1,16 @@
 `timescale 1ns / 1ps
 
 module req2axi #(
-    parameter ADDR_WIDTH = 28, // address per port, 28 bits = 256MB per port
-    parameter CMD_WIDTH = 1,
+    parameter ADDR_WIDTH_PER_AXI_PORT = 23, // address per port, 28 bits = 256MB per port
+    parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_LENGTH = 4, // burst length (arlen/awlen), [0, 15]
     parameter BURST_SIZE = 5, // burst size (awsize/arsize), fixed 32 for HBM IP, i.e. 5 bits for 32
     parameter STACK_WIDTH = 1, // number of HBM stacks
     parameter AXI_PORT_WIDTH = 4, // number of HBM pesudo channels
     parameter ENGINE_ID = 0, // identify axi ports
     parameter STACK_ID = 0, // identify stack
-    localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH, // address used in AXI protocol
-    localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
+    localparam AXI_ADDR_WIDTH = ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
+    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter TCQ = 1
 )(
     // clock and reset
@@ -53,7 +53,7 @@ module req2axi #(
 
     wire [BURST_LENGTH-1:0] burst_len = input_req[BURST_LENGTH-1:0];
     wire req_type = input_req[BURST_LENGTH];
-    wire [ADDR_WIDTH-BURST_SIZE-1:0] addr = input_req[REQ_WIDTH-1:BURST_LENGTH+1]; 
+    wire [ADDR_WIDTH_PER_AXI_PORT-1:0] addr = input_req[REQ_WIDTH-1:BURST_LENGTH+1]; 
     wire is_read_req = (req_type == READ);
     wire is_write_req = (req_type == WRITE);
 

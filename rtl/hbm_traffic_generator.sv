@@ -47,6 +47,7 @@ module hbm_traffic_generator #(
     wire [BURST_LENGTH-1:0] burst_len;
     assign burst_len = TXN_SIZE - 1;
 
+    reg [ADDR_WIDTH_PER_AXI_PORT-1:0] start_addr = 0;
     reg [ADDR_WIDTH_PER_AXI_PORT-1:0] addr = 0;
     reg [4:0] cnt = 0;
 
@@ -102,7 +103,8 @@ module hbm_traffic_generator #(
             if (cnt == BATCH_SIZE - 1) begin
                 cnt <= 0;
                 if (ACCESS_TYPE == "LINEAR") begin
-                    addr <= addr + (STRIDE + 1) * (TXN_SIZE);
+                    addr <= start_addr + (STRIDE + 1) * (BATCH_SIZE * TXN_SIZE);
+                    start_addr <= start_addr + (STRIDE + 1) * (BATCH_SIZE * TXN_SIZE);
                 end
                 else begin
                     prbs_en <= 1;

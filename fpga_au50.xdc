@@ -40,9 +40,9 @@ set_property LOC MMCM_X0Y0 [get_cells -hier -filter {NAME =~ u_mmcm_0}]
 # create_waiver  -type CDC -id CDC-4 -user "hbm:1.0"  -description "This is a safe CDC in this design per review with team" -from [get_pins u_atg_vio_*/inst/PROBE_IN_INST/probe_in_reg_reg[*]/C] -to [get_pins u_atg_vio_*/inst/PROBE_IN_INST/data_int_sync1_reg[*]/D]
 
 
-# # 设置debug核心
-# set_property C_USER_SCAN_CHAIN 1 [get_debug_cores dbg_hub]
-# connect_debug_port dbg_hub/clk [get_nets */APB_0_PCLK]
+# 设置debug核心
+set_property C_USER_SCAN_CHAIN 1 [get_debug_cores dbg_hub]
+connect_debug_port dbg_hub/clk [get_nets */APB_0_PCLK]
 
 # 连接HBM信号，用于监听是否过热，此端口必须连接，否则会报错
 # 如果未使用HBM IP, 则将信号拉低，否则未定义的信号会导致SC异常关闭开发板 
@@ -57,3 +57,4 @@ create_clock -period 10 -name clk_100mhz [get_ports clk_100mhz_p]
 
 # 设置假路径，不进行时序分析
 set_false_path -from [get_pins sys_rst_100_n_reg/C] -to [get_pins sys_rst_r1_450_n_reg/D]
+set_false_path -from [get_pins hbm_interface_i/hbm_i/inst/ONE_STACK.u_hbm_top/ONE_STACK_HBM.hbm_apb_mst_0/apb_switch_r_reg/C] -to [get_pins apb_complete_0_r1_reg/D]
