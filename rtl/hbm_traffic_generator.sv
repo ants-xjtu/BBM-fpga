@@ -5,19 +5,20 @@ module hbm_traffic_generator #(
     parameter BATCH_SIZE = 16, // in txn num
     parameter STRIDE = 0, // in txn num
     parameter TXN_DATA_WIDTH = 2048,
-    parameter ADDR_WIDTH_PER_AXI_PORT = 23,
+    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_LENGTH = 4,
     parameter PRBS_WIDTH = 23,
     parameter POLY_TAP0 = 18,
     parameter POLY_TAP1 = 23,
-    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH
 ) (
     // clock and reset
     input clk,
     input rst_n,
     // start
     input start_traffic,
+    input stop_traffic,
     // output
     output [REQ_WIDTH-1:0] req,
     output reg req_valid,
@@ -31,7 +32,7 @@ module hbm_traffic_generator #(
     // PRBS
     input [PRBS_WIDTH-1:0] prbs_seed,
     // debug
-    output [ADDR_WIDTH_PER_AXI_PORT-1:0] d_addr,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_addr,
     output d_req_type,
     output [BURST_LENGTH-1:0] d_burst_len
 );
@@ -47,8 +48,8 @@ module hbm_traffic_generator #(
     wire [BURST_LENGTH-1:0] burst_len;
     assign burst_len = TXN_SIZE - 1;
 
-    reg [ADDR_WIDTH_PER_AXI_PORT-1:0] start_addr = 0;
-    reg [ADDR_WIDTH_PER_AXI_PORT-1:0] addr = 0;
+    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] start_addr = 0;
+    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] addr = 0;
     reg [4:0] cnt = 0;
 
     reg prbs_load_seed = 0;
@@ -62,6 +63,8 @@ module hbm_traffic_generator #(
     assign d_req_type = READ;
     assign d_burst_len = burst_len;
 
+    assign rdata_rdy = 1;
+
     always @(posedge clk) begin
         if (~rst_n) begin
             req_valid <= 0;
@@ -73,7 +76,9 @@ module hbm_traffic_generator #(
             prbs_load_seed <= 0;
             if (start_traffic) begin
                 req_valid <= 1;
-                rdata_rdy <= 1;
+            end
+            else if (stop_traffic) begin
+                req_valid <= 0;
             end
         end
     end

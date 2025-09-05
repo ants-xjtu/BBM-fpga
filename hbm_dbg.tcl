@@ -32,8 +32,9 @@ refresh_hw_hbm $hbm_core
 # --- 测试开始 ---
 puts "INFO: 开始HBM压力测试..."
 
+# 添加通道，运行脚本可以查看带宽
 puts "添加MC0 PC0"
-# add_hw_hbm_pc 0 0 $hbm_core
+add_hw_hbm_pc 0 0 $hbm_core
 # add_hw_hbm_pc 0 1 $hbm_core
 # add_hw_hbm_pc 1 0 $hbm_core
 # add_hw_hbm_pc 1 1 $hbm_core

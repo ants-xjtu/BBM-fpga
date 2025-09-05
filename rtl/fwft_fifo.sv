@@ -18,6 +18,8 @@ module fwft_fifo #(
     output wdata_rd,
     // stat
     output [$clog2(DEPTH):0] free_slots,
+    // start signal
+    output reg running,
     // debug ports
     output [$clog2(DEPTH):0] d_cnt
     );
@@ -36,9 +38,13 @@ module fwft_fifo #(
     always @(posedge clk) begin
         if (~rst_n) begin
             rdata_valid <= #TCQ 0;
-            rdata <= #TCQ 0;
+            wr_ptr <= #TCQ 0;
+            rd_ptr <= #TCQ 0;
+            cnt <= #TCQ 0;
+            running <= #TCQ 0;
         end
         else begin
+            running <= #TCQ 1;
             // 读逻辑
             if ((cnt == 1) && (~rdata_valid)) begin
                 // 执行FWFT逻辑

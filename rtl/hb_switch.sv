@@ -195,734 +195,218 @@ module hb_switch #(
         .O(clk_450mhz_bufg)
     );
 
-    // SRAM parameters
-    localparam CELL_DATA_WIDTH = 2048;
-    localparam PD_WIDTH = 128;
+    localparam PD_WIDTH = 40;
+    localparam CELL_DATA_WIDTH = 4096;
+    localparam SRAM_ADDR_WIDTH = 12;
+    localparam CELL_NUM_WIDTH = 5;
+    localparam PORT_NUM = 16;
     localparam PORT_WIDTH = 4;
-    localparam PORT_NUM = 4;
-    localparam PD_NUM_WIDTH = 32;
-    localparam CELL_GLOBAL_NUM_WIDTH = 10;
-    localparam CELL_SRAM_ADDR_WIDTH = 10; // 256KB On-chip SRAM
-    localparam CELL_PREFETCH_ADDR_WIDTH = 6; // 16KB Port Prefetch Buffer, 4KB per port
-    localparam CELL_ID_WIDTH = 64;
-    localparam CELL_NUM_WIDTH = 6;
-    localparam PKT_LEN_WIDTH = 14;
-    localparam PD_ID_WIDTH = 18;
-    localparam GLOBAL_PD_FIFO_DEPTH = 1 << 8; // most 256 PDs (1K cell, 256KB ram) queue per port
-    localparam PREFETCH_PD_FIFO_DEPTH = 1 << 2; // most 4 PDs (16 cell, 4KB ram) queue per port,  
-    localparam SRAM_READ_DATA_FIFO_DEPTH = 1 << 6;
-    
-    // HBM parmeters
-    localparam CELL_HBM_ADDR_WIDTH = 23;
-    localparam HBM_BUCKET_ADDR_WIDTH = 20;
-    localparam CELL_WBUFFER_ADDR_WIDTH = 6;
-    localparam AXI_PORT_NUM = 16;
+    localparam PD_NUM_WIDTH = 64;
+    localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
     localparam MAX_AXI_PORT_NUM = 16;
-    localparam TXN_DATA_WIDTH = 4096;
-    localparam REQ_TYPE_WIDTH = 1;
-    localparam ADDR_WIDTH_PER_AXI_PORT = 23;
-    localparam BURST_LENGTH = 4;
-    localparam BURST_SIZE = 5;
-    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH;
     localparam STACK_WIDTH = 1;
-
-    wire DRAM_0_STAT_CATTRIP;
-    wire [6:0] DRAM_0_STAT_TEMP;
-
-    // wire [CELL_DATA_WIDTH-1:0] cell_in = ~0;
-    // reg cell_valid_in = 0;
-    // wire cell_rd;
-
-    // wire [PD_WIDTH-1:0] pd_in;
-    // reg pd_valid_in = 0;
-    // wire pd_rd;
-
-    // wire cell_valid_out;
-    // wire [PORT_WIDTH-1:0] port_txmit;
-    // wire pd_valid_out;
-
-    // wire [PD_NUM_WIDTH:0] total_pd;
-    // wire [PD_NUM_WIDTH:0] accepted_pd;
-    // wire [PD_NUM_WIDTH:0] buffered_pd;
-    // wire [PD_NUM_WIDTH:0] dropped_pd;
-    // wire [CELL_GLOBAL_NUM_WIDTH:0] pd_global_queue_len [0:PORT_NUM-1];
-
-    // // 标记系统开始运行
-    // wire start_probe;
-    // reg [12:0] cnt;
-
-    // wire [CELL_SRAM_ADDR_WIDTH:0] d_free_sram_cells;
-    // wire [CELL_NUM_WIDTH-1:0] d_cell_num;
-    // wire d_pd_global_queue_rd_0;
-    // wire [PORT_WIDTH-1:0] d_cell_read_port;
-    // wire [PORT_WIDTH-1:0] d_cell_write_port;
-    // wire d_cell_read_en;
-    // wire d_cell_write_en;
-    // wire d_cell_write_location;
-
-    // // 全部写入port 0
-    // reg [PORT_WIDTH-1:0] pd_port_in = 0;
-    // reg [PKT_LEN_WIDTH-1:0] pkt_len_in = 1024;
-    // reg [CELL_NUM_WIDTH-1:0] cell_num_in = 4;
-
-    // assign pd_in = {pd_port_in, pkt_len_in, cell_num_in};
-
-    // always @(posedge clk_450mhz_bufg) begin
-    //     if (~sys_rst_450_n) begin
-    //         cnt <= 0;
-    //     end
-    //     else begin
-    //         if (start_probe) begin
-    //             if (cnt < 2048) begin
-    //                 pd_valid_in <= 1;
-    //                 cell_valid_in <= 1;
-    //                 cnt <= cnt + 1;
-    //             end
-    //             else begin
-    //                 pd_valid_in <= 0;
-    //                 cell_valid_in <= 0;
-    //                 cnt <= cnt;
-    //             end
-    //         end
-    //     end
-    // end
-
-    // switch_top_sram #(
-    //     .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-    //     .PD_WIDTH(PD_WIDTH),
-    //     .PORT_WIDTH(PORT_WIDTH),
-    //     .PORT_NUM(PORT_NUM),
-    //     .PD_NUM_WIDTH(PD_NUM_WIDTH),
-    //     .CELL_GLOBAL_NUM_WIDTH(CELL_GLOBAL_NUM_WIDTH),
-    //     .CELL_SRAM_ADDR_WIDTH(CELL_SRAM_ADDR_WIDTH),
-    //     .CELL_PREFETCH_ADDR_WIDTH(CELL_PREFETCH_ADDR_WIDTH),
-    //     .CELL_ID_WIDTH(CELL_ID_WIDTH),
-    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-    //     .PKT_LEN_WIDTH(PKT_LEN_WIDTH),
-    //     .PD_ID_WIDTH(PD_ID_WIDTH),
-    //     .GLOBAL_PD_FIFO_DEPTH(GLOBAL_PD_FIFO_DEPTH),
-    //     .PREFETCH_PD_FIFO_DEPTH(PREFETCH_PD_FIFO_DEPTH),
-    //     .SRAM_READ_DATA_FIFO_DEPTH(SRAM_READ_DATA_FIFO_DEPTH)
-    // ) switch_top_sram_i (
-    //     .clk(clk_450mhz_bufg),
-    //     .rst_n(sys_rst_450_n),
-    //     .cell_in(cell_in),
-    //     .cell_valid_in(cell_valid_in),
-    //     .cell_rd(cell_rd),
-    //     .pd_in(pd_in),
-    //     .pd_valid_in(pd_valid_in),
-    //     .pd_rd(pd_rd),
-    //     .cell_valid_out(cell_valid_out),
-    //     .port_txmit(port_txmit),
-    //     .pd_valid_out(pd_valid_out),
-    //     .total_pd(total_pd),
-    //     .accepted_pd(accepted_pd),
-    //     .buffered_pd(buffered_pd),
-    //     .dropped_pd(dropped_pd),
-    //     .pd_global_queue_len(pd_global_queue_len),
-    //     .start_probe(start_probe),
-    //     // debug
-    //     .d_free_sram_cells(d_free_sram_cells),
-    //     .d_cell_num(d_cell_num),
-    //     .d_pd_global_queue_rd_0(d_pd_global_queue_rd_0),
-    //     .d_cell_read_en(d_cell_read_en),
-    //     .d_cell_read_port(d_cell_read_port),
-    //     .d_cell_write_en(d_cell_write_en),
-    //     .d_cell_write_port(d_cell_write_port),
-    //     .d_cell_write_location(d_cell_write_location)
-    // );
-
-    // ila_0 ila_i (
-    //     .clk(clk_450mhz_bufg),
-    //     .probe0(start_probe),
-    //     .probe1(total_pd),
-    //     .probe2(accepted_pd),
-    //     .probe3(buffered_pd),
-    //     .probe4(dropped_pd),
-    //     .probe5(cell_valid_out),
-    //     .probe6(pd_valid_out),
-    //     .probe7(port_txmit),
-    //     .probe8(pd_global_queue_len[0]),
-    //     .probe9(pd_global_queue_len[1]),
-    //     .probe10(pd_global_queue_len[2]),
-    //     .probe11(pd_global_queue_len[3])
-    //     // ,.probe12(d_free_sram_cells),
-    //     // .probe13(d_cell_num),
-    //     // .probe14(d_pd_global_queue_rd_0),
-    //     // .probe15(d_cell_write_en),
-    //     // .probe16(d_cell_write_port),
-    //     // .probe17(d_cell_write_location),
-    //     // .probe18(d_cell_read_en),
-    //     // .probe19(d_cell_read_port)
-    // );
+    localparam DRAM_BUCKET_ADDR_WIDTH = 16;
+    localparam TXN_DATA_WIDTH = 512;
+    localparam WBUFFER_ADDR_WIDTH = 8;
+    localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
+    localparam REQ_TYPE_WIDTH = 1;
+    localparam BURST_SIZE = 5;
+    localparam BURST_LENGTH = 4;
+    localparam PREFETCH_ADDR_WIDTH = 10;
+    localparam CELL_ID_WIDTH = 64;
+    localparam HBM_DATA_WIDTH =256;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 32;
+    localparam RBUFFER_FIFO_DEPTH = 32;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 256;
+    localparam DRAM_WRITE_REQ_FIFO_DEPTH = 256;
+    localparam WBUFFER_READ_REQ_FIFO_DEPTH = 256;
+    localparam DRAM_VOQ_FIFO_DEPTH = 65536;
+    localparam SRAM_VOQ_FIFO_DEPTH = 2048;
+    localparam PORT_TX_FIFO_DEPTH = 64;
+    localparam READ_DATA_FIFO_DEPTH = 32;
 
     // start
+    wire switch_running;
     reg start_traffic = 0;
-    reg [7:0] start_cnt = 8'h00;
-
-    reg apb_complete_0_r1 = 0;
-    reg apb_complete_0_r2 = 0;
-    wire apb_complete_0;
-
-    always @(posedge clk_450mhz_bufg) begin
-        apb_complete_0_r1 <= apb_complete_0;
-        apb_complete_0_r2 <= apb_complete_0_r1;
-    end
+    reg stop_traffic = 1;
+    reg [7:0] start_cnt = 16'h00;
 
     always @(posedge clk_450mhz_bufg) begin
         if (~sys_rst_450_n) begin
             start_cnt <= 0;
             start_traffic <= 0;
+            stop_traffic <= 1;
         end
         else begin
-            if (~apb_complete_0_r2) begin
+            if (~switch_running) begin
                 start_cnt <= 0;
                 start_traffic <= 0;
+                stop_traffic <= 1;
             end
-            else if (start_cnt < 8'd100) begin
+            else if (start_cnt < 16'd1000) begin
                 start_cnt <= start_cnt + 1;
                 start_traffic <= 0;
+                stop_traffic <= 1;
             end
             else begin
+                stop_traffic <= 0;
                 start_traffic <= 1;
                 start_cnt <= start_cnt;
             end
         end
     end
 
-    // output
-    wire [REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
-    wire req_valid [0:AXI_PORT_NUM-1];
-    wire req_rdy [0:AXI_PORT_NUM-1];
-    wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
-    wire wdata_valid [0:AXI_PORT_NUM-1];
-    wire wdata_rdy [0:AXI_PORT_NUM-1];
-    wire [TXN_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
-    wire rdata_valid [0:AXI_PORT_NUM-1];
-    wire rdata_rdy [0:AXI_PORT_NUM-1];
-    // debug
-    wire [CELL_HBM_ADDR_WIDTH-1:0] d_addr [0:AXI_PORT_NUM-1];
-    wire d_req_type [0:AXI_PORT_NUM-1];
-    wire [BURST_LENGTH-1:0] d_burst_len [0:AXI_PORT_NUM-1];
-    wire [32:0] d_axi_araddr [0:AXI_PORT_NUM-1];
-    wire d_axi_arready [0:AXI_PORT_NUM-1];
+    // pkt in
+    wire [CELL_DATA_WIDTH-1:0] cell_in;
+    wire cell_valid_in;
+    wire cell_rd;
+    wire [PORT_WIDTH-1:0] port_in;
+    wire [CELL_NUM_WIDTH-1:0] cell_num_in;
+    wire pkt_valid;
+    wire next_pkt;
+    // pkt out
+    wire pd_tx;
+    wire [PORT_WIDTH-1:0] port_tx;
+    wire cell_tx;
+    // congestion manager
+    wire [PD_NUM_WIDTH-1:0] total_pd;
+    wire [PD_NUM_WIDTH-1:0] accepted_pd;
+    wire [PD_NUM_WIDTH-1:0] dropped_pd;
+    wire [PD_NUM_WIDTH-1:0] sram_buffered_pd;
+    wire [PD_NUM_WIDTH-1:0] dram_buffered_pd;
+    wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
+    wire [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets;
+    wire [SRAM_ADDR_WIDTH:0] sram_voq_len [0:PORT_NUM-1];
+    wire sram_voq_enter_congest_state [0:PORT_NUM-1];
+    wire sram_voq_remove_congest_state [0:PORT_NUM-1];
+    wire [1:0] sram_voq_state [0:PORT_NUM-1];
+    // credit reg
+    wire [PREFETCH_ADDR_WIDTH:0] port_tx_credit [0:PORT_NUM-1];
+    wire [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit;
+    wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit;
+    wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit;
+    wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit;
+    wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1];
+    // dram temp
+    wire DRAM_0_STAT_CATTRIP;
+    wire [6:0] DRAM_0_STAT_TEMP;
 
-    // linear 32B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(256),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_0_i (
+    switch_traffic_generator #(
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
+        .PORT_NUM(PORT_NUM),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH)
+    ) switch_traffic_generator_i (
+        // clock and reset
         .clk(clk_450mhz_bufg),
         .rst_n(sys_rst_450_n),
+        // start and stop
         .start_traffic(start_traffic),
-        .req(req[0]),
-        .req_valid(req_valid[0]),
-        .req_rdy(req_rdy[0]),
-        .wdata(wdata[0]),
-        .wdata_valid(wdata_valid[0]),
-        .wdata_rdy(wdata_rdy[0]),
-        .rdata(rdata[0]),
-        .rdata_valid(rdata_valid[0]),
-        .rdata_rdy(rdata_rdy[0]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[0]),
-        .d_req_type(d_req_type[0]),
-        .d_burst_len(d_burst_len[0])
-    );
-
-    // linear 64B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(512),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_1_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[1]),
-        .req_valid(req_valid[1]),
-        .req_rdy(req_rdy[1]),
-        .wdata(wdata[1]),
-        .wdata_valid(wdata_valid[1]),
-        .wdata_rdy(wdata_rdy[1]),
-        .rdata(rdata[1]),
-        .rdata_valid(rdata_valid[1]),
-        .rdata_rdy(rdata_rdy[1]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[1]),
-        .d_req_type(d_req_type[1]),
-        .d_burst_len(d_burst_len[1])
-    );
-    
-    // linear 128B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(1024),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_2_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[2]),
-        .req_valid(req_valid[2]),
-        .req_rdy(req_rdy[2]),
-        .wdata(wdata[2]),
-        .wdata_valid(wdata_valid[2]),
-        .wdata_rdy(wdata_rdy[2]),
-        .rdata(rdata[2]),
-        .rdata_valid(rdata_valid[2]),
-        .rdata_rdy(rdata_rdy[2]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[2]),
-        .d_req_type(d_req_type[2]),
-        .d_burst_len(d_burst_len[2])
+        .stop_traffic(stop_traffic),
+        // pkt to switch
+        .port(port_in),
+        .cell_num(cell_num_in),
+        .pkt_valid(pkt_valid),
+        .next_pkt(next_pkt),
+        .cell_out(cell_in),
+        .cell_valid_out(cell_valid_in),
+        .cell_rd(cell_rd)
     );
 
-    // linear 256B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(2048),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_3_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[3]),
-        .req_valid(req_valid[3]),
-        .req_rdy(req_rdy[3]),
-        .wdata(wdata[3]),
-        .wdata_valid(wdata_valid[3]),
-        .wdata_rdy(wdata_rdy[3]),
-        .rdata(rdata[3]),
-        .rdata_valid(rdata_valid[3]),
-        .rdata_rdy(rdata_rdy[3]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[3]),
-        .d_req_type(d_req_type[3]),
-        .d_burst_len(d_burst_len[3])
-    );
-
-    // linear 512B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_4_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[4]),
-        .req_valid(req_valid[4]),
-        .req_rdy(req_rdy[4]),
-        .wdata(wdata[4]),
-        .wdata_valid(wdata_valid[4]),
-        .wdata_rdy(wdata_rdy[4]),
-        .rdata(rdata[4]),
-        .rdata_valid(rdata_valid[4]),
-        .rdata_rdy(rdata_rdy[4]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[4]),
-        .d_req_type(d_req_type[4]),
-        .d_burst_len(d_burst_len[4])
-    );
-
-    // linear 1KB
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(2),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_5_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[5]),
-        .req_valid(req_valid[5]),
-        .req_rdy(req_rdy[5]),
-        .wdata(wdata[5]),
-        .wdata_valid(wdata_valid[5]),
-        .wdata_rdy(wdata_rdy[5]),
-        .rdata(rdata[5]),
-        .rdata_valid(rdata_valid[5]),
-        .rdata_rdy(rdata_rdy[5]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[5]),
-        .d_req_type(d_req_type[5]),
-        .d_burst_len(d_burst_len[5])
-    );
-
-    // linear 2KB
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(4),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_6_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[6]),
-        .req_valid(req_valid[6]),
-        .req_rdy(req_rdy[6]),
-        .wdata(wdata[6]),
-        .wdata_valid(wdata_valid[6]),
-        .wdata_rdy(wdata_rdy[6]),
-        .rdata(rdata[6]),
-        .rdata_valid(rdata_valid[6]),
-        .rdata_rdy(rdata_rdy[6]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[6]),
-        .d_req_type(d_req_type[6]),
-        .d_burst_len(d_burst_len[6])
-    );
-
-    // linear 4KB
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("LINEAR"),
-        .BATCH_SIZE(8),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_7_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[7]),
-        .req_valid(req_valid[7]),
-        .req_rdy(req_rdy[7]),
-        .wdata(wdata[7]),
-        .wdata_valid(wdata_valid[7]),
-        .wdata_rdy(wdata_rdy[7]),
-        .rdata(rdata[7]),
-        .rdata_valid(rdata_valid[7]),
-        .rdata_rdy(rdata_rdy[7]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[7]),
-        .d_req_type(d_req_type[7]),
-        .d_burst_len(d_burst_len[7])
-    );
-
-    // random 32B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(256),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_8_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[8]),
-        .req_valid(req_valid[8]),
-        .req_rdy(req_rdy[8]),
-        .wdata(wdata[8]),
-        .wdata_valid(wdata_valid[8]),
-        .wdata_rdy(wdata_rdy[8]),
-        .rdata(rdata[8]),
-        .rdata_valid(rdata_valid[8]),
-        .rdata_rdy(rdata_rdy[8]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[8]),
-        .d_req_type(d_req_type[8]),
-        .d_burst_len(d_burst_len[8])
-    );
-
-    // random 64B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(512),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_9_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[9]),
-        .req_valid(req_valid[9]),
-        .req_rdy(req_rdy[9]),
-        .wdata(wdata[9]),
-        .wdata_valid(wdata_valid[9]),
-        .wdata_rdy(wdata_rdy[9]),
-        .rdata(rdata[9]),
-        .rdata_valid(rdata_valid[9]),
-        .rdata_rdy(rdata_rdy[9]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[9]),
-        .d_req_type(d_req_type[9]),
-        .d_burst_len(d_burst_len[9])
-    );
-    
-    // random 128B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(1024),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_10_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[10]),
-        .req_valid(req_valid[10]),
-        .req_rdy(req_rdy[10]),
-        .wdata(wdata[10]),
-        .wdata_valid(wdata_valid[10]),
-        .wdata_rdy(wdata_rdy[10]),
-        .rdata(rdata[10]),
-        .rdata_valid(rdata_valid[10]),
-        .rdata_rdy(rdata_rdy[10]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[10]),
-        .d_req_type(d_req_type[10]),
-        .d_burst_len(d_burst_len[10])
-    );
-
-    // random 256B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(2048),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_11_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[11]),
-        .req_valid(req_valid[11]),
-        .req_rdy(req_rdy[11]),
-        .wdata(wdata[11]),
-        .wdata_valid(wdata_valid[11]),
-        .wdata_rdy(wdata_rdy[11]),
-        .rdata(rdata[11]),
-        .rdata_valid(rdata_valid[11]),
-        .rdata_rdy(rdata_rdy[11]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[11]),
-        .d_req_type(d_req_type[11]),
-        .d_burst_len(d_burst_len[11])
-    );
-
-    // random 512B
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_12_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[12]),
-        .req_valid(req_valid[12]),
-        .req_rdy(req_rdy[12]),
-        .wdata(wdata[12]),
-        .wdata_valid(wdata_valid[12]),
-        .wdata_rdy(wdata_rdy[12]),
-        .rdata(rdata[12]),
-        .rdata_valid(rdata_valid[12]),
-        .rdata_rdy(rdata_rdy[12]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[12]),
-        .d_req_type(d_req_type[12]),
-        .d_burst_len(d_burst_len[12])
-    );
-
-    // random 1KB
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(2),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_13_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[13]),
-        .req_valid(req_valid[13]),
-        .req_rdy(req_rdy[13]),
-        .wdata(wdata[13]),
-        .wdata_valid(wdata_valid[13]),
-        .wdata_rdy(wdata_rdy[13]),
-        .rdata(rdata[13]),
-        .rdata_valid(rdata_valid[13]),
-        .rdata_rdy(rdata_rdy[13]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[13]),
-        .d_req_type(d_req_type[13]),
-        .d_burst_len(d_burst_len[13])
-    );
-
-    // random 2KB
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(4),
-        .STRIDE(0),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_14_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[14]),
-        .req_valid(req_valid[14]),
-        .req_rdy(req_rdy[14]),
-        .wdata(wdata[14]),
-        .wdata_valid(wdata_valid[14]),
-        .wdata_rdy(wdata_rdy[14]),
-        .rdata(rdata[14]),
-        .rdata_valid(rdata_valid[14]),
-        .rdata_rdy(rdata_rdy[14]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[14]),
-        .d_req_type(d_req_type[14]),
-        .d_burst_len(d_burst_len[14])
-    );
-
-    // random 4KB
-    hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(8),
-        .STRIDE(15),
-        .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_LENGTH(BURST_LENGTH)
-    ) hbm_traffic_generator_15_i (
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
-        .start_traffic(start_traffic),
-        .req(req[15]),
-        .req_valid(req_valid[15]),
-        .req_rdy(req_rdy[15]),
-        .wdata(wdata[15]),
-        .wdata_valid(wdata_valid[15]),
-        .wdata_rdy(wdata_rdy[15]),
-        .rdata(rdata[15]),
-        .rdata_valid(rdata_valid[15]),
-        .rdata_rdy(rdata_rdy[15]),
-        .prbs_seed(23'h123456),
-        .d_addr(d_addr[15]),
-        .d_req_type(d_req_type[15]),
-        .d_burst_len(d_burst_len[15])
-    );
-
-    hbm_interface #(
-        .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
-        .BURST_SIZE(BURST_SIZE),
-        .BURST_LENGTH(BURST_LENGTH),
+    switch_top_hybrid #(
+        .PD_WIDTH(PD_WIDTH),
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PORT_NUM(PORT_NUM),
+        .PORT_WIDTH(PORT_WIDTH),
+        .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
-        .STACK_WIDTH(STACK_WIDTH)
-    ) hbm_interface_i (
+        .STACK_WIDTH(STACK_WIDTH),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
+        .BURST_SIZE(BURST_SIZE),
+        .BURST_LENGTH(BURST_LENGTH),
+        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+        .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
+        .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
+        .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
+        .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
+        .DRAM_WRITE_REQ_FIFO_DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),
+        .WBUFFER_READ_REQ_FIFO_DEPTH(WBUFFER_READ_REQ_FIFO_DEPTH),
+        .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
+        .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
+        .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
+        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH)
+    ) switch_top_hybrid_i (
+        // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         .APB_0_PCLK(APB_0_PCLK),
+        .APB_0_PRESET_N(APB_0_PRESET_N),
         .clk(clk_450mhz_bufg),
         .rst_n(sys_rst_450_n),
-        .req_in(req),
-        .req_valid(req_valid),
-        .req_rdy(req_rdy),
-        .wdata_in(wdata),
-        .wdata_valid(wdata_valid),
-        .wdata_rdy(wdata_rdy),
-        .rdata_out(rdata),
-        .rdata_valid(rdata_valid),
-        .rdata_rdy(rdata_rdy),
+        // pkt in
+        .cell_in(cell_in),
+        .cell_valid_in(cell_valid_in),
+        .cell_rd(cell_rd),
+        .port_in(port_in),
+        .cell_num_in(cell_num_in),
+        .pkt_valid(pkt_valid),
+        .next_pkt(next_pkt),
+        // pkt out
+        .pd_tx(pd_tx),
+        .port_tx(port_tx),
+        .cell_tx(cell_tx),
+        // congestion manager
+        .total_pd(total_pd),
+        .accepted_pd(accepted_pd),
+        .dropped_pd(dropped_pd),
+        .sram_buffered_pd(sram_buffered_pd),
+        .dram_buffered_pd(dram_buffered_pd),
+        .free_sram_cells(free_sram_cells),
+        .free_dram_buckets(free_dram_buckets),
+        .sram_voq_len(sram_voq_len),
+        .sram_voq_enter_congest_state(sram_voq_enter_congest_state),
+        .sram_voq_remove_congest_state(sram_voq_remove_congest_state),
+        .sram_voq_state(sram_voq_state),
+        // credit reg
+        .port_tx_credit(port_tx_credit),
+        .sram_to_dram_credit(sram_to_dram_credit),
+        .sram_read_to_tx_credit(sram_read_to_tx_credit),
+        .sram_read_to_dram_credit(sram_read_to_dram_credit),
+        .dram_read_to_tx_credit(dram_read_to_tx_credit),
+        .dram_voq_balance(dram_voq_balance),
+        // dram temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
-        .APB_0_PRESET_N(APB_0_PRESET_N),
-        .apb_complete_0(apb_complete_0),
-        .d_axi_araddr(d_axi_araddr),
-        .d_axi_arready(d_axi_arready)
+        // start signal
+        .running(switch_running)
     );
 
-    ila_0 ila_i(
+    ila_switch ila_switch_i(
         .clk(clk_450mhz_bufg),
         .probe0(start_traffic),
-        .probe1(d_addr[0]),
-        .probe2(d_axi_arready[0]),
-        .probe3(d_addr[1]),
-        .probe4(d_axi_arready[1]),
-        .probe5(d_addr[2]),
-        .probe6(d_axi_arready[2]),
-        .probe7(d_addr[3]),
-        .probe8(d_axi_arready[3]),
-        .probe9(d_addr[4]),
-        .probe10(d_axi_arready[4]),
-        .probe11(d_addr[5]),
-        .probe12(d_axi_arready[5]),
-        .probe13(d_addr[6]),
-        .probe14(d_axi_arready[6]),
-        .probe15(d_addr[7]),
-        .probe16(d_axi_arready[7]),
-        .probe17(d_addr[8]),
-        .probe18(d_axi_arready[8]),
-        .probe19(d_addr[9]),
-        .probe20(d_axi_arready[9]),
-        .probe21(d_addr[10]),
-        .probe22(d_axi_arready[10]),
-        .probe23(d_addr[11]),
-        .probe24(d_axi_arready[11]),
-        .probe25(d_addr[12]),
-        .probe26(d_axi_arready[12]),
-        .probe27(d_addr[13]),
-        .probe28(d_axi_arready[13]),
-        .probe29(d_addr[14]),
-        .probe30(d_axi_arready[14]),
-        .probe31(d_addr[15]),
-        .probe32(d_axi_arready[15])
+        .probe1(pd_tx),
+        .probe2(port_tx),
+        .probe3(cell_tx),
+        .probe4(total_pd),
+        .probe5(accepted_pd),
+        .probe6(dropped_pd),
+        .probe7(sram_buffered_pd),
+        .probe8(dram_buffered_pd),
+        .probe9(free_sram_cells),
+        .probe10(free_dram_buckets),
+        .probe11(sram_to_dram_credit),
+        .probe12(sram_read_to_tx_credit),
+        .probe13(sram_read_to_dram_credit),
+        .probe14(dram_read_to_tx_credit)
     );
 
 endmodule

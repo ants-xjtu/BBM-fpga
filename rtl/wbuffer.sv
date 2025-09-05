@@ -1,8 +1,8 @@
 `timescale 1ns / 1ps
 
 module wbuffer #(
-    parameter DATA_WIDTH = 2048,
-    parameter ADDR_WIDTH = 6,
+    parameter DATA_WIDTH = 4096,
+    parameter ADDR_WIDTH = 8,
     parameter TCQ = 1
 )(
     // clk
@@ -24,22 +24,36 @@ module wbuffer #(
     input free_en,
     // cnt
     output [ADDR_WIDTH:0] allocated_wbuffer_cells,
+    // start signal
+    output reg running,
     // debug
     output [ADDR_WIDTH-1:0] d_last_free_addr
     );
 
-    localparam BRAM_ADDR_WIDTH = 6;
-    localparam BRAM_DATA_WIDTH = 2048;
+    localparam BRAM_ADDR_WIDTH = 8;
+    localparam BRAM_DATA_WIDTH = 4096;
 
-    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
-    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
-    wire [BRAM_DATA_WIDTH-1:0] b_r_data; 
-    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
-    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
-    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
-    wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
+    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr = 0; // tail of free list
+    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr = 0;
+    wire [BRAM_DATA_WIDTH-1:0] b_r_data = 0; 
+    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr = 0;
+    wire [BRAM_DATA_WIDTH-1:0] b_w_data = 0;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr = 0;
+    wire [BRAM_ADDR_WIDTH-1:0] b_return_addr = 0;
 
-    reg [ADDR_WIDTH:0] cnt;
+    reg [ADDR_WIDTH:0] cnt = 0;
+
+    wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
+    wire b_free_w_en;
+
+    localparam RST = 1'b0;
+    localparam RUNNING = 1'b1;
+    localparam MAX_ADDR = 1 << BRAM_ADDR_WIDTH;
+
+    reg state = 0;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data = 0;
 
     assign r_data = b_r_data;
     assign b_r_addr = r_addr;
@@ -50,20 +64,43 @@ module wbuffer #(
 
     assign allocated_wbuffer_cells = cnt;
 
+    assign b_free_w_en = (running) ? free_en : 1'b1;
+    assign b_free_w_addr = (running) ? b_last_free_addr : b_rst_addr;
+    assign b_free_w_data = (running) ? b_return_addr : b_rst_data;
+
     // debug
     assign d_last_free_addr = b_last_free_addr;
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            cnt <= #TCQ 0;
+            b_last_free_addr <= #TCQ {ADDR_WIDTH{1'b1}};
+            b_rst_addr <= #TCQ 0;
+            b_rst_data <= #TCQ 1;
+            state <= #TCQ RST;
+            running <= #TCQ 1'b0;
         end
-        begin
-            if (alloc_en && ~free_en) begin
-                cnt <= #TCQ cnt + 1;
-            end
-            if (~alloc_en && free_en) begin
-                cnt <= #TCQ cnt - 1;
-            end
+        else begin
+            case (state)
+                RST : begin
+                    b_rst_addr <= #TCQ b_rst_addr + 1;
+                    b_rst_data <= #TCQ b_rst_data + 1;
+                    if (b_rst_addr == MAX_ADDR - 1) begin
+                        state <= RUNNING;
+                    end
+                end 
+                RUNNING: begin
+                    running <= 1'b1;
+                    if (free_en) begin
+                        b_last_free_addr <= #TCQ b_return_addr;
+                    end
+                    if (alloc_en && ~free_en) begin
+                        cnt <= #TCQ cnt + 1;
+                    end
+                    if (~alloc_en && free_en) begin
+                        cnt <= #TCQ cnt - 1;
+                    end
+                end
+            endcase
         end
     end
 
@@ -90,22 +127,11 @@ module wbuffer #(
         .ena(alloc_en),
         .wea(1'b0),
         // write port B
-        .addrb(b_last_free_addr),
+        .addrb(b_free_w_addr),
         .clkb(clk),
-        .dinb(b_return_addr),
-        .enb(free_en),
-        .web(free_en)
+        .dinb(b_free_w_data),
+        .enb(b_free_w_en),
+        .web(b_free_w_en)
     );
 
-    // state machine
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            b_last_free_addr <= #TCQ {ADDR_WIDTH{1'b1}};
-        end 
-        else begin
-            if (free_en) begin
-                b_last_free_addr <= #TCQ b_return_addr;
-            end
-        end
-    end
 endmodule

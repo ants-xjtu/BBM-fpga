@@ -1,0 +1,100 @@
+`timescale 1ns / 1ps
+
+module port_tx_queue_manager #(
+    parameter PD_WIDTH = 40,
+    parameter PORT_WIDTH = 4,
+    parameter PORT_NUM = 16,
+    parameter PORT_TX_FIFO_DEPTH = 64,
+    parameter TCQ = 1
+) (
+    // clock and reset
+    input clk,
+    input rst_n,
+    // pd in
+    input [PD_WIDTH-1:0] pd_in,
+    input pd_valid_in,
+    input [PORT_WIDTH-1:0] pd_port_in,
+    // pd out
+    output [PD_WIDTH-1:0] pd_out [0:PORT_NUM-1],
+    output pd_valid_out [0:PORT_NUM-1],
+    input pd_rd_out [0:PORT_NUM-1],
+    // start signal
+    output reg running
+);
+    
+    // reset tree
+    (* keep = "true" *) reg rst_port_tx_queue_n [0:PORT_NUM-1];
+    
+    integer j;
+    always @(posedge clk) begin
+        for (j = 0; j < PORT_NUM; j++) begin
+            rst_port_tx_queue_n[j] <= #TCQ rst_n;
+        end
+    end
+ 
+    reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
+    reg pd_valid_in_reg [0:PORT_NUM-1] = '{default: 0};
+    wire pd_rd_in [0:PORT_NUM-1];
+
+    // start signal
+    reg internal_running [0:PORT_NUM-1] = '{default: 0};
+    wire port_tx_queue_running [0:PORT_NUM-1];
+
+    always @(*) begin
+        running = 1;
+        for (j = 0; j < PORT_NUM; j++) begin
+            if ((~internal_running[j]) || (~port_tx_queue_running[j])) begin
+                running = 0;
+                break;
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        for (j = 0; j < PORT_NUM; j++) begin
+            if (~rst_port_tx_queue_n[j]) begin
+                pd_valid_in_reg[j] <= #TCQ 0;
+                internal_running[j] <= #TCQ 0;
+            end
+            else begin
+                internal_running[j] <= #TCQ 1;
+                if (pd_valid_in) begin
+                    if (j == pd_port_in) begin
+                        pd_in_reg[j] <= #TCQ pd_in;
+                        pd_valid_in_reg[j] <= #TCQ 1;
+                    end
+                    else begin
+                        pd_valid_in_reg[j] <= #TCQ 0;
+                        pd_in_reg[j] <= #TCQ 0;
+                    end
+                end
+                else begin
+                    pd_valid_in_reg[j] <= #TCQ 0;
+                    pd_in_reg[j] <= #TCQ 0;
+                end
+            end
+        end
+    end
+
+    genvar i;
+    generate
+        for (i = 0; i < PORT_NUM; i++) begin
+            fwft_fifo #(
+                .DATA_WIDTH(PD_WIDTH),
+                .DEPTH(PORT_TX_FIFO_DEPTH),
+                .TCQ(TCQ)
+            ) port_tx_queue_i (
+                .clk(clk),
+                .rst_n(rst_n),
+                .wdata(pd_in_reg[i]),
+                .wdata_valid(pd_valid_in_reg[i]),
+                .wdata_rd(pd_rd_in[i]),
+                .rdata(pd_out[i]),
+                .rdata_valid(pd_valid_out[i]),
+                .rdata_rd(pd_rd_out[i]),
+                .running(port_tx_queue_running[i])
+            );
+        end
+    endgenerate
+
+endmodule

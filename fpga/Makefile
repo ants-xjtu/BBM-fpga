@@ -70,22 +70,23 @@ SYN_FILES += rtl/wr_engine.sv
 SYN_FILES += rtl/fwft_fifo.sv
 SYN_FILES += rtl/prbs.sv
 SYN_FILES += rtl/hbm_traffic_generator.sv
+SYN_FILES += rtl/rr.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
 
 # IP
-IP_TCL_FILES = ip/global_addr_mem.tcl
-IP_TCL_FILES += ip/global_cell_mem.tcl
+# IP_TCL_FILES = ip/global_addr_mem.tcl
+# IP_TCL_FILES += ip/global_cell_mem.tcl
 # IP_TCL_FILES += ip/global_pd_mem.tcl
-IP_TCL_FILES += ip/hbm_addr_mem.tcl
+# IP_TCL_FILES += ip/hbm_addr_mem.tcl
 # IP_TCL_FILES += ip/hbm_read_data_mem.tcl
 # IP_TCL_FILES += ip/hbm_read_meta_mem.tcl
 # IP_TCL_FILES += ip/hbm_read_req_mem.tcl
 # IP_TCL_FILES += ip/hbm_write_req_mem.tcl
-IP_TCL_FILES += ip/pd_id_mem.tcl
-IP_TCL_FILES += ip/prefetch_addr_mem.tcl
-IP_TCL_FILES += ip/prefetch_cell_mem.tcl
+# IP_TCL_FILES += ip/pd_id_mem.tcl
+# IP_TCL_FILES += ip/prefetch_addr_mem.tcl
+# IP_TCL_FILES += ip/prefetch_cell_mem.tcl
 # IP_TCL_FILES += ip/prefetch_pd_mem.tcl
 # IP_TCL_FILES += ip/sram_read_data_mem.tcl
 # IP_TCL_FILES += ip/wbuffer_addr_mem.tcl
@@ -94,9 +95,10 @@ IP_TCL_FILES += ip/prefetch_cell_mem.tcl
 # IP_TCL_FILES += ip/ila_global_queue_info.tcl
 # IP_TCL_FILES += ip/ila_pd_num.tcl
 # IP_TCL_FILES += ip/ila_port.tcl
-IP_TCL_FILES += ip/vio_0.tcl
-IP_TCL_FILES += ip/ila_0.tcl
-IP_TCL_FILES += ip/hbm_0.tcl
+# IP_TCL_FILES += ip/vio_0.tcl
+# IP_TCL_FILES += ip/ila_0.tcl
+# IP_TCL_FILES += ip/hbm_0.tcl
+IP_TCL_FILES += ip/axis_interconnect_0.tcl
 
 # Simulation
 SIM_FILES = sim/admission_C_4_tb.sv
@@ -105,6 +107,7 @@ SIM_FILES += sim/egp_C_4_P_4_tb.sv
 # SIM_FILES += sim/global_pd_fifo_tb.sv
 SIM_FILES += sim/global_shared_mem_tb.sv
 SIM_FILES += sim/hbm_bucket_list_tb.sv
+SIM_FILES += sim/hbm_control_unit_tb.sv
 SIM_FILES += sim/hbm_mmu_tb.sv
 # SIM_FILES += sim/hbm_read_data_fifo_tb.sv
 # SIM_FILES += sim/hbm_read_meta_fifo_tb.sv
@@ -131,6 +134,8 @@ SIM_FILES += sim/wbuffer_tb.sv
 SIM_FILES += sim/wr_engine_tb.sv
 SIM_FILES += sim/fwft_fifo_tb.sv
 SIM_FILES += sim/prbs_tb.sv
+SIM_FILES += sim/axis_interconnect_tb.sv
+SIM_FILES += sim/rr_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

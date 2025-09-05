@@ -20,17 +20,19 @@ module segmentation #(
     output reg [OUTPUT_DATA_WIDTH-1:0] data_out,
     output last_out, // whether it is the last ouput data
     output valid_out, // whether ouput data is valid
-    input rdy_out // whether to output next segmentated data
+    input rdy_out, // whether to output next segmentated data
+    // start signal
+    output reg running
     );
     
     // count for data output times
-    reg [CNT_WIDTH-1:0] cnt;
-    wire [CNT_WIDTH-1:0] start;
+    reg [CNT_WIDTH-1:0] cnt = 0;
+    wire [CNT_WIDTH-1:0] start = 0;
 
     // temporary storage of data
-    reg [INPUT_DATA_WIDTH-1:0] input_data;
+    reg [INPUT_DATA_WIDTH-1:0] input_data = 0;
 
-    reg [1:0] state;
+    reg [1:0] state = 0;
     localparam DATA_INVALID = 2'b00;
     localparam DATA_VALID = 2'b01;
     localparam DATA_LAST = 2'b10;
@@ -38,11 +40,9 @@ module segmentation #(
     assign data_valid = (state == DATA_LAST) || (state == DATA_VALID);
     assign data_last = (state == DATA_LAST);
 
-    reg running;
-
     // output logic
     assign last_out = data_last;
-    assign rdy_in = running && (!data_valid || (data_last && rdy_out));
+    assign rdy_in = running && (~data_valid || (data_last && rdy_out));
     assign valid_out = data_valid;
     assign start = (cnt == 0) ? N - 1 : cnt - 1;
     assign data_out = input_data[(start)*OUTPUT_DATA_WIDTH +: OUTPUT_DATA_WIDTH]; //system verilog specific

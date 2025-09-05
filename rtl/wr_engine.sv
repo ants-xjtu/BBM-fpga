@@ -2,7 +2,7 @@
 
 module wr_engine #(
     parameter N = 8, // multiple between upper level data and HBM data, e.g. when N = 4 and HBM data is 256bits(32B), then upper level data is 1024bits(128B) 
-    parameter ADDR_WIDTH_PER_AXI_PORT = 23, // address width, 28b(256MB) per port
+    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width, 28b(256MB) per port
     parameter HBM_DATA_WIDTH = 256, // HBM data width: 256b -> 32B
     parameter TXN_DATA_WIDTH = HBM_DATA_WIDTH * N, // data width of one txn
     parameter REQ_TYPE_WIDTH = 1, // one bit to differentiate read or write request
@@ -10,8 +10,8 @@ module wr_engine #(
     parameter BURST_SIZE = 5, // burst size (awsize/arsize), fixed 32 for HBM IP, i.e. 5 bits for 32
     parameter STACK_WIDTH = 1, // number of HBM stacks
     parameter AXI_PORT_WIDTH = 4, // number of HBM pesudo channels
-    localparam AXI_ADDR_WIDTH = ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
-    localparam REQ_WIDTH = ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
+    localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter ENGINE_ID = 0, // identify axi ports
     parameter STACK_ID = 0, // identify stack
     parameter TCQ = 1
@@ -42,12 +42,12 @@ module wr_engine #(
     output [BURST_LENGTH-1:0] axi_awlen,
     // write data channel
     output [HBM_DATA_WIDTH-1:0] axi_wdata,
-    output reg [HBM_DATA_WIDTH/8-1:0] axi_wstrb,
+    output [HBM_DATA_WIDTH/8-1:0] axi_wstrb,
     output axi_wlast,
     output axi_wvalid,
     input axi_wready,
     // write response channel
-    output reg axi_bready,
+    output axi_bready,
     input [5:0] axi_bid,
     input [1:0] axi_bresp,
     input axi_bvalid,
@@ -65,26 +65,40 @@ module wr_engine #(
     input [HBM_DATA_WIDTH-1:0] axi_rdata,
     input [1:0] axi_rresp,
     input axi_rlast,
-    input axi_rvalid
+    input axi_rvalid,
+    // start signal
+    output running
     );
+
+    // reset tree
+    (* keep = "true" *) reg rst_req_n = 0;
+    (* keep = "true" *) reg rst_seg_n = 0;
+    (* keep = "true" *) reg rst_inte_n = 0;
+
+    always @(posedge clk) begin
+        rst_req_n <= #TCQ rst_n;
+        rst_seg_n <= #TCQ rst_n;
+        rst_inte_n <= #TCQ rst_n; 
+    end
 
     // write response signal
     assign wresp_id = axi_bid;
     assign wresp_valid = axi_bvalid;
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            axi_bready <= #TCQ 0;
-            axi_wstrb <= #TCQ 0;
-        end
-        else begin
-            axi_bready <= #TCQ 1;
-            axi_wstrb <= #TCQ ~0;
-        end
-    end
+    assign axi_wstrb = ~0;
+    assign axi_bready = 1;
+
+    // start signal
+    wire req_running;
+    wire seg_running;
+    wire inte_running;
+
+    assign running = req_running &
+        seg_running &
+        inte_running;
 
     req2axi #(
-        .ADDR_WIDTH_PER_AXI_PORT(ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
@@ -95,7 +109,7 @@ module wr_engine #(
         .TCQ(TCQ)
     ) req2axi_i (
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_req_n),
         .req_in(req),
         .valid_in(req_valid),
         .req_rdy(req_rdy),
@@ -112,7 +126,8 @@ module wr_engine #(
         .axi_arid(axi_arid),
         .axi_arburst(axi_arburst),
         .axi_arlen(axi_arlen),
-        .axi_arsize(axi_arsize)
+        .axi_arsize(axi_arsize),
+        .running(req_running)
     );
 
     segmentation #(
@@ -121,14 +136,15 @@ module wr_engine #(
         .TCQ(TCQ)
     ) segmentation_i (
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_seg_n),
         .data_in(wdata),
         .rdy_in(wdata_rdy),
         .valid_in(wdata_valid),
         .data_out(axi_wdata),
         .valid_out(axi_wvalid),
         .rdy_out(axi_wready),
-        .last_out(axi_wlast)
+        .last_out(axi_wlast),
+        .running(seg_running)
     );
 
     integration #(
@@ -137,13 +153,15 @@ module wr_engine #(
         .TCQ(TCQ)
     ) integration_i (
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_inte_n),
         .data_in(axi_rdata),
         .valid_in(axi_rvalid),
         .rdy_in(axi_rready),
         .last_in(axi_rlast),
         .data_out(rdata),
         .valid_out(rdata_valid),
-        .rdy_out(rdata_rdy)
+        .rdy_out(rdata_rdy),
+        .running(inte_running)
     );
+
 endmodule

@@ -1,0 +1,171 @@
+`timescale 1ns / 1ps
+
+module port_tx_scheduler #(
+    parameter PD_WIDTH = 40,
+    parameter PORT_WIDTH = 4,
+    parameter PORT_NUM = 16,
+    parameter CELL_NUM_WIDTH = 5,
+    parameter PREFETCH_ADDR_WIDTH = 10,
+    parameter string PORT_RATE = "100G",
+    localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH,
+    parameter TCQ = 1
+) (
+    // clock and reset
+    input clk,
+    input rst_n,
+    // pd in
+    input [PD_WIDTH-1:0] pd_in [0:PORT_WIDTH-1],
+    input pd_valid_in [0:PORT_WIDTH-1],
+    output reg pd_rd_in [0:PORT_WIDTH-1],
+    // cell in
+    input port_tx_in,
+    input [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr,
+    // cell read
+    output cell_tx_en,
+    output [PREFETCH_ADDR_WIDTH-1:0] cell_read_prefetch_addr,
+    // pd out
+    output pd_tx,
+    output reg cell_tx,
+    output [PORT_WIDTH-1:0] port_tx,
+    // start signal
+    output reg running
+);
+    
+    reg [PORT_WIDTH-1:0] tdm_gap = 0;
+    reg [PORT_NUM-1:0] tdm_turn = 0;
+
+    always @(*) begin
+        if (PORT_RATE == "100G") begin
+            tdm_gap = 15;
+        end
+        else if (PORT_RATE == "200G") begin
+            tdm_gap = 7;
+        end
+        else if (PORT_RATE == "400G") begin
+            tdm_gap = 3;
+        end
+        else begin
+            tdm_gap = 0;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ 1;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            tdm_turn <= #TCQ 0;
+        end
+        else begin
+            tdm_turn <= #TCQ tdm_turn + 1;
+            if (tdm_turn == tdm_gap) begin
+                tdm_turn <= #TCQ 0;
+            end
+        end
+    end
+
+    localparam PD_END = PREFETCH_ADDR_WIDTH + PORT_WIDTH + CELL_NUM_WIDTH;
+
+    reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
+    reg pd_valid_in_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr_reg [0:PORT_NUM-1] = '{default: 0};
+
+    wire [CELL_NUM_WIDTH-1:0] cell_num_in [0:PORT_NUM-1];
+    wire [PORT_WIDTH-1:0] port_in [0:PORT_NUM-1];
+    wire [PREFETCH_ADDR_WIDTH-1:0] start_prefetch_addr [0:PORT_NUM-1];
+ 
+    genvar i;
+    generate
+        for (i = 0; i < PORT_NUM - 1; i++) begin
+            assign {start_prefetch_addr[i], port_in[i], cell_num_in[i]} = pd_in_reg[i][PD_END-1:0];
+        end
+    endgenerate
+
+    reg cell_cnt [0:PORT_NUM-1] = '{default: 0};
+
+    reg [PORT_WIDTH-1:0] port_tx_r1 = 0;
+    reg [PORT_WIDTH-1:0] port_tx_r2 = 0;
+    reg [PORT_WIDTH-1:0] port_tx_r3 = 0;
+    reg [PORT_WIDTH-1:0] port_tx_r4 = 0;
+
+    assign port_tx = port_tx_r4;
+    assign pd_tx = pd_rd_in[port_tx];
+
+    always @(posedge clk) begin
+        port_tx_r1 <= #TCQ tdm_turn;
+        port_tx_r2 <= #TCQ port_tx_r1;
+        port_tx_r3 <= #TCQ port_tx_r2;
+        port_tx_r4 <= #TCQ port_tx_r3;
+    end
+
+    assign cell_read_prefetch_addr = next_prefetch_addr_reg[port_tx_r1];
+    assign cell_tx_en = pd_valid_in_reg[port_tx_r1];
+
+    integer j;
+    // update cell cnt and next prefetch addr
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (j = 0; j < PORT_NUM; j++) begin
+                cell_cnt[i] <= #TCQ 0;
+            end
+        end
+        else begin
+            if (port_tx_in) begin
+                if (cell_cnt[port_tx] == cell_num_in[port_tx] - 1) begin
+                    cell_cnt[port_tx] <= #TCQ 0;
+                end
+                else begin
+                    next_prefetch_addr_reg[port_tx] <= #TCQ next_prefetch_addr;
+                    cell_cnt[port_tx] <= #TCQ cell_cnt[port_tx] + 1;
+                end
+                cell_tx <= #TCQ 1;
+            end
+            else begin
+                cell_tx <= #TCQ 0;
+            end
+        end
+    end
+
+    // back pressure
+    always @(*) begin
+        for (j = 0; j < PORT_NUM; j++) begin
+            if (~pd_valid_in_reg[j]) begin
+                pd_rd_in[j] = 1;
+            end
+            else begin
+                pd_rd_in[j] = cell_tx && (port_tx == j) && (cell_cnt[j] == cell_num_in[j] - 1);
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (j = 0; j < PORT_NUM; j++) begin
+                pd_valid_in_reg[j] <= #TCQ 0;
+            end
+        end
+        else begin
+            for (j = 0; j < PORT_NUM; j++) begin
+                if (pd_rd_in[j]) begin
+                    if (pd_valid_in[j]) begin
+                        pd_valid_in_reg[j] <= #TCQ 1;
+                        pd_in_reg[j] <= #TCQ pd_in[j];
+                        next_prefetch_addr_reg[j] <= #TCQ pd_in[j][PD_END-1:CELL_NUM_WIDTH+PORT_NUM];
+                    end
+                    else begin
+                        pd_valid_in_reg[j] <= #TCQ 0;
+                        pd_in_reg[j] <= #TCQ 0;
+                        next_prefetch_addr_reg[j] <= #TCQ 0;
+                    end
+                end
+            end
+        end
+    end
+
+endmodule

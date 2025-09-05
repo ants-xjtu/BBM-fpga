@@ -20,21 +20,22 @@ module integration #(
     // data output
     output [OUTPUT_DATA_WIDTH-1:0] data_out,
     output valid_out,
-    input rdy_out
+    input rdy_out,
+    // start signal
+    output reg running
     );
 
-    reg [CNT_WIDTH-1:0] cnt;
+    reg [CNT_WIDTH-1:0] cnt = 0;
 
     // temperorily store output data
-    reg [OUTPUT_DATA_WIDTH-1:0] output_data;
+    reg [OUTPUT_DATA_WIDTH-1:0] output_data = 0;
 
-    reg [1:0] state;
+    reg [1:0] state = 0;
     localparam DATA_INVALID = 2'b00;
     localparam DATA_PREPARED = 2'b01;
     localparam DATA_VALID = 2'b10;
 
     assign data_valid = (state == DATA_VALID);
-    reg running;
 
     //output logic
     assign rdy_in = running && ((data_valid && !rdy_out) ? 0 : 1);
@@ -45,8 +46,8 @@ module integration #(
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= #TCQ 0;
-            output_data <= #TCQ 0;
             cnt <= #TCQ 0;
+            state <= #TCQ DATA_INVALID;
         end
         else begin
             running <= #TCQ 1;
