@@ -5,7 +5,7 @@ module on_chip_buffer #(
     parameter ADDR_WIDTH = 12,
     parameter TCQ = 1
 )(
-    // clk
+    // clock and reset
     input clk,
     input rst_n,
     // read port
@@ -16,7 +16,7 @@ module on_chip_buffer #(
     input wr_en,
     input [ADDR_WIDTH-1:0] w_addr,
     input [DATA_WIDTH-1:0] w_data,
-    // allocate port
+    // alloc port
     output [ADDR_WIDTH-1:0] next_free_addr,
     input alloc_en,
     // free port
@@ -31,7 +31,7 @@ module on_chip_buffer #(
     );
 
     localparam BRAM_ADDR_WIDTH = 12;
-    localparam BRAM_DATA_WIDTH = 2048;
+    localparam BRAM_DATA_WIDTH = 4096;
 
     reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr = 0; // tail of free list
     wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
@@ -49,7 +49,7 @@ module on_chip_buffer #(
     
     localparam RST = 1'b0;
     localparam RUNNING = 1'b1;
-    localparam MAX_ADDR = 1 << BRAM_ADDR_WIDTH;
+    localparam MAX_ADDR = 1 << ADDR_WIDTH;
     
     reg state = 0;
     reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
