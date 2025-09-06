@@ -5,7 +5,7 @@ module wbuffer #(
     parameter ADDR_WIDTH = 8,
     parameter TCQ = 1
 )(
-    // clk
+    // clock and reset
     input clk,
     input rst_n,
     // read port
@@ -16,7 +16,7 @@ module wbuffer #(
     input wr_en,
     input [ADDR_WIDTH-1:0] w_addr,
     input [DATA_WIDTH-1:0] w_data,
-    // allocate port
+    // alloc port
     output [ADDR_WIDTH-1:0] next_free_addr,
     input alloc_en,
     // free port
@@ -27,19 +27,22 @@ module wbuffer #(
     // start signal
     output reg running,
     // debug
-    output [ADDR_WIDTH-1:0] d_last_free_addr
+    output [ADDR_WIDTH-1:0] d_last_free_addr,
+    output [ADDR_WIDTH-1:0] d_rst_addr,
+    output [ADDR_WIDTH-1:0] d_rst_data,
+    output d_free_w_en
     );
 
     localparam BRAM_ADDR_WIDTH = 8;
     localparam BRAM_DATA_WIDTH = 4096;
 
     reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr = 0; // tail of free list
-    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr = 0;
-    wire [BRAM_DATA_WIDTH-1:0] b_r_data = 0; 
-    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr = 0;
-    wire [BRAM_DATA_WIDTH-1:0] b_w_data = 0;
-    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr = 0;
-    wire [BRAM_ADDR_WIDTH-1:0] b_return_addr = 0;
+    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_r_data; 
+    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
 
     reg [ADDR_WIDTH:0] cnt = 0;
 
@@ -49,7 +52,7 @@ module wbuffer #(
 
     localparam RST = 1'b0;
     localparam RUNNING = 1'b1;
-    localparam MAX_ADDR = 1 << BRAM_ADDR_WIDTH;
+    localparam MAX_ADDR = 1 << ADDR_WIDTH;
 
     reg state = 0;
     reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
@@ -70,6 +73,9 @@ module wbuffer #(
 
     // debug
     assign d_last_free_addr = b_last_free_addr;
+    assign d_rst_addr = b_rst_addr;
+    assign d_rst_data = b_rst_data;
+    assign d_free_w_en = b_free_w_en;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -85,11 +91,11 @@ module wbuffer #(
                     b_rst_addr <= #TCQ b_rst_addr + 1;
                     b_rst_data <= #TCQ b_rst_data + 1;
                     if (b_rst_addr == MAX_ADDR - 1) begin
-                        state <= RUNNING;
+                        state <= #TCQ RUNNING;
                     end
                 end 
                 RUNNING: begin
-                    running <= 1'b1;
+                    running <= #TCQ 1'b1;
                     if (free_en) begin
                         b_last_free_addr <= #TCQ b_return_addr;
                     end
