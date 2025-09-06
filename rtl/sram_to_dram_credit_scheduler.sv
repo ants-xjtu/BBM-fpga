@@ -9,6 +9,7 @@ module sram_to_dram_credit_scheduler #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -43,7 +44,6 @@ module sram_to_dram_credit_scheduler #(
     localparam CONGEST = 2'b01;
     localparam DRAM = 2'b10;
 
-    localparam PACKED_CELL_NUM = 30;
     reg [CELL_NUM_WIDTH-1:0] cnt = 0;
 
     reg [PORT_WIDTH:0] last_gnt = 0;

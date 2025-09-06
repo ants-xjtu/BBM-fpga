@@ -9,6 +9,7 @@ module port_tx_dequeue #(
     parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_WIDTH = 4,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 )(
     // clk and reset
@@ -57,7 +58,6 @@ module port_tx_dequeue #(
     localparam SRAM_PD_END = SRAM_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
     localparam DRAM_PD_END = WBUFFER_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
 
-    localparam PACKED_CELL_NUM = 30;
     localparam CELL_NUM_PER_PD = 3;
 
     reg [CELL_ID_WIDTH-1:0] cell_id_gen = 0; // id generator

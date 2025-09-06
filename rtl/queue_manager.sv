@@ -13,6 +13,7 @@ module queue_manager #(
     parameter DRAM_READ_REQ_FIFO_DEPTH = 256,
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
     parameter SRAM_VOQ_FIFO_DEPTH = 2048,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -473,6 +474,7 @@ module queue_manager #(
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) sram_to_dram_credit_scheduler_i (
         // clock and reset
@@ -512,6 +514,7 @@ module queue_manager #(
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) port_tx_credit_scheduler_i (
         // clock and reset

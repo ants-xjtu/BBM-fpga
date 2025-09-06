@@ -7,6 +7,8 @@ module congestion_manager #(
     parameter PD_NUM_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
+    parameter CONGEST_HIGH_TH = 3072,
+    parameter CONGEST_LOW_TH = 512,
     parameter TCQ = 1
 ) (
     input clk,
@@ -48,8 +50,6 @@ module congestion_manager #(
 
     localparam MAX_CELL_NUM = 1 << SRAM_ADDR_WIDTH;
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
-    localparam CONGEST_HIGH_TH = 3072;
-    localparam CONGEST_LOW_TH = 512;
 
     // reset tree
     (* keep = "true" *) reg rst_accepted_pkt_n = 0;

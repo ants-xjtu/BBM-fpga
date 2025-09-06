@@ -30,7 +30,10 @@ module switch_top_hybrid #(
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
     parameter SRAM_VOQ_FIFO_DEPTH = 2048,
     parameter PORT_TX_FIFO_DEPTH = 64,
-    parameter READ_DATA_FIFO_DEPTH = 32
+    parameter READ_DATA_FIFO_DEPTH = 32,
+    parameter PACKED_CELL_NUM = 30,
+    parameter CONGEST_HIGH_TH = 3072,
+    parameter CONGEST_LOW_TH = 512
 )(
     // clock and reset
     input HBM_REF_CLK_0,
@@ -136,6 +139,9 @@ module switch_top_hybrid #(
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .CONGEST_HIGH_TH(CONGEST_HIGH_TH),
+        .CONGEST_LOW_TH(CONGEST_LOW_TH),
         .TCQ(1)
     ) traffic_manager_i (
         // clock and reset

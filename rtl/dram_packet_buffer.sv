@@ -20,6 +20,7 @@ module dram_packet_buffer #(
     parameter DRAM_READ_REQ_FIFO_DEPTH = 256,
     parameter DRAM_WRITE_REQ_FIFO_DEPTH = 256,
     parameter WBUFFER_READ_REQ_FIFO_DEPTH = 256,
+    parameter PACKED_CELL_NUM = 30,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
@@ -148,6 +149,7 @@ module dram_packet_buffer #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_enqueue_i (
         // clock and reset
@@ -186,6 +188,7 @@ module dram_packet_buffer #(
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_dequeue_i (
         // clock and reset
@@ -235,6 +238,7 @@ module dram_packet_buffer #(
     dram_bucket_ref_cnt #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_bucket_ref_cnt_i (
         // clock and rst_n
@@ -260,7 +264,7 @@ module dram_packet_buffer #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
-        .BATCH_SIZE(30),
+        .BATCH_SIZE(PACKED_CELL_NUM),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_WRITE_REQ_FIFO_DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),

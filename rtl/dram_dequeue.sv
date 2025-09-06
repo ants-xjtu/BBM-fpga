@@ -10,6 +10,7 @@ module dram_dequeue #(
     parameter WBUFFER_ADDR_WIDTH = 8,
     parameter CELL_ID_WIDTH = 64,
     parameter PREFETCH_ADDR_WIDTH = 10,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -34,8 +35,6 @@ module dram_dequeue #(
     // running
     output reg running
 );
-
-    localparam PACKED_CELL_NUM = 30;
 
     reg [CELL_NUM_WIDTH-1:0] cnt = 0;
     reg idle = 1;

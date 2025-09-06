@@ -13,6 +13,7 @@ module prefetch_buffer_manager #(
     parameter PORT_WIDTH = 4,
     parameter CELL_NUM_WIDTH = 5,
     parameter READ_DATA_FIFO_DEPTH = 32,
+    parameter PACKED_CELL_NUM = 30,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 )(
@@ -246,6 +247,7 @@ module prefetch_buffer_manager #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) port_tx_dequeue_i (
         // clock and reset

@@ -23,6 +23,9 @@ module buffer_manager #(
     parameter DRAM_READ_REQ_FIFO_DEPTH = 256,
     parameter DRAM_WRITE_REQ_FIFO_DEPTH = 256,
     parameter WBUFFER_READ_REQ_FIFO_DEPTH = 256,
+    parameter PACKED_CELL_NUM = 30,
+    parameter CONGEST_HIGH_TH = 3072,
+    parameter CONGEST_LOW_TH = 512,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
@@ -133,7 +136,7 @@ module buffer_manager #(
     wire sram_read_to_dram_rd;
     wire [PORT_NUM-1:0] sram_read_port;
     wire sram_read_en;
-    
+
     // congestion manager
     wire pkt_drop;
     wire sram_write_en;
@@ -244,6 +247,7 @@ module buffer_manager #(
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_WRITE_REQ_FIFO_DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),
         .WBUFFER_READ_REQ_FIFO_DEPTH(WBUFFER_READ_REQ_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_packet_buffer_i (
         .clk(clk),
@@ -298,6 +302,8 @@ module buffer_manager #(
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .CONGEST_HIGH_TH(CONGEST_HIGH_TH),
+        .CONGEST_LOW_TH(CONGEST_LOW_TH),
         .TCQ(TCQ)
     ) congestion_manager_i (
         // clock and reset

@@ -9,6 +9,7 @@ module port_tx_credit_scheduler #(
     parameter DRAM_READ_REQ_FIFO_DEPTH = 256,
     parameter PREFETCH_ADDR_WIDTH = 10,
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -46,8 +47,6 @@ module port_tx_credit_scheduler #(
     localparam SRAM = 2'b00;
     localparam CONGEST = 2'b01;
     localparam DRAM = 2'b10;
-
-    localparam PACKED_CELL_NUM = 30;
 
     reg [PORT_WIDTH:0] last_gnt = 0;
     reg [PORT_WIDTH:0] next_gnt = 0;

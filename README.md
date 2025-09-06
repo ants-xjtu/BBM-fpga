@@ -297,6 +297,9 @@ hybrid buffer router
 | SRAM_VOQ_FIFO_DEPTH | 2048 | sram voq队列深度 |
 | PORT_TX_FIFO_DEPTH | 64 | 端口发送队列深度 |
 | READ_DATA_FIFO_DEPTH | 32 | SRAM/DRAM读数据队列深度 |
+| PACKED_CELL_NUM | 30 | dram bucket每次读写的cell总数 |
+| CONGEST_HIGH_TH | 3072 | sram voq进入拥塞状态的阈值（cell个数），当sram voq的长度高于这个阈值时，队列进入拥塞状态，需要将数据包写入dram |
+| CONGEST_LOW_TH | 512 | sram voq解除拥塞的阈值，当一个拥塞的sram voq队列长度低于这个阈值时，队列解除拥塞状态，数据包无需再搬移到dram |
 
 ## Process
 

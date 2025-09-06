@@ -28,6 +28,9 @@ module traffic_manager #(
     parameter SRAM_VOQ_FIFO_DEPTH = 2048,
     parameter PORT_TX_FIFO_DEPTH = 64,
     parameter READ_DATA_FIFO_DEPTH = 32,
+    parameter PACKED_CELL_NUM = 30,
+    parameter CONGEST_HIGH_TH = 3072,
+    parameter CONGEST_LOW_TH = 512,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
@@ -227,6 +230,9 @@ module traffic_manager #(
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_WRITE_REQ_FIFO_DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),
         .WBUFFER_READ_REQ_FIFO_DEPTH(WBUFFER_READ_REQ_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .CONGEST_HIGH_TH(CONGEST_HIGH_TH),
+        .CONGEST_LOW_TH(CONGEST_LOW_TH),
         .TCQ(TCQ)
     ) buffer_manager_i (
         // clock and reset
@@ -332,6 +338,7 @@ module traffic_manager #(
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) queue_manager_i (
         // clock and reset
@@ -422,7 +429,9 @@ module traffic_manager #(
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH)
+        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .TCQ(TCQ)
     ) prefetch_buffer_manager_i (
         // clock and reset
         .clk(clk),

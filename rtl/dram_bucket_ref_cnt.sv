@@ -3,6 +3,7 @@
 module dram_bucket_ref_cnt #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
     parameter CELL_NUM_WIDTH = 5,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -12,14 +13,13 @@ module dram_bucket_ref_cnt #(
     input ref_cnt_update_en,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr,
     // free en
-    output free_dram_bucket,
-    output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned,
+    output reg free_dram_bucket,
+    output reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned,
     // start signal
     output reg running
 );
 
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
-    localparam PACKED_CELL_NUM = 30;
 
     reg [CELL_NUM_WIDTH-1:0] ref_cnt_update = 0;
     reg ref_cnt_update_en_r1 = 0;
@@ -34,7 +34,7 @@ module dram_bucket_ref_cnt #(
 
     localparam RST = 1'b0;
     localparam RUNNING = 1'b1;
-    localparam MAX_ADDR = 1 << BRAM_ADDR_WIDTH;
+    localparam MAX_ADDR = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
     reg state = 0;
     reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
@@ -44,11 +44,13 @@ module dram_bucket_ref_cnt #(
     wire [BRAM_DATA_WIDTH-1:0] b_r_data;
     wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
     wire [BRAM_DATA_WIDTH-1:0] b_w_data;
+    wire b_w_en;
 
     assign b_r_addr = ref_cnt_update;
     assign ref_cnt_read = b_r_data;
     assign b_w_addr = (running) ? ref_cnt_update_addr_r2 : b_rst_addr;
     assign b_w_data = (running) ? ref_cnt_update : b_rst_data;
+    assign b_w_en = (running) ? ref_cnt_update_en_r2 : 1'b1;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -70,21 +72,24 @@ module dram_bucket_ref_cnt #(
             b_rst_addr <= #TCQ 0;
             b_rst_data <= #TCQ 0;
             running <= #TCQ 0;
+            free_dram_bucket <= #TCQ 0;
         end
         else begin
+            free_dram_bucket <= #TCQ 0;
             case (state)
                 RST : begin
                    b_rst_addr <= #TCQ b_rst_addr + 1;
                    if (b_rst_addr == MAX_ADDR - 1) begin
-                        state <= #TCQ running;
+                        state <= #TCQ RUNNING;
                    end
                 end 
                 RUNNING: begin
                     running <= #TCQ 1;
-
                     if (ref_cnt_update_en_r1) begin
                         if (ref_cnt_read == PACKED_CELL_NUM - 1) begin
                             ref_cnt_update <= #TCQ 0;
+                            free_dram_bucket <= #TCQ 1;
+                            dram_bucket_addr_returned <= #TCQ ref_cnt_update_addr_r1;
                         end
                         else begin
                             ref_cnt_update <= #TCQ ref_cnt_read + 1;
@@ -106,8 +111,8 @@ module dram_bucket_ref_cnt #(
         .clkb(clk),
         .addrb(b_w_addr),
         .dinb(b_w_data),
-        .enb(ref_cnt_update_addr_r2),
-        .web(ref_cnt_update_addr_r2)
+        .enb(b_w_en),
+        .web(b_w_en)
     );
 
 endmodule

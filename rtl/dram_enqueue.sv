@@ -8,6 +8,7 @@ module dram_enqueue #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter WBUFFER_ADDR_WIDTH = 8,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -36,8 +37,6 @@ module dram_enqueue #(
     // start signal
     output reg running
 );
-
-    localparam PACKED_CELL_NUM = 30;
 
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] cnt = 0;
