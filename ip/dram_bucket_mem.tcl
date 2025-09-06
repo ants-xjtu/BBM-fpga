@@ -1,4 +1,4 @@
-create_ip -vendor xilinx.com -library ip -name blk_mem_gen -version 8.4 -module_name hbm_addr_mem
+create_ip -vendor xilinx.com -library ip -name blk_mem_gen -version 8.4 -module_name dram_bucket_mem
 
 # port A read, port B write
 set_property -dict [list \
@@ -17,7 +17,7 @@ set_property -dict [list \
     CONFIG.Port_B_Clock {450} \
     CONFIG.Port_B_Write_Rate {100} \
     CONFIG.Port_B_Enable_Rate {25} \
-] [get_ips hbm_addr_mem]
+] [get_ips dram_bucket_mem]
 
-generate_target {simulation} [get_ips hbm_addr_mem]
-export_ip_user_files -of_objects [get_ips hbm_addr_mem] -no_script -sync -force -quiet
+generate_target {simulation} [get_ips dram_bucket_mem]
+export_ip_user_files -of_objects [get_ips dram_bucket_mem] -no_script -sync -force -quiet

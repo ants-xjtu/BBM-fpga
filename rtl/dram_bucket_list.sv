@@ -31,7 +31,7 @@ module dram_bucket_list #(
 
     localparam RST = 1'b0;
     localparam RUNNING = 1'b1;
-    localparam MAX_ADDR = 1 << BRAM_ADDR_WIDTH;
+    localparam MAX_ADDR = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
     reg state = 0;
     reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
@@ -39,11 +39,13 @@ module dram_bucket_list #(
 
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
+    wire b_free_w_en;
 
     assign next_dram_bucket_addr = b_next_dram_bucket_addr_r3;
     assign b_dram_bucket_addr_returned = dram_bucket_addr_returned;
     assign b_free_w_data = (running) ? b_dram_bucket_addr_returned : b_rst_data;
     assign b_free_w_addr = (running) ? b_dram_bucket_addr_tail : b_rst_addr;
+    assign b_free_w_en = (running) ? free_en : 1'b1;
 
     // debug
     assign d_dram_bucket_addr_tail = b_dram_bucket_addr_tail;
@@ -75,11 +77,11 @@ module dram_bucket_list #(
                     b_rst_addr <= #TCQ b_rst_addr + 1;
                     b_rst_data <= #TCQ b_rst_data + 1;
                     if (b_rst_addr == MAX_ADDR - 1) begin
-                        state <= RUNNING;
+                        state <= #TCQ RUNNING;
                     end
                 end 
                 RUNNING: begin
-                    running <= 1'b1;
+                    running <= #TCQ 1'b1;
                     if (free_en) begin
                         b_dram_bucket_addr_tail <= #TCQ b_dram_bucket_addr_returned;
                     end
@@ -99,8 +101,8 @@ module dram_bucket_list #(
         .clkb(clk),
         .addrb(b_free_w_addr),
         .dinb(b_free_w_data),
-        .enb(free_en),
-        .web(free_en)
+        .enb(b_free_w_en),
+        .web(b_free_w_en)
     );
 
 endmodule

@@ -84,7 +84,7 @@ XDC_FILES = fpga_au50.xdc
 # IP
 IP_TCL_FILES = ip/global_addr_mem.tcl
 IP_TCL_FILES += ip/global_cell_mem.tcl
-IP_TCL_FILES += ip/hbm_addr_mem.tcl
+IP_TCL_FILES += ip/dram_bucket_mem.tcl
 IP_TCL_FILES += ip/prefetch_addr_mem.tcl
 IP_TCL_FILES += ip/prefetch_cell_mem.tcl
 IP_TCL_FILES += ip/wbuffer_addr_mem.tcl
@@ -100,7 +100,7 @@ SIM_FILES += sim/sram_cell_arbitrator_tb.sv
 SIM_FILES += sim/dram_cell_arbitrator_tb.sv
 # SIM_FILES += sim/egp_C_4_P_4_tb.sv
 SIM_FILES += sim/on_chip_buffer_tb.sv
-# SIM_FILES += sim/hbm_bucket_list_tb.sv
+SIM_FILES += sim/dram_bucket_list_tb.sv
 # SIM_FILES += sim/hbm_control_unit_tb.sv
 # SIM_FILES += sim/hbm_mmu_tb.sv
 SIM_FILES += sim/integration_N_1_tb.sv
