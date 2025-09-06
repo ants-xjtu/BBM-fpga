@@ -12,6 +12,7 @@
 
 模块解释：
 
+* `STG` = Switch Traffic Generator
 * `TM` = Traffic Manager
 * `BM` = Buffer Manager
 * `SPB` = Sram Packet Buffer
