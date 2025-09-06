@@ -37,8 +37,8 @@ module hbm_interface #(
     // start signal
     output reg running,
     // debug
-    output [32:0] d_axi_araddr [0:AXI_PORT_NUM-1],
-    output d_axi_arready [0:AXI_PORT_NUM-1]
+    output [32:0] d_axi_araddr [0:MAX_AXI_PORT_NUM-1],
+    output d_axi_arready [0:MAX_AXI_PORT_NUM-1]
     );
 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;

@@ -200,7 +200,7 @@ module hbm_top #(
     localparam REQ_TYPE_WIDTH = 1;
     localparam BURST_SIZE = 5;
     localparam BURST_LENGTH = 4;
-    localparam AXI_PORT_NUM = 8; // number of active AXI ports
+    localparam AXI_PORT_NUM = 16; // number of active AXI ports
     localparam MAX_AXI_PORT_NUM = 16; // maximum of AXI ports
     localparam AXI_PORT_WIDTH = 4;
     localparam STACK_WIDTH = 1;
@@ -263,7 +263,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(256),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_0_i (
@@ -292,7 +292,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(512),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_1_i (
@@ -321,7 +321,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(1024),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_2_i (
@@ -350,7 +350,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(2048),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_3_i (
@@ -379,7 +379,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_4_i (
@@ -408,7 +408,7 @@ module hbm_top #(
         .BATCH_SIZE(2),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_5_i (
@@ -437,7 +437,7 @@ module hbm_top #(
         .BATCH_SIZE(4),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_6_i (
@@ -466,7 +466,7 @@ module hbm_top #(
         .BATCH_SIZE(8),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_7_i (
@@ -489,13 +489,13 @@ module hbm_top #(
         .d_burst_len(d_burst_len[7])
     );
 
-    // random 32B
+    // linear 8K
     hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
+        .ACCESS_TYPE("LINEAR"),
+        .BATCH_SIZE(16),
         .STRIDE(0),
-        .TXN_DATA_WIDTH(256),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .TXN_DATA_WIDTH(4096),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_8_i (
@@ -518,13 +518,13 @@ module hbm_top #(
         .d_burst_len(d_burst_len[8])
     );
 
-    // random 64B
+    // linear 16K
     hbm_traffic_generator #(
-        .ACCESS_TYPE("RANDOM"),
-        .BATCH_SIZE(1),
+        .ACCESS_TYPE("LINEAR"),
+        .BATCH_SIZE(32),
         .STRIDE(0),
-        .TXN_DATA_WIDTH(512),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .TXN_DATA_WIDTH(4096),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_9_i (
@@ -553,7 +553,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(1024),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_10_i (
@@ -582,7 +582,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(2048),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_11_i (
@@ -611,7 +611,7 @@ module hbm_top #(
         .BATCH_SIZE(1),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_12_i (
@@ -640,7 +640,7 @@ module hbm_top #(
         .BATCH_SIZE(2),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_13_i (
@@ -669,7 +669,7 @@ module hbm_top #(
         .BATCH_SIZE(4),
         .STRIDE(0),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_14_i (
@@ -698,7 +698,7 @@ module hbm_top #(
         .BATCH_SIZE(8),
         .STRIDE(15),
         .TXN_DATA_WIDTH(4096),
-        .ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH)
     ) hbm_traffic_generator_15_i (

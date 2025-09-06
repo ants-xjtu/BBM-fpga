@@ -22,6 +22,7 @@ set_property OUTPUT_VALUE 1 [get_hw_probes user_rst_n -of_objects $vio]
 commit_hw_vio $vio
 
 wait_on_hw_ila hw_ila_1 
+
 current_hw_ila_data [upload_hw_ila_data hw_ila_1]
 write_hw_ila_data -force -csv_file my_hw_ila_data.csv [current_hw_ila_data]
 
