@@ -7,17 +7,24 @@ module fwft_fifo_tb(
     parameter DATA_WIDTH = 8;
     parameter DEPTH = 8;
 
+    // clock and reset
     reg clk;
     reg rst_n;
+    // write ports
     reg [DATA_WIDTH-1:0] wdata;
     reg wdata_valid;
     wire wdata_rd;
+    // read ports
     wire [DATA_WIDTH-1:0] rdata;
     wire rdata_valid;
     reg rdata_rd;
+    // debug
     wire [$clog2(DEPTH):0] d_cnt;
+    // stat
     wire [$clog2(DEPTH):0] free_slots;
- 
+    // start signal
+    wire running;
+
     fwft_fifo #(
         .DATA_WIDTH(DATA_WIDTH),
         .DEPTH(DEPTH)
@@ -31,7 +38,8 @@ module fwft_fifo_tb(
         .rdata(rdata),
         .rdata_valid(rdata_valid),
         .free_slots(free_slots),
-        .d_cnt(d_cnt)
+        .d_cnt(d_cnt),
+        .running(running)
     );
 
     always begin

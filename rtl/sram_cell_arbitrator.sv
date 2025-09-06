@@ -24,7 +24,9 @@ module sram_cell_arbitrator #(
     output reg [DATA_WIDTH-1:0] rdata_out,
     output reg [SRAM_READ_META_WIDTH-1:0] read_meta_out,
     output rdata_valid_out,
-    input rdata_rd_out
+    input rdata_rd_out,
+    // start signal
+    output reg running
     );
 
     reg [DATA_WIDTH-1:0] rdata_0 = 0;
@@ -45,8 +47,10 @@ module sram_cell_arbitrator #(
         if (~rst_n) begin
             rdata_valid_0 <= #TCQ 0;
             rdata_valid_1 <= #TCQ 0;
+            running <= #TCQ 0;
         end
         else begin
+            running <= #TCQ 1;
             if (rdata_rd_in_0) begin
                 if (rdata_valid_in_0) begin
                     rdata_valid_0 <= #TCQ 1;

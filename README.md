@@ -253,7 +253,7 @@ hybrid buffer router
 │       │    │   ├── port_tx_queue_manager.sv           : port_tx_queue_manager module
 │       │    │   ├── port_tx_scheduler.sv               : port_tx_scheduler module
 │       │    │   └── sram_cell_arbitrator.sv            : sram_cell_arbitrator module
-│       │    └── sram_to_dram_module.sv                 : sram_to_dram_module module
+│       │    └── sram_to_dram_dequeue.sv                 : sram_to_dram_dequeue module
 │       └── hbm_interface.sv                            : hbm_interface module
 │           └── wr_eng.sv                               : wr_engine module
 │               ├── segmentation.sv                     : segmentation module
@@ -321,7 +321,7 @@ hybrid buffer router
 | dram_control_unit.sv | ✅ | 🚧 |
 | wbuffer.sv | ✅ | 🚧 |
 | read_first_scheduler.sv | ✅ | 🚧 |
-| dram_cell_arbitrator.sv | ✅ | 🚧 |
+| dram_cell_arbitrator.sv | ✅ | ✅ |
 | dram_load_balance.sv | ✅ | 🚧 |
 | queue_manager.sv | ✅ | 🚧 |
 | sram_queue_manager.sv | ✅ | 🚧 |
@@ -333,8 +333,9 @@ hybrid buffer router
 | prefetch_buffer.sv | ✅ | 🚧 |
 | port_tx_queue_manager.sv | ✅ | 🚧 |
 | port_tx_scheduler.sv | ✅ | 🚧 |
-| sram_cell_arbitrator.sv | ✅ | 🚧 |
-| sram_to_dram_module.sv | ✅ | 🚧 |
+| sram_cell_arbitrator.sv | ✅ | ✅ |
+| sram_to_dram_dequeue.sv | ✅ | 🚧 |
+| fwft_fifo.sv | ✅ | ✅ |
 | hbm_interface.sv | ✅ | 🚫 |
 | wr_eng.sv | ✅ | ✅ |
 | segmentation.sv | ✅ | ✅ |
@@ -350,7 +351,7 @@ hybrid buffer router
 * 🚫：忽略
 
 Todo List
-  
+
 * 运行实现，生产bits流文件测试
 * 完善文档
 

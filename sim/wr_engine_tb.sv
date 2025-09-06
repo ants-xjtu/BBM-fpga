@@ -18,9 +18,10 @@ module wr_engine_tb(
     localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH;
     localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH;
 
+    // clock and reset
     reg clk;
     reg rst_n;
-    
+    // signal for upper level
     wire [REQ_WIDTH-1:0] req;
     reg req_valid; 
     wire req_rdy; 
@@ -32,7 +33,7 @@ module wr_engine_tb(
     reg rdata_rdy;
     wire wresp_valid;
     wire [5:0] wresp_id;
-
+    // write address channel
     wire [AXI_ADDR_WIDTH-1:0] axi_awaddr;
     wire axi_awvalid;
     wire [5:0] axi_awid;
@@ -40,18 +41,18 @@ module wr_engine_tb(
     wire [1:0] axi_awburst;
     wire [2:0] axi_awsize;
     wire [BURST_LENGTH-1:0] axi_awlen;
-
+    // write data channel
     wire [HBM_DATA_WIDTH-1:0] axi_wdata;
     wire [HBM_DATA_WIDTH/8-1:0] axi_wstrb;
     wire axi_wlast;
     wire axi_wvalid;
     reg axi_wready;
-
+    // write response channel
     wire axi_bready;
     reg [5:0] axi_bid;
     reg [1:0] axi_bresp;
     reg axi_bvalid;
-
+    // read address channel
     wire [AXI_ADDR_WIDTH-1:0] axi_araddr;
     wire axi_arvalid;
     wire [5:0] axi_arid;
@@ -59,13 +60,15 @@ module wr_engine_tb(
     wire [1:0] axi_arburst; 
     wire [2:0] axi_arsize;
     wire [BURST_LENGTH-1:0] axi_arlen;
-
+    // read data channel
     wire axi_rready;
     reg [5:0] axi_rid;
     reg [HBM_DATA_WIDTH-1:0] axi_rdata;
     reg [1:0] axi_rresp;
     reg axi_rlast;
     reg axi_rvalid;
+    // start signal
+    wire running;
 
     reg [ADDR_WIDTH-BURST_SIZE-1:0] req_addr;
     reg req_type;
@@ -130,7 +133,8 @@ module wr_engine_tb(
         .axi_rdata(axi_rdata),
         .axi_rresp(axi_rresp),
         .axi_rlast(axi_rlast),
-        .axi_rvalid(axi_rvalid)
+        .axi_rvalid(axi_rvalid),
+        .running(running)
     );
 
     always begin
@@ -165,7 +169,7 @@ module wr_engine_tb(
         #11;
         rst_n = 1;
 
-        #10
+        #20
         req_valid = 1;
         burst_len = 4;
         req_type = WRITE;
@@ -350,6 +354,7 @@ module wr_engine_tb(
         axi_rlast = 0;
         axi_rvalid = 0;
 
+        #1000;
         $finish;
     end
 

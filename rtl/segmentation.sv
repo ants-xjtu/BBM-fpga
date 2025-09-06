@@ -27,7 +27,7 @@ module segmentation #(
     
     // count for data output times
     reg [CNT_WIDTH-1:0] cnt = 0;
-    wire [CNT_WIDTH-1:0] start = 0;
+    wire [CNT_WIDTH-1:0] start;
 
     // temporary storage of data
     reg [INPUT_DATA_WIDTH-1:0] input_data = 0;
@@ -97,4 +97,5 @@ module segmentation #(
             endcase
         end
     end
+
 endmodule

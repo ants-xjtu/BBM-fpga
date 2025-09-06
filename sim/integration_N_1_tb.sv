@@ -28,22 +28,28 @@ module integration_N_1_tb(
     parameter INPUT_DATA_WIDTH = 32;
     parameter OUTPUT_DATA_WIDTH = 32;
 
+    // clock and reset
     reg clk;
     reg rst_n;
+    // data input
     reg [INPUT_DATA_WIDTH-1:0] data_in;
     reg valid_in;
     wire rdy_in;
+    // data output
     wire [OUTPUT_DATA_WIDTH-1:0] data_out;
     wire valid_out;
     reg last_in;
     reg rdy_out;
-    wire cnt;
+    // start signal
+    wire running;
+    // debug
+    wire d_cnt;
 
     integration #(
         .N(N),
         .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH)
     ) integration_i (
-        .d_cnt(cnt),
+        .d_cnt(d_cnt),
         .clk(clk),
         .rst_n(rst_n),
         .data_in(data_in),
@@ -52,7 +58,8 @@ module integration_N_1_tb(
         .rdy_in(rdy_in),
         .data_out(data_out),
         .valid_out(valid_out),
-        .rdy_out(rdy_out)
+        .rdy_out(rdy_out),
+        .running(running)
     );
 
     always begin
@@ -126,6 +133,8 @@ module integration_N_1_tb(
         #10;
         rdy_out = 1;
         
+        #1000;
+        $finish;
     end
 
 endmodule

@@ -28,21 +28,27 @@ module segmentation_N_1_tb(
     parameter INPUT_DATA_WIDTH = 32;
     parameter OUTPUT_DATA_WIDTH = 32;
     
+    // clock and reset
     reg clk;
     reg rst_n;
+    // data input
     reg [INPUT_DATA_WIDTH-1:0] data_in;
     reg valid_in;
     wire rdy_in;
+    // data output
     wire [OUTPUT_DATA_WIDTH-1:0] data_out;
     wire valid_out;
     wire last_out;
     reg rdy_out;
-    wire cnt;
+    // start signal
+    wire running;
+    // debug
+    wire d_cnt;
 
     segmentation #(
         .N(N),
         .INPUT_DATA_WIDTH(INPUT_DATA_WIDTH)
-    ) segmentation_i (
+    ) UUT (
         .clk(clk),
         .rst_n(rst_n),
         .data_in(data_in),
@@ -52,7 +58,8 @@ module segmentation_N_1_tb(
         .valid_out(valid_out),
         .last_out(last_out),
         .rdy_out(rdy_out),
-        .d_cnt(cnt)
+        .running(running),
+        .d_cnt(d_cnt)
     );
 
     always begin
@@ -115,6 +122,9 @@ module segmentation_N_1_tb(
         rdy_out = 0;
         #10;
         rdy_out = 1;
+
+        #1000;
+        $finish;
     end
 
 endmodule
