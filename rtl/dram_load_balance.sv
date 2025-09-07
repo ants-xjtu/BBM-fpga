@@ -81,14 +81,19 @@ module dram_load_balance #(
 
     always @(*) begin
         for (i = 0; i < AXI_PORT_NUM; i++) begin
-            wdata_valid_out[i] = wdata_in_reg_valid && wdata_rd_out[i];
+            wdata_valid_out[i] = wdata_in_reg_valid && wdata_rd_in;
             req_valid_out[i] = req_in_reg_valid && req_rd_out[i];
         end
     end
 
     always @(*) begin
         for (i = 0; i < AXI_PORT_NUM; i++) begin
-            rdata_rd_in[i] = rdata_rd_out && rdata_valid_out;
+            if (~rdata_in_reg_valid[i]) begin
+                rdata_rd_in[i] = 1'b1;
+            end
+            else begin
+                rdata_rd_in[i] = rdata_valid_out & rdata_rd_out;
+            end
         end
     end
 

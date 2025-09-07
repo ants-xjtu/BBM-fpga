@@ -103,6 +103,7 @@ SIM_FILES += sim/dram_cell_arbitrator_tb.sv
 SIM_FILES += sim/on_chip_buffer_tb.sv
 SIM_FILES += sim/dram_bucket_list_tb.sv
 SIM_FILES += sim/dram_bucket_ref_cnt_tb.sv
+SIM_FILES += sim/dram_load_balance_tb.sv
 # SIM_FILES += sim/hbm_control_unit_tb.sv
 # SIM_FILES += sim/hbm_mmu_tb.sv
 SIM_FILES += sim/integration_N_1_tb.sv
