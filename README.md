@@ -8,7 +8,17 @@
 
 ### Block Diagram
 
+#### Overview
+
 ![Hybrid Buffer Overview](./pic/hb_switch.svg)
+
+#### SPB
+
+![Sram Packet Buffer](./pic/spb.svg)
+
+#### DPB
+
+![Dram Packet Buffer](./pic/dpb.svg)
 
 模块解释：
 
@@ -22,14 +32,36 @@
 * `QIM` = Queue Info Manager
 * `SQM` = Sram Queue Manager
 * `DQM` = Dram Queue Manager
+* `Credit Sched` = Credit Scheduler
 * `S2D DEQ` = Sram to Dram Dequeue
 * `PBM` = Prefetch Buffer Manager
 * `Port TX DEQ` = Port Transmit Dequeue
-* `SR FIFO` = Sram Read FIFO
-* `DR FIFO` = Dram Read FIFO
+* `SRD FIFO` = Sram Read Data FIFO
+* `DRD FIFO` = Dram Read Data FIFO
 * `SCA` = Sram Cell Arbitrator
 * `PB` = Prefetch Buffer
 * `Port Tx QM` = Port transmit Queue Manager
+* `Port Tx Sched` = Port Transmit Scheduler
+* `S ENQ` = Sram Enqueue
+* `S DEQ` = Sram Dequeue
+* `OCB` = On Chip Buffer
+* `SDD` = Sram Data Distribution
+* `S2Tx R REQ FIFO` = Sram to Transmit Read Request FIFO
+* `S2D R REQ FIFO` = Sram to Dram Read Request FIFO
+* `S DEQ Sched` = Sram Dequeue Scheduler
+* `DBL` = Dram Bucket List
+* `DBRC` = Dram Bucket Reference Cnt
+* `D ENQ` = Dram Enqueue
+* `D DEQ` = Dram Dequeue
+* `DCU` = Dram Control Unit
+* `DLB` = Dram Load Balance
+* `RF Sched` = Read First Scheduler
+* `DCA` = Dram Cell Arbitrator
+* `D W Req FIFO` = Dram Write Request FIFO
+* `D R Req FIFO` = Dram Read Request FIFO
+* `W R Req FIFO` = WBuffer Read Request FIFO
+* `WRD FIFO` = WBuffer Read Data FIFO
+* `DRD FIFO` = Dram Read Data FIFO
 
 数据通路：
 
@@ -331,7 +363,7 @@ hybrid buffer router
 | dram_queue_manager.sv | ✅ | ✅ |
 | port_tx_credit_scheduler.sv | ✅ | 🚧 |
 | sram_to_dram_credit_scheduler.sv | ✅ | 🚧 |
-| prefetch_buffer_manager | ✅ | 🚧 |
+| prefetch_buffer_manager.sv | ✅ | 🚧 |
 | port_tx_dequeue.sv | ✅ | 🚧 |
 | prefetch_buffer.sv | ✅ | ✅ |
 | port_tx_queue_manager.sv | ✅ | ✅ |
