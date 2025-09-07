@@ -6,7 +6,7 @@ module dram_bucket_ref_cnt_tb (
     
     parameter DRAM_BUCKET_ADDR_WIDTH = 3;
     parameter CELL_NUM_WIDTH = 5;
-    parameter PACKED_CELL_NUM = 30;
+    parameter PACKED_CELL_NUM = 5;
 
     // clock and reset
     reg clk;
@@ -19,6 +19,8 @@ module dram_bucket_ref_cnt_tb (
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned;
     // start signal
     wire running;
+    // debug
+    wire [CELL_NUM_WIDTH-1:0] d_ref_cnt_read;
 
     dram_bucket_ref_cnt #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
@@ -35,7 +37,9 @@ module dram_bucket_ref_cnt_tb (
         .free_dram_bucket(free_dram_bucket),
         .dram_bucket_addr_returned(dram_bucket_addr_returned),
         // start signal
-        .running(running)
+        .running(running),
+        // debug
+        .d_ref_cnt_read(d_ref_cnt_read)
     );
 
     always begin
@@ -69,8 +73,45 @@ module dram_bucket_ref_cnt_tb (
         #40
         repeat(PACKED_CELL_NUM) begin
             ref_cnt_update_en = 1;
+            ref_cnt_update_addr = 7;
+            #10;
+            ref_cnt_update_en = 0;
+            #10;
+        end
+        ref_cnt_update_en = 0;
+
+        #40
+        repeat(PACKED_CELL_NUM) begin
+            ref_cnt_update_en = 1;
+            ref_cnt_update_addr = 5;
+            #10;
+            ref_cnt_update_en = 0;
+            #20;
+        end
+        ref_cnt_update_en = 0;
+
+        #40
+        repeat(PACKED_CELL_NUM) begin
+            ref_cnt_update_en = 1;
             ref_cnt_update_addr = 1;
             #10;
+            ref_cnt_update_en = 1;
+            ref_cnt_update_addr = 6;
+            #10;
+        end
+        ref_cnt_update_en = 0;
+
+        #40
+        repeat(PACKED_CELL_NUM) begin
+            ref_cnt_update_en = 1;
+            ref_cnt_update_addr = 0;
+            #10;
+            ref_cnt_update_en = 1;
+            ref_cnt_update_addr = 2;
+            #10;
+            ref_cnt_update_en = 1;
+            ref_cnt_update_addr = 4;
+            #10
             ref_cnt_update_en = 1;
             ref_cnt_update_addr = 6;
             #10;

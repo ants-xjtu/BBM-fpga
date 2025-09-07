@@ -16,18 +16,23 @@ module dram_bucket_ref_cnt #(
     output reg free_dram_bucket,
     output reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned,
     // start signal
-    output reg running
+    output reg running,
+    // debug
+    output [CELL_NUM_WIDTH-1:0] d_ref_cnt_read
 );
 
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
-    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update = 0;
+    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update_r1 = 0;
+    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update_r2 = 0;
+    reg [CELL_NUM_WIDTH-1:0] ref_cnt_next = 0;
     reg ref_cnt_update_en_r1 = 0;
     reg ref_cnt_update_en_r2 = 0;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr_r1 = 0;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr_r2 = 0;
+    reg [1:0] sel = 0;
 
-    wire [CELL_NUM_WIDTH-1:0] ref_cnt_read = 0;
+    wire [CELL_NUM_WIDTH-1:0] ref_cnt_read;
 
     localparam BRAM_ADDR_WIDTH = 16;
     localparam BRAM_DATA_WIDTH = 5;
@@ -46,11 +51,14 @@ module dram_bucket_ref_cnt #(
     wire [BRAM_DATA_WIDTH-1:0] b_w_data;
     wire b_w_en;
 
-    assign b_r_addr = ref_cnt_update;
+    assign b_r_addr = ref_cnt_update_addr;
     assign ref_cnt_read = b_r_data;
     assign b_w_addr = (running) ? ref_cnt_update_addr_r2 : b_rst_addr;
-    assign b_w_data = (running) ? ref_cnt_update : b_rst_data;
+    assign b_w_data = (running) ? ref_cnt_update_r1 : b_rst_data;
     assign b_w_en = (running) ? ref_cnt_update_en_r2 : 1'b1;
+
+    // debug
+    assign d_ref_cnt_read = ref_cnt_read;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -86,17 +94,46 @@ module dram_bucket_ref_cnt #(
                 RUNNING: begin
                     running <= #TCQ 1;
                     if (ref_cnt_update_en_r1) begin
-                        if (ref_cnt_read == PACKED_CELL_NUM - 1) begin
-                            ref_cnt_update <= #TCQ 0;
+                        if (ref_cnt_next == PACKED_CELL_NUM - 1) begin
+                            ref_cnt_update_r1 <= #TCQ 0;
                             free_dram_bucket <= #TCQ 1;
                             dram_bucket_addr_returned <= #TCQ ref_cnt_update_addr_r1;
                         end
                         else begin
-                            ref_cnt_update <= #TCQ ref_cnt_read + 1;
+                            ref_cnt_update_r1 <= #TCQ ref_cnt_next + 1;
+                        end
+                    end
+
+                    ref_cnt_update_r2 <= #TCQ ref_cnt_update_r1;
+
+                    if (ref_cnt_update_en) begin
+                        if (ref_cnt_update_en_r1 && (ref_cnt_update_addr_r1 == ref_cnt_update_addr)) begin
+                            sel <= #TCQ 2'b01;
+                        end
+                        else if (ref_cnt_update_en_r2 && (ref_cnt_update_addr_r2 == ref_cnt_update_addr)) begin
+                            sel <= #TCQ 2'b10;
+                        end
+                        else begin
+                            sel <= #TCQ 2'b00;
                         end
                     end
                 end 
             endcase
+        end
+    end
+
+    always @(*) begin
+        if (sel == 2'b00) begin
+            ref_cnt_next = ref_cnt_read;
+        end
+        else if (sel == 2'b01) begin
+            ref_cnt_next = ref_cnt_update_r1;
+        end
+        else if (sel == 2'b10) begin
+            ref_cnt_next = ref_cnt_update_r2;
+        end
+        else begin
+            ref_cnt_next = ref_cnt_read;
         end
     end
 
