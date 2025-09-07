@@ -20,7 +20,7 @@ module sram_queue_manager #(
     // sram dequeue
     output sram_voq_pd_valid_out [0:PORT_NUM-1],
     output [PD_WIDTH-1:0] sram_voq_pd_out [0:PORT_NUM-1],
-    output sram_voq_pd_rd_out [0:PORT_NUM-1],
+    input sram_voq_pd_rd_out [0:PORT_NUM-1],
     // start signal
     output reg running
 );
