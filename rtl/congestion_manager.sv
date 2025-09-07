@@ -3,7 +3,7 @@
 module congestion_manager #(
     parameter PORT_NUM = 16,
     parameter PORT_WIDTH = 4,
-    parameter SRAM_ADDR_WIDTH = 13,
+    parameter SRAM_ADDR_WIDTH = 12,
     parameter PD_NUM_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
@@ -30,15 +30,15 @@ module congestion_manager #(
     output reg sram_voq_remove_congest_state [0:PORT_NUM-1],
     // control signal
     input sram_enqueue,
-    input [PORT_NUM-1:0] sram_enqueue_port,
+    input [PORT_WIDTH-1:0] sram_enqueue_port,
     input [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,
     input sram_dequeue,
-    input [PORT_NUM-1:0] sram_dequeue_port,
+    input [PORT_WIDTH-1:0] sram_dequeue_port,
     input [CELL_NUM_WIDTH-1:0] sram_dequeue_cell_num,
     input dram_enqueue,
-    input [3:0] dram_enqueue_packed_pkt_num,
+    input [CELL_NUM_WIDTH-1:0] dram_enqueue_packed_pkt_num,
     input dram_dequeue,
-    input [3:0] dram_dequeue_packed_pkt_num,
+    input [CELL_NUM_WIDTH-1:0] dram_dequeue_packed_pkt_num,
     input pkt_drop,
     input sram_write_en,
     input sram_read_en,
@@ -81,7 +81,7 @@ module congestion_manager #(
     reg [PD_NUM_WIDTH-1:0] buffered_pkt_sram_reg = 0;
     reg [PD_NUM_WIDTH-1:0] buffered_pkt_dram_reg = 0;
 
-    reg [SRAM_ADDR_WIDTH:0] sram_voq_len_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [SRAM_ADDR_WIDTH:0] sram_voq_len_reg [0:PORT_NUM-1];
     reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg = MAX_CELL_NUM;
     reg [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets_reg = MAX_DRAM_BUCKET_NUM;
 
@@ -89,8 +89,8 @@ module congestion_manager #(
     assign total_pkt = accepted_pkt_reg + dropped_pkt_reg;
     assign accepted_pkt = accepted_pkt_reg;
     assign dropped_pkt = dropped_pkt_reg;
-    assign buffered_pkt_sram = buffered_pkt_sram_reg;
-    assign buffered_pkt_dram = buffered_pkt_dram_reg;
+    assign sram_buffered_pkt = buffered_pkt_sram_reg;
+    assign dram_buffered_pkt = buffered_pkt_dram_reg;
 
     assign free_sram_cells = free_sram_cells_reg;
     assign sram_voq_len = sram_voq_len_reg;
@@ -192,7 +192,7 @@ module congestion_manager #(
             if (dram_enqueue && (~dram_dequeue)) begin
                 buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg + dram_enqueue_packed_pkt_num;
             end
-            else if ((~sram_enqueue) && sram_dequeue) begin
+            else if ((~dram_enqueue) && dram_dequeue) begin
                 buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg - dram_dequeue_packed_pkt_num;
             end
         end
