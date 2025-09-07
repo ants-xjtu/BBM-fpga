@@ -22,7 +22,7 @@ module dram_queue_manager #(
     // dram dequeue
     output dram_voq_pd_valid_out [0:PORT_NUM-1],
     output [PD_WIDTH-1:0] dram_voq_pd_out [0:PORT_NUM-1],
-    output dram_voq_pd_rd_out [0:PORT_NUM-1],
+    input dram_voq_pd_rd_out [0:PORT_NUM-1],
     // start signal
     output reg running
 );
@@ -66,7 +66,7 @@ module dram_queue_manager #(
                 internal_running[j] <= #TCQ 1;
                 if (dram_enqueue) begin
                     if (j == dram_enqueue_port) begin
-                        dram_voq_pd_in[j] <= #TCQ {dram_enqueue_wbuffer, dram_enqueue_bucket, 1'b0, dram_enqueue_port, dram_enqueue_cell_num};
+                        dram_voq_pd_in[j] <= #TCQ {dram_enqueue_wbuffer, dram_enqueue_bucket, 1'b1, dram_enqueue_port, dram_enqueue_cell_num};
                         dram_voq_pd_valid_in[j] <= #TCQ 1;
                     end
                     else begin

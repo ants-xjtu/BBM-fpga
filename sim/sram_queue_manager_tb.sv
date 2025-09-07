@@ -50,12 +50,12 @@ module sram_queue_manager_tb (
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
-        // pd in
+        // sram enqueue
         .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        // pd out
+        // sram dequeue
         .sram_voq_pd_valid_out(sram_voq_pd_valid_out),
         .sram_voq_pd_out(sram_voq_pd_out),
         .sram_voq_pd_rd_out(sram_voq_pd_rd_out),

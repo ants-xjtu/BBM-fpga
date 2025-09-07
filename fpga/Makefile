@@ -112,6 +112,7 @@ SIM_FILES += sim/prefetch_buffer_tb.sv
 # SIM_FILES += sim/prefetch_request_C_4_tb.sv
 SIM_FILES += sim/port_tx_queue_manager_tb.sv
 SIM_FILES += sim/sram_queue_manager_tb.sv
+SIM_FILES += sim/dram_queue_manager_tb.sv
 # SIM_FILES += sim/read_first_scheduler_tb.sv
 SIM_FILES += sim/req2axi_tb.sv
 SIM_FILES += sim/segmentation_N_1_tb.sv
