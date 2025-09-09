@@ -23,9 +23,9 @@ module prefetch_buffer_enqueue #(
     output dram_read_to_tx_rd_in,
     // cell out
     output [CELL_DATA_WIDTH-1:0] read_data_out,
-    output read_meta_out,
+    output [SRAM_READ_META_WIDTH-1:0] read_meta_out,
     output read_to_tx_out,
-    output read_to_tx_rd_out,
+    input read_to_tx_rd_out,
     // start signal
     output running
 );
@@ -48,6 +48,9 @@ module prefetch_buffer_enqueue #(
 
     assign sram_read_data_rd = sram_read_data_valid & sram_read_meta_valid & sram_read_to_tx_rd_out;
     assign dram_read_data_rd = dram_read_data_valid & dram_read_meta_valid & dram_read_to_tx_rd_out;
+
+    assign sram_read_meta_rd = sram_read_data_valid & sram_read_meta_valid & sram_read_to_tx_rd_out;
+    assign dram_read_meta_rd = dram_read_data_valid & dram_read_meta_valid & dram_read_to_tx_rd_out;
 
     // start signal
     wire sram_read_data_running;
