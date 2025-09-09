@@ -75,7 +75,7 @@ module port_tx_dequeue #(
     wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_start_addr;
 
     assign {location, port, cell_num} = pd_reg[CELL_NUM_WIDTH + PORT_WIDTH:0];
-    assign sram_start_buffer = pd_reg[SRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
+    assign sram_start_addr = pd_reg[SRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
     assign {wbuffer_start_addr, dram_bucket_addr} = pd_reg[DRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
 
     // output logic
