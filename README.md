@@ -85,7 +85,7 @@ HBM顶层模块，用于单独测试HBM，包括HBM接口，流量生成和时�
 片上SRAM + 片外HBM异构内存的路由器顶层模块，包括流量管理和HBM接口两大模块
 
 #### `switch_traffic_generator` module
- 
+  
 数据包流量生成器，作为路由器顶层模块的输入
 
 #### `hbm_traffic_generator` module
@@ -349,7 +349,7 @@ hybrid buffer router
 | on_chip_buffer.sv | ✅ | ✅ |
 | sram_data_distribution.sv | ✅ | 🚧 |
 | dram_packet_buffer.sv | ✅ | 🚧 |
-| dram_enqueue.sv | ✅ | 🚧 |
+| dram_enqueue.sv | ✅ | ✅ |
 | dram_dequeue.sv | ✅ | 🚧 |
 | dram_bucket_list.sv | ✅ | ✅ |
 | dram_bucket_ref_cnt.sv | ✅ | ✅ |
