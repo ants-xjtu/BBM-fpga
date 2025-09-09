@@ -26,16 +26,16 @@ module sram_to_dram_dequeue #(
     output reg running
 );
 
-    parameter IDLE = 2'b00;
-    parameter PD_FIRST = 2'b01;
-    parameter PD_LAST = 2'b10;
-    parameter PD_MID = 2'b11;
+    localparam IDLE = 2'b00;
+    localparam PD_FIRST = 2'b01;
+    localparam PD_LAST = 2'b10;
+    localparam PD_MID = 2'b11;
 
     localparam SRAM_PD_END = CELL_NUM_WIDTH + PORT_WIDTH + 1 + SRAM_ADDR_WIDTH;
 
-    reg [1:0] state = 0;
+    reg [1:0] state;
     reg [PD_WIDTH-1:0] pd_reg = 0; // registered PD
-    reg [CELL_NUM_WIDTH-1:0] cell_cnt = 0;
+    reg [CELL_NUM_WIDTH-1:0] cell_cnt;
 
     wire [CELL_NUM_WIDTH-1:0] cell_num;
     wire [PORT_WIDTH-1:0] port;
