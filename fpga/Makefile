@@ -96,7 +96,7 @@ IP_TCL_FILES += ip/ila_switch.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
 
 # Simulation
-# SIM_FILES = sim/admission_C_4_tb.sv
+SIM_FILES += sim/sram_enqueue_tb.sv
 SIM_FILES += sim/sram_cell_arbitrator_tb.sv
 SIM_FILES += sim/dram_cell_arbitrator_tb.sv
 # SIM_FILES += sim/egp_C_4_P_4_tb.sv

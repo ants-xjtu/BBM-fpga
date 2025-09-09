@@ -36,12 +36,12 @@ module sram_enqueue #(
     output reg running
     );
 
-    parameter IDLE = 3'b000;
-    parameter PD_JUDGE = 3'b001;
-    parameter PD_ENQ_SRAM = 3'b010;
-    parameter PD_ENQ_SRAM_LAST = 3'b011;
-    parameter PD_DROP = 3'b100;
-    parameter PD_DROP_LAST = 3'b101;
+    localparam IDLE = 3'b000;
+    localparam PD_JUDGE = 3'b001;
+    localparam PD_ENQ_SRAM = 3'b010;
+    localparam PD_ENQ_SRAM_LAST = 3'b011;
+    localparam PD_DROP = 3'b100;
+    localparam PD_DROP_LAST = 3'b101;
 
     reg [2:0] state = 0;
     reg [PORT_WIDTH-1:0] port_in_reg = 0;
