@@ -6,6 +6,7 @@ module sram_dequeue_scheduler #(
     parameter SRAM_ADDR_WIDTH = 12,
     parameter PREFETCH_ADDR_WIDTH = 10,
     parameter CELL_ID_WIDTH = 64,
+    parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -18,7 +19,7 @@ module sram_dequeue_scheduler #(
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer,
     input [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer,
     input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id,
-    input sram_read_to_tx_frist,
+    input sram_read_to_tx_first,
     input sram_dequeue_tx,
     output reg sram_read_to_tx_rd,
     // sram to dram dequeue
@@ -26,7 +27,7 @@ module sram_dequeue_scheduler #(
     input [PORT_WIDTH-1:0] sram_dequeue_dram_port,
     input [CELL_NUM_WIDTH-1:0] sram_dequeue_dram_cell_num,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer,
-    input sram_read_to_dram_frist,
+    input sram_read_to_dram_first,
     input sram_dequeue_dram,
     output reg sram_read_to_dram_rd,
     // sram read req out
@@ -43,18 +44,22 @@ module sram_dequeue_scheduler #(
     // start signal
     output reg running
 );
-
-    localparam PACKED_CELL_NUM = 30;
     
     reg sram_read_to_tx_reg = 0;
     reg [PORT_WIDTH-1:0] sram_dequeue_tx_port_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num_reg = 0;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_reg = 0;
+    reg [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_reg = 0;
+    reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_reg = 0;
+    reg sram_read_to_tx_first_reg;
+    reg sram_dequeue_tx_reg;
 
     reg sram_read_to_dram_reg = 0;
     reg [PORT_WIDTH-1:0] sram_dequeue_dram_port_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] sram_dequeue_dram_cell_num_reg = 0;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_reg = 0;
+    reg sram_read_to_dram_first_reg = 0;
+    reg sram_dequeue_dram_reg;
 
     reg next_gnt = 0;
     reg last_gnt = 0;
@@ -87,6 +92,8 @@ module sram_dequeue_scheduler #(
         sram_dequeue_prefetch_buffer_out = 0;
         sram_dequeue_cell_id_out = 0;
         sram_read_addr = 0;
+        sram_read_first = 0;
+        sram_dequeue = 0;
 
         if (last_pkt_tx_done) begin
             if (sram_read_to_tx_reg) begin
@@ -95,10 +102,10 @@ module sram_dequeue_scheduler #(
                 sram_dequeue_cell_num_out = sram_dequeue_tx_cell_num_reg;
                 sram_dequeue_port_out = sram_dequeue_tx_port_reg;
                 sram_read_addr = sram_dequeue_tx_start_buffer_reg;
-                sram_read_first = sram_read_to_tx_frist;
-                sram_dequeue = sram_dequeue_tx;
-                sram_dequeue_prefetch_buffer_out = sram_dequeue_tx_prefetch_buffer;
-                sram_dequeue_cell_id_out = sram_dequeue_tx_cell_id;
+                sram_read_first = sram_read_to_tx_first_reg;
+                sram_dequeue = sram_dequeue_tx_reg;
+                sram_dequeue_prefetch_buffer_out = sram_dequeue_tx_prefetch_buffer_reg;
+                sram_dequeue_cell_id_out = sram_dequeue_tx_cell_id_reg;
                 next_gnt = 0;
             end
             else if (sram_read_to_dram_reg) begin
@@ -107,8 +114,8 @@ module sram_dequeue_scheduler #(
                 sram_dequeue_cell_num_out = sram_dequeue_dram_cell_num_reg;
                 sram_dequeue_port_out = sram_dequeue_dram_port_reg;
                 sram_read_addr = sram_dequeue_dram_start_buffer_reg;
-                sram_read_first = sram_read_to_dram_frist;
-                sram_dequeue = sram_dequeue_dram;
+                sram_read_first = sram_read_to_dram_first_reg;
+                sram_dequeue = sram_dequeue_dram_reg;
                 next_gnt = 1;
             end
         end
@@ -120,10 +127,10 @@ module sram_dequeue_scheduler #(
                     sram_dequeue_cell_num_out = sram_dequeue_tx_cell_num_reg;
                     sram_dequeue_port_out = sram_dequeue_tx_port_reg;
                     sram_read_addr = sram_dequeue_tx_start_buffer_reg;
-                    sram_read_first = sram_read_to_tx_frist;
-                    sram_dequeue = sram_dequeue_tx;
-                    sram_dequeue_prefetch_buffer_out = sram_dequeue_tx_prefetch_buffer;
-                    sram_dequeue_cell_id_out = sram_dequeue_tx_cell_id;
+                    sram_read_first = sram_read_to_tx_first_reg;
+                    sram_dequeue = sram_dequeue_tx_reg;
+                    sram_dequeue_prefetch_buffer_out = sram_dequeue_tx_prefetch_buffer_reg;
+                    sram_dequeue_cell_id_out = sram_dequeue_tx_cell_id_reg;
                     next_gnt = 0;
                 end
             end
@@ -134,8 +141,8 @@ module sram_dequeue_scheduler #(
                     sram_dequeue_cell_num_out = sram_dequeue_dram_cell_num_reg;
                     sram_dequeue_port_out = sram_dequeue_dram_port_reg;
                     sram_read_addr = sram_dequeue_dram_start_buffer_reg;
-                    sram_read_first = sram_read_to_dram_frist;
-                    sram_dequeue = sram_dequeue_dram;
+                    sram_read_first = sram_read_to_dram_first_reg;
+                    sram_dequeue = sram_dequeue_dram_reg;
                     next_gnt = 1;
                 end
             end
@@ -186,12 +193,13 @@ module sram_dequeue_scheduler #(
                     sram_dequeue_tx_port_reg <= #TCQ sram_dequeue_tx_port;
                     sram_dequeue_tx_cell_num_reg <= #TCQ sram_dequeue_tx_cell_num;
                     sram_dequeue_tx_start_buffer_reg <= #TCQ sram_dequeue_tx_start_buffer;
+                    sram_dequeue_tx_prefetch_buffer_reg <= #TCQ sram_dequeue_tx_prefetch_buffer;
+                    sram_dequeue_tx_cell_id_reg <= #TCQ sram_dequeue_tx_cell_id;
+                    sram_read_to_tx_first_reg <= #TCQ sram_read_to_tx_first;
+                    sram_dequeue_tx_reg <= #TCQ sram_dequeue_tx;
                 end
                 else begin
                     sram_read_to_tx_reg <= #TCQ 0;
-                    sram_dequeue_tx_port_reg <= #TCQ 0;
-                    sram_dequeue_tx_cell_num_reg <= #TCQ 0;
-                    sram_dequeue_tx_start_buffer_reg <= #TCQ 0;
                 end
             end
 
@@ -201,12 +209,11 @@ module sram_dequeue_scheduler #(
                     sram_dequeue_dram_port_reg <= #TCQ sram_dequeue_dram_port;
                     sram_dequeue_dram_cell_num_reg <= #TCQ sram_dequeue_dram_cell_num;
                     sram_dequeue_dram_start_buffer_reg <= #TCQ sram_dequeue_dram_start_buffer;
+                    sram_read_to_dram_first_reg <= #TCQ sram_read_to_dram_first;
+                    sram_dequeue_dram_reg <= #TCQ sram_dequeue_dram;
                 end
                 else begin
                     sram_read_to_dram_reg <= #TCQ 0;
-                    sram_dequeue_dram_port_reg <= #TCQ 0;
-                    sram_dequeue_dram_cell_num_reg <= #TCQ 0;
-                    sram_dequeue_dram_start_buffer_reg <= #TCQ 0;
                 end
             end
         end
