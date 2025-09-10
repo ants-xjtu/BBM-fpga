@@ -70,7 +70,8 @@ module read_first_scheduler #(
 
     assign {wreq_dram_addr, wreq_wbuffer_addr} = wreq_reg;
     assign {rreq_meta, rreq_dram_addr, rreq_wbuffer_addr} = rreq_reg;
-    assign rreq_dram_bucket_addr = rreq_dram_addr[26:11];
+    assign rreq_dram_bucket_addr = rreq_dram_addr[21:6];
+    assign wreq_dram_bucket_addr = wreq_dram_addr[21:6];
     assign read_meta_out = {rreq_dram_bucket_addr, rreq_meta};
 
     always @(*) begin
