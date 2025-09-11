@@ -37,7 +37,7 @@ module read_first_scheduler #(
     input read_meta_wbuffer_rd,
     input read_meta_dram_rd,
     // map
-    input wbuffer_valid_map [0:WBUFFER_SIZE-1],
+    input [WBUFFER_SIZE-1:0] wbuffer_valid_map,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] wbuffer_id_map [0:WBUFFER_SIZE-1],
     // start signal
     output reg running

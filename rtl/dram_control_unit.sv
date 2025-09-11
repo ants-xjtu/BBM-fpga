@@ -18,7 +18,7 @@ module dram_control_unit #(
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
-    parameter TCQ
+    parameter TCQ = 1
 )(
     // clock and reset
     input clk,
@@ -35,8 +35,6 @@ module dram_control_unit #(
     input [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr,
     input [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr,
     input [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr,
-    input [DRAM_BUCKET_ADDR_WIDTH-1:0] rd_dram_bucket_addr,
-    input rd_dram_bucket_free_en,
     output rreq_in_rd,
     // data read to tx
     output [CELL_DATA_WIDTH-1:0] rdata_out,
@@ -79,7 +77,7 @@ module dram_control_unit #(
     wire [BURST_LENGTH-1:0] burst_len = (CELL_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
 
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wr_dram_bucket_addr;
-    assign wr_dram_bucket_addr = wr_dram_addr[26:11];
+    assign wr_dram_bucket_addr = wr_dram_addr[21:6];
 
     // req sched out
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_dram_addr;
@@ -88,7 +86,7 @@ module dram_control_unit #(
     wire [DRAM_READ_META_WIDTH-1:0] req_read_meta;
 
     // wbuffer map
-    reg [WBUFFER_SIZE-1:0] wbuffer_valid_map = '{default: 0};
+    reg [WBUFFER_SIZE-1:0] wbuffer_valid_map = 0;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] wbuffer_id_map [0:WBUFFER_SIZE-1] = '{default: 0};
 
     // wbuffer read req
@@ -375,7 +373,7 @@ module dram_control_unit #(
         .read_meta_wbuffer_rd(read_meta_fifo_wbuffer_wdata_rd),
         .read_meta_dram_rd(read_meta_fifo_dram_wdata_rd),
         .wbuffer_valid_map(wbuffer_valid_map),
-        .wbuffer_pd_id_map(wbuffer_pd_id_map),
+        .wbuffer_id_map(wbuffer_id_map),
         .running(scheduler_running)
     );
 

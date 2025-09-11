@@ -40,7 +40,7 @@ module read_first_scheduler_tb(
     reg read_meta_wbuffer_rd;
     reg read_meta_dram_rd;
     // map
-    reg wbuffer_valid_map [0:WBUFFER_SIZE-1];
+    reg  [WBUFFER_SIZE-1:0] wbuffer_valid_map;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] wbuffer_id_map [0:WBUFFER_SIZE-1];
     // start signal
     wire running;
