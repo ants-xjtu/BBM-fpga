@@ -90,7 +90,10 @@ module port_tx_dequeue #(
     assign dram_dequeue_bucket = dram_bucket_addr;
     assign dram_dequeue_wbuffer = wbuffer_start_addr;
 
-    assign pd_out = {start_prefetch_buffer_reg, port, cell_num};
+    wire [CELL_NUM_WIDTH-1:0] cell_num_out;
+    assign cell_num_out = (location == SRAM)? cell_num : CELL_NUM_PER_PD;
+
+    assign pd_out = {start_prefetch_buffer_reg, port, cell_num_out};
     assign pd_port = port;
 
     always @(*) begin

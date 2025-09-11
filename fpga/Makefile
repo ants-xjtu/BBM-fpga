@@ -113,6 +113,7 @@ SIM_FILES += sim/integration_N_1_tb.sv
 SIM_FILES += sim/integration_N_4_tb.sv
 SIM_FILES += sim/prefetch_buffer_tb.sv
 SIM_FILES += sim/port_tx_dequeue_tb.sv
+SIM_FILES += sim/prefetch_buffer_manager_tb.sv
 SIM_FILES += sim/prefetch_buffer_enqueue_tb.sv
 SIM_FILES += sim/port_tx_queue_manager_tb.sv
 SIM_FILES += sim/port_tx_scheduler_tb.sv

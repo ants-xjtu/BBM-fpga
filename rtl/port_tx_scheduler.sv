@@ -101,7 +101,7 @@ module port_tx_scheduler #(
     assign d_port_tx_r4 = port_tx_r4;
 
     assign port_tx = port_tx_r4;
-    assign pd_tx = pd_rd_in[port_tx] && pd_valid_in_reg[port_tx];
+    assign pd_tx = (port_tx >= PORT_NUM) ? 1'b0 : (pd_rd_in[port_tx] && pd_valid_in_reg[port_tx]);
 
     assign d_cell_cnt = cell_cnt;
 

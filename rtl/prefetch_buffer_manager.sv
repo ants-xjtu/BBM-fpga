@@ -14,6 +14,7 @@ module prefetch_buffer_manager #(
     parameter CELL_NUM_WIDTH = 5,
     parameter READ_DATA_FIFO_DEPTH = 32,
     parameter PACKED_CELL_NUM = 30,
+    parameter PORT_RATE = "100G",
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 )(
@@ -55,37 +56,14 @@ module prefetch_buffer_manager #(
     output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr,
     output [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
     // start signal
-    output running
+    output running,
     // debug
-    // output d_cell_write_prefetch_en,
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_write_prefetch_addr,
-    // output [CELL_DATA_WIDTH-1:0] d_cell_write_prefetch_data,
-    // output d_cell_read_prefetch_en,
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_read_prefetch_addr,
-    // output [CELL_DATA_WIDTH-1:0] d_cell_read_prefetch_data,
-    // output [PD_WIDTH-1:0] d_pd_prefetch,
-    // output d_pd_prefetch_valid,
-    // output [PORT_WIDTH-1:0] d_pd_prefetch_port,
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_cell_next_prefetch_addr,
-    // output d_egp_cell_data_valid [0:PORT_NUM-1],
-    // output d_egp_cell_next_read_addr_valid [0:PORT_NUM-1],
-    // output [CELL_DATA_WIDTH-1:0] d_egp_cell_read_data [0:PORT_NUM-1],
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_next_read_addr [0:PORT_NUM-1],
-    // output [255:0] d_cell_rdy_map,
-    // output d_alloc_prefetch,
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_last_free_addr,
-    // output d_egp_cell_valid_out [0:PORT_NUM-1],
-    // output d_egp_pd_valid_out [0:PORT_NUM-1],
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_head [0:PORT_NUM-1],
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_tail [0:PORT_NUM-1],
-    // output d_egp_addr_valid [0:PORT_NUM-1],
-    // output [1:0] d_egp_state [0:PORT_NUM-1],
-    // output [PORT_WIDTH-1:0] d_egp_cnt [0:PORT_NUM-1],
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_egp_cell_read_addr [0:PORT_NUM-1],
-    // output d_egp_cell_read_en [0:PORT_NUM-1],
-    // output [PORT_WIDTH-1:0] d_port_en,
-    // output [PORT_WIDTH-1:0] d_port_enabled,
-    // output [CELL_PREFETCH_ADDR_WIDTH-1:0] d_next_alloc_prefetch_addr
+    output d_internal_running,
+    output d_port_tx_dequeue_running,
+    output d_prefetch_buffer_enqueue_running,
+    output d_prefetch_buffer_running,
+    output d_port_tx_queue_manager_running,
+    output d_port_tx_scheduler_running
     );
 
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH; // number of cells in prefetch buffer
@@ -132,6 +110,11 @@ module prefetch_buffer_manager #(
         rst_port_tx_queue_manager_n <= #TCQ rst_n;
     end
 
+    always @(posedge clk) begin
+        rst_int_r1_n <= #TCQ rst_n;
+        rst_int_r2_n <= #TCQ rst_int_r1_n;
+    end
+
     // port tx pd dequeue
     wire [PD_WIDTH-1:0] pd_tx_enqueued;
     wire [PORT_WIDTH-1:0] pd_tx_enqueue_port;
@@ -156,7 +139,8 @@ module prefetch_buffer_manager #(
 
     // cell read from prefetch buffer
     wire [CELL_DATA_WIDTH-1:0] cell_read_data;
-    reg cell_read_en = 0;
+    reg cell_read_en_r1 = 0;
+    reg cell_read_en_r2 = 0;
     wire cell_tx_en;
     wire [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr;
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r1 = 0;
@@ -168,15 +152,17 @@ module prefetch_buffer_manager #(
     // cell read reg
     always @(posedge clk) begin
         if (~rst_int_r2_n) begin
-            cell_read_en <= #TCQ 0;
+            cell_read_en_r1 <= #TCQ 0;
+            cell_read_en_r2 <= #TCQ 0;
         end
         else begin
+            cell_read_en_r2 <= #TCQ cell_read_en_r1;
             if (cell_tx_en && cell_rdy_map[cell_read_addr]) begin
-                cell_read_en <= #TCQ 1;
+                cell_read_en_r1 <= #TCQ 1;
                 cell_read_addr_r1 <= #TCQ cell_read_addr;
             end
             else begin
-                cell_read_en <= #TCQ 0;
+                cell_read_en_r1 <= #TCQ 0;
                 cell_read_addr_r1 <= #TCQ 0;                 
             end
         end
@@ -188,7 +174,7 @@ module prefetch_buffer_manager #(
             cell_rdy_map <= #TCQ 0;
         end
         else begin
-            if (cell_read_en) begin
+            if (cell_read_en_r1) begin
                 cell_rdy_map[cell_read_addr_r1] <= #TCQ 0;
             end
             if (cell_write_en) begin
@@ -203,7 +189,7 @@ module prefetch_buffer_manager #(
         end
         else begin
             next_allocated_prefetch_addr_r1 <= #TCQ next_allocated_prefetch_addr;
-            port_tx_in <= #TCQ cell_read_en;
+            port_tx_in <= #TCQ cell_read_en_r2;
         end
     end
 
@@ -214,6 +200,13 @@ module prefetch_buffer_manager #(
     wire prefetch_buffer_running;
     wire port_tx_queue_manager_running;
     wire port_tx_scheduler_running;
+
+    assign d_internal_running = internal_running;
+    assign d_port_tx_dequeue_running = port_tx_dequeue_running;
+    assign d_prefetch_buffer_enqueue_running = prefetch_buffer_enqueue_running;
+    assign d_prefetch_buffer_running = prefetch_buffer_running;
+    assign d_port_tx_queue_manager_running = port_tx_queue_manager_running;
+    assign d_port_tx_scheduler_running = port_tx_scheduler_running;
 
     assign running = internal_running &
         port_tx_dequeue_running &
@@ -236,7 +229,7 @@ module prefetch_buffer_manager #(
     wire pd_tx_dequeue [0:PORT_NUM-1];
     wire pd_tx_dequeue_rd [0:PORT_NUM-1];
 
-    assign free_prefetch = cell_read_en;
+    assign free_prefetch = cell_read_en_r1;
 
     port_tx_dequeue #(
         .PD_WIDTH(PD_WIDTH),
@@ -304,7 +297,7 @@ module prefetch_buffer_manager #(
         .dram_read_data_in(dram_read_data_in),
         .dram_read_meta_in(dram_read_meta_in),
         .dram_read_to_tx_in(dram_read_to_tx_in),
-        .dram_read_to_tx_rd_in(dram_read_to_tx_in),
+        .dram_read_to_tx_rd_in(dram_read_to_tx_rd_in),
         // cell out
         .read_data_out(cell_write_data),
         .read_meta_out(cell_write_meta),
@@ -342,7 +335,7 @@ module prefetch_buffer_manager #(
         .PORT_NUM(PORT_NUM),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .PORT_RATE("100G"),
+        .PORT_RATE(PORT_RATE),
         .TCQ(TCQ)
     ) port_tx_scheduler_i (
         // clock and reset
@@ -373,7 +366,7 @@ module prefetch_buffer_manager #(
     ) prefetch_buffer_i (
         .clk(clk),
         .rst_n(rst_prefetch_buffer_r2_n),
-        .rd_en(cell_read_en),
+        .rd_en(cell_read_en_r1),
         .r_addr(cell_read_addr_r1),
         .r_data(cell_read_data),
         .wr_en(cell_write_en),
