@@ -180,6 +180,10 @@ FWFT模式工作的队列模板
 
 队列管理模块，包括片上队列管理，片外队列管理，队列信息管理和调度模块
 
+#### `queue_info_manager` module
+
+队列信息管理模块，管理队列状态，credits等
+
 #### `sram_queue_manager` module
 
 片上队列管理模块，管理所有存放在片上的数据包的入队和出队等
@@ -275,6 +279,7 @@ hybrid buffer router
 │       │    │       │   └── dram_cell_arbitartor.sv    : dram_cell_arbitrator module
 │       │    │       └── dram_load_balance.sv           : dram_load_balance module
 │       │    ├── queue_manager.sv                       : queue_manager module
+│       │    │   ├── queue_info_manager.sv              : queue_info_manager module
 │       │    │   ├── sram_queue_manager.sv              : sram_queue_manager module
 │       │    │   ├── dram_queue_manager.sv              : dram_queue_manager module
 │       │    │   ├── port_tx_credit_scheduler.sv        : port_tx_queue_manager module
@@ -360,6 +365,7 @@ hybrid buffer router
 | dram_cell_arbitrator.sv | ✅ | ✅ |
 | dram_load_balance.sv | ✅ | ✅ |
 | queue_manager.sv | ✅ | 🚧 |
+| queue_info_manager.sv | ✅ | ✅ |
 | sram_queue_manager.sv | ✅ | ✅ |
 | dram_queue_manager.sv | ✅ | ✅ |
 | port_tx_credit_scheduler.sv | ✅ | ✅ |
