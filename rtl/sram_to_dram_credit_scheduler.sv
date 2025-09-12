@@ -71,7 +71,12 @@ module sram_to_dram_credit_scheduler #(
                     pd_rd_in[i] = 1;
                 end
                 else begin
-                    pd_rd_in[i] = sram_to_dram_pd_rd && (next_gnt == i);
+                    if (pd_valid_in_reg[i]) begin
+                        pd_rd_in[i] = sram_to_dram_pd_rd && (next_gnt == i);
+                    end
+                    else begin
+                        pd_rd_in[i] = 1;
+                    end
                 end
             end
         end
@@ -82,7 +87,12 @@ module sram_to_dram_credit_scheduler #(
                 end
                 else begin
                     if (sram_voq_state[i] == CONGEST) begin
-                        pd_rd_in[i] = 0;
+                        if (pd_valid_in_reg[i]) begin
+                            pd_rd_in[i] = 0;
+                        end
+                        else begin
+                            pd_rd_in[i] = 1;
+                        end
                     end
                     else begin
                         pd_rd_in[i] = 1;
@@ -139,14 +149,14 @@ module sram_to_dram_credit_scheduler #(
             if (pd_valid_in_reg[last_port_tx] &&
                 (sram_to_dram_credit >= sram_to_dram_credit_request) &&
                 (sram_read_to_dram_credit >= sram_read_to_dram_credit_request)) begin
-                next_gnt = turn;
+                next_gnt = last_port_tx;
                 sram_to_dram_pd_valid = 1;
-                sram_to_dram_pd = pd_in_reg[turn];
+                sram_to_dram_pd = pd_in_reg[last_port_tx];
             end
         end
     end
 
-    assign alloc_dram_bucket = sram_to_dram_pd_valid && sram_to_dram_pd_rd && (cnt == PACKED_CELL_NUM - 1);
+    assign alloc_dram_bucket = sram_to_dram_pd_valid && sram_to_dram_pd_rd && (cnt == PACKED_CELL_NUM - 3);
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -160,7 +170,7 @@ module sram_to_dram_credit_scheduler #(
             running <= #TCQ 1;
             if (sram_to_dram_pd_valid && sram_to_dram_pd_rd) begin
                 last_port_tx <= #TCQ next_gnt;
-                if (cnt == PACKED_CELL_NUM - 1) begin
+                if (cnt == PACKED_CELL_NUM - 3) begin
                     cnt <= #TCQ 0;
                     last_pkt_tx_done <= #TCQ 1;
                     last_gnt <= #TCQ next_gnt;
