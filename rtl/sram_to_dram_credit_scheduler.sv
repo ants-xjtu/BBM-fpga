@@ -46,7 +46,7 @@ module sram_to_dram_credit_scheduler #(
 
     reg [CELL_NUM_WIDTH-1:0] cnt = 0;
 
-    reg [PORT_WIDTH:0] last_gnt = 0;
+    reg [PORT_WIDTH:0] last_gnt = PORT_NUM-1;
     reg [PORT_WIDTH:0] next_gnt = 0;
 
     reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
@@ -164,6 +164,7 @@ module sram_to_dram_credit_scheduler #(
             for (i = 0; i < PORT_NUM; i++) begin
                 pd_valid_in_reg[i] <= #TCQ 0; 
             end
+            last_gnt <= #TCQ PORT_NUM-1;
             running <= #TCQ 0;
         end
         else begin

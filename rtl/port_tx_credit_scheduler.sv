@@ -41,14 +41,16 @@ module port_tx_credit_scheduler #(
     // queue state
     input [1:0] sram_voq_state [0:PORT_NUM-1],
     // start signal
-    output reg running
+    output reg running,
+    // debug
+    output [1:0] d_voq
 );
 
     localparam SRAM = 2'b00;
     localparam CONGEST = 2'b01;
     localparam DRAM = 2'b10;
 
-    reg [PORT_WIDTH:0] last_gnt = 0;
+    reg [PORT_WIDTH:0] last_gnt = PORT_NUM - 1;
     reg [PORT_WIDTH:0] next_gnt = 0;
 
     reg [PD_WIDTH-1:0] sram_voq_pd_in_reg [0:PORT_NUM-1] = '{default: 0};
@@ -57,19 +59,21 @@ module port_tx_credit_scheduler #(
     reg [PD_WIDTH-1:0] dram_voq_pd_in_reg [0:PORT_NUM-1] = '{default: 0};
     reg dram_voq_pd_valid_in_reg [0:PORT_NUM-1] = '{default: 0};
 
+    reg [1:0] voq;
+    assign d_voq = voq;
+
     assign sram_read_to_tx_credit_consumed = 3;
-    assign dram_read_to_tx_credit_consumed = 3;
-    assign decrease_sram_read_to_tx_credit = port_tx_pd_valid && port_tx_pd_rd;
-    assign decrease_sram_to_dram_credit = port_tx_pd_valid && port_tx_pd_rd;
+    assign dram_read_to_tx_credit_consumed = PACKED_CELL_NUM;
+    assign decrease_sram_read_to_tx_credit = port_tx_pd_valid && port_tx_pd_rd && (voq == SRAM);
+    assign decrease_dram_read_to_tx_credit = port_tx_pd_valid && port_tx_pd_rd && (voq == DRAM);
 
     reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit_request = 3;
-    reg [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_request = 30;
+    reg [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_request = PACKED_CELL_NUM;
     reg [PREFETCH_ADDR_WIDTH:0] sram_port_tx_credit_request = 3;
-    reg [PREFETCH_ADDR_WIDTH:0] dram_port_tx_credit_request = 30;
+    reg [PREFETCH_ADDR_WIDTH:0] dram_port_tx_credit_request = PACKED_CELL_NUM;
 
     integer i;
-
-    reg voq;
+    
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             port_tx_credit_consumed[i] = 3;
@@ -86,7 +90,7 @@ module port_tx_credit_scheduler #(
         for (i = 0; i < PORT_NUM; i++) begin
             if (next_gnt == i) begin
                 if (voq == DRAM) begin
-                    decrease_dram_voq_balance[i] = 1;
+                    decrease_dram_voq_balance[i] = port_tx_pd_valid && port_tx_pd_rd;
                     dram_voq_balance_consumed[i] = PACKED_CELL_NUM;
                 end
                 else begin
@@ -152,7 +156,7 @@ module port_tx_credit_scheduler #(
                 // sched from dram
                 if (dram_voq_pd_valid_in_reg[turn] &&
                     (port_tx_credit[turn] >= dram_port_tx_credit_request) &&
-                    (sram_read_to_tx_credit >= sram_read_to_tx_credit_request) &&
+                    (dram_read_to_tx_credit >= dram_read_to_tx_credit_request) &&
                     ~found) begin
                     found = 1;
                     next_gnt = turn;
@@ -169,6 +173,7 @@ module port_tx_credit_scheduler #(
             for (i = 0; i < PORT_NUM; i++) begin
                 dram_voq_pd_valid_in_reg[i] <= #TCQ 0;
             end
+            last_gnt <= #TCQ PORT_NUM - 1;
             running <= #TCQ 0;
         end
         else begin
