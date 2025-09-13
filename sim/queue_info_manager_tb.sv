@@ -65,7 +65,7 @@ module queue_info_manager_tb (
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH)
-    ) queue_info_manager_i (
+    ) UUT (
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -383,7 +383,6 @@ module queue_info_manager_tb (
                 sram_voq_remove_congest_state[0] = 1;
                 sram_voq_enter_congest_state[0] = 0;
             end
-
         join
     end
 

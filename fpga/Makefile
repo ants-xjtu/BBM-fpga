@@ -119,6 +119,7 @@ SIM_FILES += sim/prefetch_buffer_enqueue_tb.sv
 SIM_FILES += sim/port_tx_queue_manager_tb.sv
 SIM_FILES += sim/port_tx_scheduler_tb.sv
 SIM_FILES += sim/queue_info_manager_tb.sv
+SIM_FILES += sim/queue_manager_tb.sv
 SIM_FILES += sim/sram_queue_manager_tb.sv
 SIM_FILES += sim/dram_queue_manager_tb.sv
 SIM_FILES += sim/sram_to_dram_credit_scheduler_tb.sv

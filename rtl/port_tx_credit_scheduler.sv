@@ -76,7 +76,12 @@ module port_tx_credit_scheduler #(
     
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            port_tx_credit_consumed[i] = 3;
+            if (voq == SRAM) begin
+                port_tx_credit_consumed[i] = 3;
+            end
+            else begin
+                port_tx_credit_consumed[i] = PACKED_CELL_NUM;
+            end
             if (next_gnt == i) begin
                 decrease_port_tx_credit[i] = port_tx_pd_valid && port_tx_pd_rd;
             end
@@ -115,7 +120,7 @@ module port_tx_credit_scheduler #(
                     sram_voq_pd_rd_in[i] = port_tx_pd_rd && (next_gnt == i) && (voq == SRAM);
                 end
                 else begin
-                    sram_voq_pd_rd_in[i] = port_tx_pd_rd;
+                    sram_voq_pd_rd_in[i] = 1;
                 end
             end
             
@@ -123,7 +128,7 @@ module port_tx_credit_scheduler #(
                 dram_voq_pd_rd_in[i] = port_tx_pd_rd && (next_gnt == i) && (voq == DRAM);
             end
             else begin
-                dram_voq_pd_rd_in[i] = port_tx_pd_rd;
+                dram_voq_pd_rd_in[i] = 1;
             end
         end
     end
