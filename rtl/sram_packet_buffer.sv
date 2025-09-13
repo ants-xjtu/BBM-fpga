@@ -9,6 +9,7 @@ module sram_packet_buffer #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
     parameter PREFETCH_ADDR_WIDTH = 10,
     parameter CELL_ID_WIDTH = 64,
+    parameter PACKED_CELL_NUM = 30,
     localparam READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 ) (
@@ -40,7 +41,7 @@ module sram_packet_buffer #(
     input [PORT_NUM-1:0] sram_dequeue_tx_port_in,
     input [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
-    input [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_addr_in,
+    input [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_in,
     input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
@@ -51,8 +52,8 @@ module sram_packet_buffer #(
     input sram_read_to_dram_first_in,
     input sram_dequeue_dram_in,
     output sram_dequeue_out,
-    output sram_dequeue_cell_num_out,
-    output sram_dequeue_port_out,
+    output [CELL_NUM_WIDTH-1:0] sram_dequeue_cell_num_out,
+    output [PORT_WIDTH-1:0] sram_dequeue_port_out,
     // sram read data
     output sram_read_to_tx_out,
     output sram_read_to_dram_out,
@@ -131,17 +132,19 @@ module sram_packet_buffer #(
             sram_read_to_dram_in_reg <= #TCQ 0;
         end
         else begin
-            if (sram_read_en) begin
-                sram_read_port_in_reg <= #TCQ sram_read_port;
-                sram_read_to_tx_in_reg <= #TCQ sram_read_to_tx;
-                sram_read_to_dram_in_reg <= #TCQ sram_read_to_dram;
-                sram_read_meta_in_reg <= #TCQ {sram_read_prefetch_addr, sram_read_cell_id};
-            end
-            else begin
-                sram_read_port_in_reg <= #TCQ 0;
-                sram_read_to_tx_in_reg <= #TCQ 0;
-                sram_read_to_dram_in_reg <= #TCQ 0;
-                sram_read_meta_in_reg <= #TCQ 0;
+            if (sram_read_rd) begin
+                if (sram_read_en) begin
+                    sram_read_port_in_reg <= #TCQ sram_read_port;
+                    sram_read_to_tx_in_reg <= #TCQ sram_read_to_tx;
+                    sram_read_to_dram_in_reg <= #TCQ sram_read_to_dram;
+                    sram_read_meta_in_reg <= #TCQ {sram_read_prefetch_addr, sram_read_cell_id};
+                end
+                else begin
+                    sram_read_port_in_reg <= #TCQ 0;
+                    sram_read_to_tx_in_reg <= #TCQ 0;
+                    sram_read_to_dram_in_reg <= #TCQ 0;
+                    sram_read_meta_in_reg <= #TCQ 0;
+                end
             end
         end
     end
@@ -192,6 +195,7 @@ module sram_packet_buffer #(
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) sram_dequeue_i (
         // clock and reset
@@ -202,7 +206,7 @@ module sram_packet_buffer #(
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_cell_num_in(sram_dequeue_tx_cell_num_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
-        .sram_dequeue_tx_prefetch_addr_in(sram_dequeue_tx_prefetch_addr_in),
+        .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer_in),
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
@@ -216,7 +220,7 @@ module sram_packet_buffer #(
         .sram_dequeue(sram_dequeue),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_cell_num_out(sram_dequeue_cell_num_out),
-        .sram_dequeue_prefetch_addr_out(sram_read_prefetch_addr),
+        .sram_dequeue_prefetch_buffer_out(sram_read_prefetch_addr),
         .sram_dequeue_cell_id_out(sram_read_cell_id),
         .sram_read_to_dram_out(sram_read_to_dram),
         .sram_read_to_tx_out(sram_read_to_tx),

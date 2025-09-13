@@ -97,6 +97,7 @@ IP_TCL_FILES += ip/ila_switch.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
 
 # Simulation
+SIM_FILES += sim/sram_packet_buffer_tb.sv
 SIM_FILES += sim/sram_enqueue_tb.sv
 SIM_FILES += sim/sram_dequeue_tb.sv
 SIM_FILES += sim/sram_dequeue_scheduler_tb.sv
