@@ -51,39 +51,39 @@ module congestion_manager #(
     localparam MAX_CELL_NUM = 1 << SRAM_ADDR_WIDTH;
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
-    // reset tree
-    (* keep = "true" *) reg rst_accepted_pkt_n = 0;
-    (* keep = "true" *) reg rst_dropped_pkt_n = 0;
-    (* keep = "true" *) reg rst_buffered_pkt_sram_n = 0;
-    (* keep = "true" *) reg rst_buffered_pkt_dram_n = 0;
-    (* keep = "true" *) reg rst_sram_voq_len_n [0:PORT_NUM-1] = '{default: 0};
-    (* keep = "true" *) reg rst_free_sram_cells_n = 0;
-    (* keep = "true" *) reg rst_free_dram_buckets_n = 0;
-    (* keep = "true" *) reg rst_int_n = 0;
+    // // reset tree
+    // (* keep = "true" *) reg rst_accepted_pkt_n = 0;
+    // (* keep = "true" *) reg rst_dropped_pkt_n = 0;
+    // (* keep = "true" *) reg rst_buffered_pkt_sram_n = 0;
+    // (* keep = "true" *) reg rst_buffered_pkt_dram_n = 0;
+    // (* keep = "true" *) reg rst_sram_voq_len_n [0:PORT_NUM-1] = '{default: 0};
+    // (* keep = "true" *) reg rst_free_sram_cells_n = 0;
+    // (* keep = "true" *) reg rst_free_dram_buckets_n = 0;
+    // (* keep = "true" *) reg rst_int_n = 0;
 
     integer i;
-    always @(posedge clk) begin
-        rst_accepted_pkt_n <= #TCQ rst_n;
-        rst_dropped_pkt_n <= #TCQ rst_n;
-        rst_buffered_pkt_sram_n <= #TCQ rst_n;
-        rst_buffered_pkt_dram_n <= #TCQ rst_n;
-        rst_free_sram_cells_n <= #TCQ rst_n;
-        rst_free_dram_buckets_n <= #TCQ rst_n;
-        for (i = 0; i < PORT_NUM; i++) begin
-            rst_sram_voq_len_n[i] <= #TCQ rst_n;
-        end
-        rst_int_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_accepted_pkt_n <= #TCQ rst_n;
+    //     rst_dropped_pkt_n <= #TCQ rst_n;
+    //     rst_buffered_pkt_sram_n <= #TCQ rst_n;
+    //     rst_buffered_pkt_dram_n <= #TCQ rst_n;
+    //     rst_free_sram_cells_n <= #TCQ rst_n;
+    //     rst_free_dram_buckets_n <= #TCQ rst_n;
+    //     for (i = 0; i < PORT_NUM; i++) begin
+    //         rst_sram_voq_len_n[i] <= #TCQ rst_n;
+    //     end
+    //     rst_int_n <= #TCQ rst_n;
+    // end
 
     // internal counters
-    reg [PD_NUM_WIDTH-1:0] accepted_pkt_reg = 0;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_reg = 0;
-    reg [PD_NUM_WIDTH-1:0] buffered_pkt_sram_reg = 0;
-    reg [PD_NUM_WIDTH-1:0] buffered_pkt_dram_reg = 0;
-
+    // need reset
+    reg [PD_NUM_WIDTH-1:0] accepted_pkt_reg;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_reg;
+    reg [PD_NUM_WIDTH-1:0] buffered_pkt_sram_reg;
+    reg [PD_NUM_WIDTH-1:0] buffered_pkt_dram_reg;
     reg [SRAM_ADDR_WIDTH:0] sram_voq_len_reg [0:PORT_NUM-1];
-    reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg = MAX_CELL_NUM;
-    reg [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets_reg = MAX_DRAM_BUCKET_NUM;
+    reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
+    reg [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets_reg;
 
     // outputs
     assign total_pkt = accepted_pkt_reg + dropped_pkt_reg;
@@ -110,9 +110,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_int_n) begin
+        if (~rst_n) begin
             running <= #TCQ 0;
         end
+        // if (~rst_int_n) begin
+        //     running <= #TCQ 0;
+        // end
         else begin
             running <= #TCQ 1;
         end
@@ -120,9 +123,12 @@ module congestion_manager #(
 
     always @(posedge clk) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (~rst_sram_voq_len_n[i]) begin
+            if (~rst_n) begin
                 sram_voq_len_reg[i] <= #TCQ 0;
             end
+            // if (~rst_sram_voq_len_n[i]) begin
+            //     sram_voq_len_reg[i] <= #TCQ 0;
+            // end
             else begin
                 if (sram_enqueue && sram_dequeue) begin
                     if (sram_enqueue_port != sram_dequeue_port) begin
@@ -149,9 +155,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_accepted_pkt_n) begin
+        if (~rst_n) begin
             accepted_pkt_reg <= #TCQ 0;
         end
+        // if (~rst_accepted_pkt_n) begin
+        //     accepted_pkt_reg <= #TCQ 0;
+        // end
         else begin
             if (sram_enqueue) begin
                 accepted_pkt_reg <= #TCQ accepted_pkt_reg + 1;
@@ -160,9 +169,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_dropped_pkt_n) begin
+        if (~rst_n) begin
             dropped_pkt_reg <= #TCQ 0;
         end
+        // if (~rst_dropped_pkt_n) begin
+        //     dropped_pkt_reg <= #TCQ 0;
+        // end
         else begin
             if (pkt_drop) begin
                 dropped_pkt_reg <= #TCQ dropped_pkt_reg + 1;
@@ -171,9 +183,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_buffered_pkt_sram_n) begin
+        if (~rst_n) begin
             buffered_pkt_sram_reg <= #TCQ 0;
         end
+        // if (~rst_buffered_pkt_sram_n) begin
+        //     buffered_pkt_sram_reg <= #TCQ 0;
+        // end
         else begin
             if (sram_enqueue && (~sram_dequeue)) begin
                 buffered_pkt_sram_reg <= #TCQ buffered_pkt_sram_reg + 1;
@@ -185,9 +200,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_buffered_pkt_dram_n) begin
+        if (~rst_n) begin
             buffered_pkt_dram_reg <= #TCQ 0;
         end
+        // if (~rst_buffered_pkt_dram_n) begin
+        //     buffered_pkt_dram_reg <= #TCQ 0;
+        // end
         else begin
             if (dram_enqueue && (~dram_dequeue)) begin
                 buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg + dram_enqueue_packed_pkt_num;
@@ -199,9 +217,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_free_sram_cells_n) begin
+        if (~rst_n) begin
             free_sram_cells_reg <= #TCQ MAX_CELL_NUM;
         end
+        // if (~rst_free_sram_cells_n) begin
+        //     free_sram_cells_reg <= #TCQ MAX_CELL_NUM;
+        // end
         else begin
             if (sram_write_en && sram_read_en) begin
                 free_sram_cells_reg <= #TCQ free_sram_cells_reg;
@@ -216,9 +237,12 @@ module congestion_manager #(
     end
 
     always @(posedge clk) begin
-        if (~rst_free_dram_buckets_n) begin
+        if (~rst_n) begin
             free_dram_buckets_reg <= #TCQ MAX_DRAM_BUCKET_NUM;
         end
+        // if (~rst_free_dram_buckets_n) begin
+        //     free_dram_buckets_reg <= #TCQ MAX_DRAM_BUCKET_NUM;
+        // end
         else begin
             if (alloc_dram_bucket && free_dram_bucket) begin
                 free_dram_buckets_reg <= #TCQ free_dram_buckets_reg;

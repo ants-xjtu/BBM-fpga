@@ -23,22 +23,24 @@ module dram_dequeue #(
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
     input [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     input [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
-    input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr,
+    input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
     output dram_dequeue,
     // dram read req
-    output reg rd_en,
+    output reg rd_en, // need reset
     output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr,
-    output reg [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr,
-    output reg [CELL_ID_WIDTH-1:0] rd_cell_id,
+    output reg [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr = 0,
+    output reg [CELL_ID_WIDTH-1:0] rd_cell_id = 0,
     input rreq_rd,
     // running
-    output reg running
+    output reg running // need reset
 );
 
-    reg [CELL_NUM_WIDTH-1:0] cnt = 0;
-    reg idle = 1;
-
+    // internal reg
+    // need reset
+    reg [CELL_NUM_WIDTH-1:0] cnt;
+    reg idle;
+    // do not need reset
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_dram_bucket_addr_reg = 0;
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer_addr_reg = 0;
 
@@ -52,6 +54,8 @@ module dram_dequeue #(
         if (~rst_n) begin
             rd_en <= #TCQ 0;
             running <= #TCQ 0;
+            cnt <= #TCQ 0;
+            idle <= #TCQ 1;
         end
         else begin
             running <= #TCQ 1;
@@ -70,7 +74,7 @@ module dram_dequeue #(
                         dram_dequeue_wbuffer_addr_reg <= #TCQ dram_dequeue_wbuffer;
                         idle <= #TCQ 0;
                     end
-                    rd_prefetch_addr <= #TCQ dram_dequeue_prefetch_addr;
+                    rd_prefetch_addr <= #TCQ dram_dequeue_prefetch_buffer;
                     rd_cell_id <= #TCQ dram_dequeue_cell_id;
                 end
                 else begin

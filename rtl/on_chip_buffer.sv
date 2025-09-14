@@ -33,7 +33,13 @@ module on_chip_buffer #(
     localparam BRAM_ADDR_WIDTH = 12;
     localparam BRAM_DATA_WIDTH = 4096;
 
-    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr = 0; // tail of free list
+    // internal reg
+    // need reset
+    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
+    reg state;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data;
+
     wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_next_allocated_addr;
@@ -51,10 +57,6 @@ module on_chip_buffer #(
     localparam RUNNING = 1'b1;
     localparam MAX_ADDR = 1 << ADDR_WIDTH;
     
-    reg state = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data = 0;
-
     assign b_r_addr = (cell_read_first) ? r_addr : b_next_allocated_addr;
     assign r_data = b_r_data;
     assign b_w_addr = w_addr;
@@ -119,7 +121,7 @@ module on_chip_buffer #(
     always @(posedge clk) begin
         if (~rst_n) begin
             b_last_free_addr <= #TCQ {ADDR_WIDTH{1'b1}};
-            running <= 1'b0;
+            running <= #TCQ 1'b0;
             state <= #TCQ RST;
             b_rst_addr <= #TCQ 0;
             b_rst_data <= #TCQ 1;
@@ -134,7 +136,7 @@ module on_chip_buffer #(
                     end
                 end 
                 RUNNING: begin
-                    running <= 1'b1;
+                    running <= #TCQ 1'b1;
                     if (free_en) begin
                         b_last_free_addr <= #TCQ b_return_addr;
                     end

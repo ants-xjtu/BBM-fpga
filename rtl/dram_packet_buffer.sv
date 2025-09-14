@@ -46,7 +46,7 @@ module dram_packet_buffer #(
     input [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     input [PORT_WIDTH-1:0] dram_dequeue_port,
     input [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num,
-    input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr,
+    input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
     input [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
     output dram_dequeue,
     // dram read data out
@@ -70,7 +70,7 @@ module dram_packet_buffer #(
     output increase_sram_to_dram_credit,
     output increase_dram_read_to_tx_credit,
     // start signal
-    output running,
+    output reg running,
     // debug
     output d_dram_enqueue_running,
     output d_dram_dequeue_running,
@@ -81,21 +81,21 @@ module dram_packet_buffer #(
 );
 
     // reset tree
-    (* keep = "true" *) reg rst_dram_enqueue_n = 0;
-    (* keep = "true" *) reg rst_dram_dequeue_n = 0;
-    (* keep = "true" *) reg rst_dram_bucket_list_n = 0;
-    (* keep = "true" *) reg rst_dram_bucket_ref_cnt_n = 0;
-    (* keep = "true" *) reg rst_dram_control_n = 0;
-    (* keep = "true" *) reg rst_dram_load_balance_n = 0;
+    // (* keep = "true" *) reg rst_dram_enqueue_n = 0;
+    // (* keep = "true" *) reg rst_dram_dequeue_n = 0;
+    // (* keep = "true" *) reg rst_dram_bucket_list_n = 0;
+    // (* keep = "true" *) reg rst_dram_bucket_ref_cnt_n = 0;
+    // (* keep = "true" *) reg rst_dram_control_n = 0;
+    // (* keep = "true" *) reg rst_dram_load_balance_n = 0;
 
-    always @(posedge clk) begin
-        rst_dram_enqueue_n <= #TCQ rst_n;
-        rst_dram_dequeue_n <= #TCQ rst_n;
-        rst_dram_bucket_list_n <= #TCQ rst_n;
-        rst_dram_bucket_ref_cnt_n <= #TCQ rst_n;
-        rst_dram_control_n <= #TCQ rst_n;
-        rst_dram_load_balance_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_dram_enqueue_n <= #TCQ rst_n;
+    //     rst_dram_dequeue_n <= #TCQ rst_n;
+    //     rst_dram_bucket_list_n <= #TCQ rst_n;
+    //     rst_dram_bucket_ref_cnt_n <= #TCQ rst_n;
+    //     rst_dram_control_n <= #TCQ rst_n;
+    //     rst_dram_load_balance_n <= #TCQ rst_n;
+    // end
 
     // dram bucket
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
@@ -140,13 +140,6 @@ module dram_packet_buffer #(
     wire dram_bucket_list_running;
     wire dram_bucket_ref_cnt_running;
     wire dram_load_balance_running;
-    
-    assign running = dram_enqueue_running &
-        dram_dequeue_running &
-        dram_control_running &
-        dram_bucket_list_running &
-        dram_bucket_ref_cnt_running &
-        dram_load_balance_running;
 
     // debug
     assign d_dram_enqueue_running = dram_enqueue_running;
@@ -155,6 +148,20 @@ module dram_packet_buffer #(
     assign d_dram_bucket_list_running = dram_bucket_list_running;
     assign d_dram_bucket_ref_cnt_running = dram_bucket_ref_cnt_running;
     assign d_dram_load_balance_running = dram_load_balance_running;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ dram_enqueue_running &
+                dram_dequeue_running &
+                dram_control_running &
+                dram_bucket_list_running &
+                dram_bucket_ref_cnt_running &
+                dram_load_balance_running;
+        end
+    end
 
     dram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -169,7 +176,7 @@ module dram_packet_buffer #(
     ) dram_enqueue_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_dram_enqueue_n),
+        .rst_n(rst_n),
         // cell in
         .dram_write_en(dram_write_en),
         .dram_write_rd(dram_write_rd),
@@ -209,7 +216,7 @@ module dram_packet_buffer #(
     ) dram_dequeue_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_dram_dequeue_n),
+        .rst_n(rst_n),
         // dram dequeue
         .dram_read_en(dram_read_en),
         .dram_dequeue_port(dram_dequeue_port),
@@ -217,7 +224,7 @@ module dram_packet_buffer #(
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
-        .dram_dequeue_prefetch_addr(dram_dequeue_prefetch_addr),
+        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue(dram_dequeue),
         // dram read req
         .rd_en(rd_en),
@@ -236,7 +243,7 @@ module dram_packet_buffer #(
     ) dram_bucket_list_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_dram_bucket_list_n),
+        .rst_n(rst_n),
         // alloc port
         .alloc_en(alloc_dram_bucket),
         .next_dram_bucket_addr(next_dram_bucket_addr),
@@ -260,7 +267,7 @@ module dram_packet_buffer #(
     ) dram_bucket_ref_cnt_i (
         // clock and rst_n
         .clk(clk),
-        .rst_n(rst_dram_bucket_ref_cnt_n),
+        .rst_n(rst_n),
         // update ref cnt
         .ref_cnt_update_en(ref_cnt_update_en),
         .ref_cnt_update_addr(ref_cnt_update_addr),
@@ -290,7 +297,7 @@ module dram_packet_buffer #(
     ) dram_control_unit_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_dram_control_n),
+        .rst_n(rst_n),
         // write request
         .wdata_in(cell_write_to_dram),
         .wr_en(wr_en),
@@ -340,7 +347,7 @@ module dram_packet_buffer #(
     ) dram_load_balance_i(
         // clock and reset
         .clk(clk),
-        .rst_n(rst_dram_load_balance_n),
+        .rst_n(rst_n),
         // data read from wbuffer
         .wdata_in(wdata),
         .wdata_valid_in(wdata_valid),

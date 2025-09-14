@@ -44,29 +44,37 @@ module sram_dequeue_scheduler #(
     // start signal
     output reg running
 );
-    
-    reg sram_read_to_tx_reg = 0;
+
+    // sram read to tx
+    // need reset
+    reg sram_read_to_tx_reg;
+    reg sram_read_to_tx_first_reg;
+    reg sram_dequeue_tx_reg;
+    // do not need reset
     reg [PORT_WIDTH-1:0] sram_dequeue_tx_port_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num_reg = 0;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_reg = 0;
     reg [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_reg = 0;
     reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_reg = 0;
-    reg sram_read_to_tx_first_reg;
-    reg sram_dequeue_tx_reg;
 
-    reg sram_read_to_dram_reg = 0;
+    // sram read to dram
+    // need reset
+    reg sram_read_to_dram_reg;
+    reg sram_read_to_dram_first_reg;
+    reg sram_dequeue_dram_reg;
+    // do not need reset
     reg [PORT_WIDTH-1:0] sram_dequeue_dram_port_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] sram_dequeue_dram_cell_num_reg = 0;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_reg = 0;
-    reg sram_read_to_dram_first_reg = 0;
-    reg sram_dequeue_dram_reg;
 
-    reg next_gnt = 0;
-    reg last_gnt = 0;
-    reg last_pkt_tx_done = 1;
-    reg [CELL_NUM_WIDTH-1:0] cell_cnt = 0;
-    reg [CELL_NUM_WIDTH-1:0] packed_cell_cnt = 0;
+    // internal control reg
+    // need reset
+    reg last_pkt_tx_done;
+    reg [CELL_NUM_WIDTH-1:0] cell_cnt;
+    reg [CELL_NUM_WIDTH-1:0] packed_cell_cnt;    
+    reg last_gnt;
 
+    reg next_gnt;
     always @(*) begin
         if (sram_read_to_tx_reg) begin
             sram_read_to_tx_rd = sram_read_rd && (next_gnt == 0);
@@ -154,6 +162,13 @@ module sram_dequeue_scheduler #(
             last_pkt_tx_done <= #TCQ 1;
             sram_read_to_tx_reg <= #TCQ 0;
             sram_read_to_dram_reg <= #TCQ 0;
+            sram_dequeue_dram_reg <= #TCQ 0;
+            sram_dequeue_tx_reg <= #TCQ 0;
+            sram_read_to_dram_first_reg <= #TCQ 0;
+            sram_read_to_tx_first_reg <= #TCQ 0;
+            cell_cnt <= #TCQ 0;
+            packed_cell_cnt <= #TCQ 0;
+            last_gnt <= #TCQ 1;
             running <= #TCQ 0;
         end
         else begin

@@ -9,7 +9,7 @@ module fwft_fifo #(
     input clk,
     input rst_n,
     // read ports
-    output reg [DATA_WIDTH-1:0] rdata,
+    output reg [DATA_WIDTH-1:0] rdata = 0,
     output reg rdata_valid,
     input rdata_rd,
     // write ports
@@ -27,12 +27,12 @@ module fwft_fifo #(
     // 制定block ram存储，设置深度多一个
     (* ram_style = "block" *) reg [DATA_WIDTH-1:0] ram [0:DEPTH] = '{default: 0};
 
-    reg [$clog2(DEPTH)-1:0] wr_ptr = 0; // 指向队尾数据的下一个
-    reg [$clog2(DEPTH)-1:0] rd_ptr = 0; // 指向队首数据
-    reg [$clog2(DEPTH):0] cnt = 0; // 维护读写指针之间的距离
+    reg [$clog2(DEPTH)-1:0] wr_ptr; // 指向队尾数据的下一个
+    reg [$clog2(DEPTH)-1:0] rd_ptr; // 指向队首数据
+    reg [$clog2(DEPTH):0] cnt; // 维护读写指针之间的距离
 
     assign d_cnt = cnt;
-    assign wdata_rd = (rst_n) && (cnt != DEPTH);
+    assign wdata_rd = (running) && (cnt != DEPTH);
     assign free_slots = DEPTH - cnt;
 
     always @(posedge clk) begin

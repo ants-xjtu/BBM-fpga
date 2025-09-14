@@ -48,7 +48,7 @@ module dram_packet_buffer_tb (
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     reg [PORT_WIDTH-1:0] dram_dequeue_port;
     reg [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num;
-    reg [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr;
+    reg [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
     wire dram_dequeue;
     // dram read data out
@@ -135,7 +135,7 @@ module dram_packet_buffer_tb (
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_cell_num(dram_dequeue_cell_num),
-        .dram_dequeue_prefetch_addr(dram_dequeue_prefetch_addr),
+        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         .dram_dequeue(dram_dequeue),
         // dram read data out
@@ -181,7 +181,6 @@ module dram_packet_buffer_tb (
         $dumpvars(0, dram_packet_buffer_tb);
     end
 
-    
     initial begin
         rst_n = 0;
         dram_write_en = 0;
@@ -231,7 +230,7 @@ module dram_packet_buffer_tb (
                 dram_dequeue_wbuffer = 0;
                 dram_dequeue_port = 1;
                 dram_dequeue_cell_num = 3;
-                dram_dequeue_prefetch_addr = 0;
+                dram_dequeue_prefetch_buffer = 0;
                 dram_dequeue_cell_id = 0;
                 #10;
                 repeat (5) begin
@@ -240,7 +239,7 @@ module dram_packet_buffer_tb (
                     dram_dequeue_wbuffer = 0;
                     dram_dequeue_port = 1;
                     dram_dequeue_cell_num = 3;
-                    dram_dequeue_prefetch_addr += 1;
+                    dram_dequeue_prefetch_buffer += 1;
                     dram_dequeue_cell_id += 1;
                     #10;
                 end
@@ -252,7 +251,7 @@ module dram_packet_buffer_tb (
                     dram_dequeue_wbuffer = 6;
                     dram_dequeue_port = 2;
                     dram_dequeue_cell_num = 3;
-                    dram_dequeue_prefetch_addr += 1;
+                    dram_dequeue_prefetch_buffer += 1;
                     dram_dequeue_cell_id += 1;
                     #10;
                 end
@@ -262,7 +261,7 @@ module dram_packet_buffer_tb (
                     dram_dequeue_wbuffer = 12;
                     dram_dequeue_port = 2;
                     dram_dequeue_cell_num = 3;
-                    dram_dequeue_prefetch_addr += 1;
+                    dram_dequeue_prefetch_buffer += 1;
                     dram_dequeue_cell_id += 1;
                     #10;
                 end

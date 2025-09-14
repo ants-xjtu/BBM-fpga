@@ -13,26 +13,15 @@ module dram_bucket_ref_cnt #(
     input ref_cnt_update_en,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr,
     // free en
-    output reg free_dram_bucket,
-    output reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned,
+    output reg free_dram_bucket, // need reset
+    output reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned = 0,
     // start signal
-    output reg running,
+    output reg running, // do not need reset
     // debug
     output [CELL_NUM_WIDTH-1:0] d_ref_cnt_read
 );
 
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
-
-    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update_r1 = 0;
-    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update_r2 = 0;
-    reg [CELL_NUM_WIDTH-1:0] ref_cnt_next = 0;
-    reg ref_cnt_update_en_r1 = 0;
-    reg ref_cnt_update_en_r2 = 0;
-    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr_r1 = 0;
-    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr_r2 = 0;
-    reg [1:0] sel = 0;
-
-    wire [CELL_NUM_WIDTH-1:0] ref_cnt_read;
 
     localparam BRAM_ADDR_WIDTH = 16;
     localparam BRAM_DATA_WIDTH = 5;
@@ -41,10 +30,23 @@ module dram_bucket_ref_cnt #(
     localparam RUNNING = 1'b1;
     localparam MAX_ADDR = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
-    reg state = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
-    reg [BRAM_DATA_WIDTH-1:0] b_rst_data = 0;
+    // internal reg
+    // need reset
+    reg ref_cnt_update_en_r1;
+    reg ref_cnt_update_en_r2;
+    reg state;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr;
+    reg [BRAM_DATA_WIDTH-1:0] b_rst_data;
+    // do not need reset
+    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update_r1 = 0;
+    reg [CELL_NUM_WIDTH-1:0] ref_cnt_update_r2 = 0;
+    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr_r1 = 0;
+    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr_r2 = 0;
 
+    // comp
+    reg [CELL_NUM_WIDTH-1:0] ref_cnt_next;
+    reg [1:0] sel;
+    wire [CELL_NUM_WIDTH-1:0] ref_cnt_read;
     wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
     wire [BRAM_DATA_WIDTH-1:0] b_r_data;
     wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;

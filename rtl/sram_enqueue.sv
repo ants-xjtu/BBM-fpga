@@ -43,14 +43,15 @@ module sram_enqueue #(
     localparam PD_DROP = 3'b100;
     localparam PD_DROP_LAST = 3'b101;
 
-    reg [2:0] state = 0;
+    // internal reg
+    // need reset
+    reg [2:0] state;
+    reg [CELL_NUM_WIDTH-1:0] cnt;
+    // do not need reset
     reg [PORT_WIDTH-1:0] port_in_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] cell_num_in_reg = 0;
     reg [SRAM_ADDR_WIDTH-1:0] start_sram_buffer_reg = 0;
-
-    reg [CELL_NUM_WIDTH-1:0] cnt = 0;
-
-    reg [1:0] pd_judge_result = 0;
+    reg [1:0] pd_judge_result;
 
     localparam DROP = 2'b00;
     localparam ADMIT = 2'b01;
@@ -194,6 +195,11 @@ module sram_enqueue #(
                         state <= #TCQ IDLE;
                         next_pkt <= #TCQ 1;
                     end
+                end
+                default: begin
+                    state <= #TCQ IDLE;
+                    cnt <= #TCQ 0;
+                    next_pkt <= #TCQ 1;
                 end
             endcase
         end

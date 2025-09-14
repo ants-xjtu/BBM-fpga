@@ -19,11 +19,11 @@ module sram_data_distribution #(
     input [PORT_WIDTH-1:0] sram_read_port_in,
     input [SRAM_READ_META_WIDTH-1:0] sram_read_meta_in,
     // sram read data out
-    output reg [CELL_DATA_WIDTH-1:0] sram_read_data_out,
-    output reg [CELL_DATA_WIDTH-1:0] sram_read_port_out,
-    output reg [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out,
-    output reg sram_read_to_dram_out,
-    output reg sram_read_to_tx_out,
+    output reg [CELL_DATA_WIDTH-1:0] sram_read_data_out = 0,
+    output reg [PORT_WIDTH-1:0] sram_read_port_out = 0,
+    output reg [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out = 0,
+    output reg sram_read_to_dram_out, // need reset
+    output reg sram_read_to_tx_out, // need reset
     input sram_read_to_dram_rd_out,
     input sram_read_to_tx_rd_out,
     // start signal
@@ -40,26 +40,27 @@ module sram_data_distribution #(
         end
         else begin
             running <= #TCQ 1;
-            
             if (sram_read_rd) begin
                 if (sram_read_to_tx_in) begin
                     sram_read_to_tx_out <= #TCQ 1;
+                    sram_read_to_dram_out <= #TCQ 0;
                     sram_read_data_out <= #TCQ sram_read_data_in;
                     sram_read_port_out <= #TCQ sram_read_port_in;
                     sram_read_meta_out <= #TCQ sram_read_meta_in;
                 end
-                else begin
+                else if (sram_read_to_dram_in) begin
                     sram_read_to_tx_out <= #TCQ 0;
-                end
-
-                if (sram_read_to_dram_in) begin
                     sram_read_to_dram_out <= #TCQ 1;
                     sram_read_data_out <= #TCQ sram_read_data_in;
                     sram_read_port_out <= #TCQ sram_read_port_in;
                     sram_read_meta_out <= #TCQ sram_read_meta_in;
                 end
                 else begin
+                    sram_read_to_tx_out <= #TCQ 0;
                     sram_read_to_dram_out <= #TCQ 0;
+                    sram_read_data_out <= #TCQ 0;
+                    sram_read_port_out <= #TCQ 0;
+                    sram_read_meta_out <= #TCQ 0;
                 end
             end
         end

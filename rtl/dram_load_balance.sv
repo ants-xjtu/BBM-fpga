@@ -43,12 +43,15 @@ module dram_load_balance #(
     output reg running
 );
 
-    reg [CELL_DATA_WIDTH-1:0] wdata_in_reg;
-    reg wdata_in_reg_valid = 0;
-    reg [TXN_DATA_WIDTH-1:0] rdata_in_reg [0:AXI_PORT_NUM-1];
+    // internal reg
+    // need reset
+    reg wdata_in_reg_valid;
     reg rdata_in_reg_valid [0:AXI_PORT_NUM-1];
+    reg req_in_reg_valid;
+    // do not need reset
+    reg [CELL_DATA_WIDTH-1:0] wdata_in_reg = 0;
+    reg [TXN_DATA_WIDTH-1:0] rdata_in_reg [0:AXI_PORT_NUM-1] = '{default: 0};
     reg [REQ_WIDTH-1:0] req_in_reg = 0;
-    reg req_in_reg_valid = 0;
 
     wire [BURST_LENGTH-1:0] brust_len = (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
 

@@ -25,7 +25,7 @@ module wbuffer #(
     // cnt
     output [ADDR_WIDTH:0] allocated_wbuffer_cells,
     // start signal
-    output reg running,
+    output reg running, // need reset
     // debug
     output [ADDR_WIDTH-1:0] d_last_free_addr,
     output [ADDR_WIDTH-1:0] d_rst_addr,
@@ -36,7 +36,18 @@ module wbuffer #(
     localparam BRAM_ADDR_WIDTH = 8;
     localparam BRAM_DATA_WIDTH = 4096;
 
-    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr = 0; // tail of free list
+    localparam RST = 1'b0;
+    localparam RUNNING = 1'b1;
+    localparam MAX_ADDR = 1 << ADDR_WIDTH;
+
+    // internal reg
+    // need reset
+    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
+    reg [ADDR_WIDTH:0] cnt;
+    reg state;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data;
+
     wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
     wire [BRAM_DATA_WIDTH-1:0] b_r_data; 
     wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
@@ -44,19 +55,9 @@ module wbuffer #(
     wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
 
-    reg [ADDR_WIDTH:0] cnt = 0;
-
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
     wire b_free_w_en;
-
-    localparam RST = 1'b0;
-    localparam RUNNING = 1'b1;
-    localparam MAX_ADDR = 1 << ADDR_WIDTH;
-
-    reg state = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data = 0;
 
     assign r_data = b_r_data;
     assign b_r_addr = r_addr;
@@ -84,6 +85,7 @@ module wbuffer #(
             b_rst_data <= #TCQ 1;
             state <= #TCQ RST;
             running <= #TCQ 1'b0;
+            cnt <= #TCQ 0;
         end
         else begin
             case (state)

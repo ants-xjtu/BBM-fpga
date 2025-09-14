@@ -14,28 +14,30 @@ module dram_bucket_list #(
     input free_en,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned,
     // start signal
-    output reg running,
+    output reg running, // need reset
     // debug
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_dram_bucket_addr_tail
     );
 
     localparam BRAM_ADDR_WIDTH = 16;
 
-    reg [BRAM_ADDR_WIDTH-1:0] b_dram_bucket_addr_tail = 0;
+    // internal reset
+    // need reset
+    reg [BRAM_ADDR_WIDTH-1:0] b_dram_bucket_addr_tail;
+    reg state;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data;
+    reg [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr_r1;
+    reg [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr_r2;
+    reg [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr_r3;
+    reg alloc_en_reg;
+
     wire [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_dram_bucket_addr_returned;
-
-    reg [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr_r1 = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr_r2 = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_next_dram_bucket_addr_r3 = 0;
 
     localparam RST = 1'b0;
     localparam RUNNING = 1'b1;
     localparam MAX_ADDR = 1 << DRAM_BUCKET_ADDR_WIDTH;
-
-    reg state = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data = 0;
 
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
@@ -52,9 +54,23 @@ module dram_bucket_list #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
+            alloc_en_reg <= #TCQ 0;
         end
         else begin
-            b_next_dram_bucket_addr_r1 <= #TCQ b_next_dram_bucket_addr;
+            alloc_en_reg <= #TCQ alloc_en;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            b_next_dram_bucket_addr_r1 <= #TCQ 0;
+            b_next_dram_bucket_addr_r2 <= #TCQ 0;
+            b_next_dram_bucket_addr_r3 <= #TCQ 0;
+        end
+        else begin
+            if (alloc_en_reg) begin
+                b_next_dram_bucket_addr_r1 <= #TCQ b_next_dram_bucket_addr;
+            end
             b_next_dram_bucket_addr_r2 <= #TCQ b_next_dram_bucket_addr_r1;
             b_next_dram_bucket_addr_r3 <= #TCQ b_next_dram_bucket_addr_r2;
         end
@@ -67,9 +83,6 @@ module dram_bucket_list #(
             state <= #TCQ RST;
             b_rst_addr <= #TCQ 0;
             b_rst_data <= #TCQ 1;
-            b_next_dram_bucket_addr_r1 <= #TCQ 0;
-            b_next_dram_bucket_addr_r2 <= #TCQ 0;
-            b_next_dram_bucket_addr_r3 <= #TCQ 0;
         end
         else begin
             case (state)

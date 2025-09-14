@@ -57,7 +57,7 @@ module dram_control_unit #(
     output increase_sram_to_dram_credit,
     output increase_dram_read_to_tx_credit,
     // start signal
-    output running,
+    output reg running,
     // debug
     output d_wbuffer_read_en,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
@@ -73,8 +73,7 @@ module dram_control_unit #(
     output d_read_meta_dram_running,
     output d_scheduler_running,
     output d_wbuffer_running,
-    output d_dram_cell_arbitrator_running,
-    output d_internal_running
+    output d_dram_cell_arbitrator_running
     );
 
     localparam DRAM_WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
@@ -172,21 +171,26 @@ module dram_control_unit #(
     wire scheduler_running;
     wire wbuffer_running;
     wire dram_cell_arbitrator_running;
-    reg internal_running = 0;
 
-    assign running = 
-        wbuffer_running &
-        dram_write_running & 
-        dram_read_running & 
-        wbuffer_read_running & 
-        read_data_wbuffer_running &
-        read_meta_wbuffer_running &
-        read_data_dram_running &
-        read_meta_dram_running &
-        dram_cell_arbitrator_running &
-        scheduler_running &
-        internal_running;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ wbuffer_running &
+                dram_write_running & 
+                dram_read_running & 
+                wbuffer_read_running & 
+                read_data_wbuffer_running &
+                read_meta_wbuffer_running &
+                read_data_dram_running &
+                read_meta_dram_running &
+                dram_cell_arbitrator_running &
+                scheduler_running;
+        end
+    end 
 
+    // debug
     assign d_wbuffer_running = wbuffer_running;
     assign d_dram_write_running = dram_write_running;
     assign d_dram_read_running = dram_read_running;
@@ -197,7 +201,6 @@ module dram_control_unit #(
     assign d_read_meta_dram_running = read_meta_dram_running;
     assign d_dram_cell_arbitrator_running = dram_cell_arbitrator_running;
     assign d_scheduler_running = scheduler_running;
-    assign d_internal_running = internal_running;
 
     assign req_out = {req_dram_addr, req_type, burst_len};
 
@@ -252,15 +255,6 @@ module dram_control_unit #(
     assign d_rdata_wbuffer_rd = rdata_from_wbuffer_rd;
     assign d_rdata_wbuffer_meta_valid = read_meta_fifo_wbuffer_rdata_valid;
     assign d_rdata_wbuffer_data_valid = read_data_fifo_wbuffer_rdata_valid;
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            internal_running <= #TCQ 0;
-        end
-        else begin
-            internal_running <= #TCQ 1;
-        end
-    end
 
     always @(posedge clk) begin
         if (~rst_n) begin

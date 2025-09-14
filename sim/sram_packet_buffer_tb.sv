@@ -69,6 +69,8 @@ module sram_packet_buffer_tb (
     wire increase_sram_read_to_tx_credit;
     // start signal
     wire running;
+    // debug
+    wire [SRAM_ADDR_WIDTH-1:0] d_sram_write_addr;
 
     sram_packet_buffer #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -134,7 +136,9 @@ module sram_packet_buffer_tb (
         .increase_sram_read_to_tx_credit(increase_sram_read_to_tx_credit),
         .increase_sram_read_to_dram_credit(increase_sram_read_to_dram_credit),
         // start signal
-        .running(running)
+        .running(running),
+        // debug
+        .d_sram_write_addr(d_sram_write_addr)
     );
 
     always begin
@@ -167,7 +171,7 @@ module sram_packet_buffer_tb (
         #11;
         rst_n = 1;
 
-        #160;
+        #200;
         fork
             // sram enqueue
             begin

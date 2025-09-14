@@ -23,9 +23,9 @@ module dram_enqueue #(
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr,
     output alloc_dram_bucket,
     // data to wbuffer
-    output reg [CELL_DATA_WIDTH-1:0] cell_write_out,
-    output reg wr_en,
-    output reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr,
+    output reg [CELL_DATA_WIDTH-1:0] cell_write_out = 0, // do not need reset
+    output reg wr_en, // need reset
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr,
     input [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr,
     input wr_rd,
     // dram enqueue
@@ -35,14 +35,17 @@ module dram_enqueue #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
     output [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // start signal
-    output reg running
+    output reg running // need reset
 );
 
+    // internal reg
+    // need reset
+    reg [CELL_NUM_WIDTH-1:0] cnt;
+    reg idle;
+    // do not need reset
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr_reg = 0;
-    reg [CELL_NUM_WIDTH-1:0] cnt = 0;
     reg [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr_reg = 0;
     reg [PORT_WIDTH-1:0] dram_enqueue_port_reg = 0;
-    reg idle = 1;
 
     assign dram_enqueue_port = dram_enqueue_port_reg;
     assign dram_enqueue_cell_num = PACKED_CELL_NUM;
@@ -60,6 +63,8 @@ module dram_enqueue #(
         if (~rst_n) begin
             wr_en <= #TCQ 0;
             running <= #TCQ 0;
+            cnt <= #TCQ 0;
+            idle <= #TCQ 1;
         end
         else begin
             running <= #TCQ 1;
@@ -76,9 +81,9 @@ module dram_enqueue #(
                     if (idle || (~idle && cnt == PACKED_CELL_NUM - 1)) begin
                         next_dram_bucket_addr_reg <= #TCQ next_dram_bucket_addr;
                         next_wbuffer_addr_reg <= #TCQ next_wbuffer_addr;
+                        dram_enqueue_port_reg <= #TCQ cell_sram_to_dram_port; 
                         idle <= #TCQ 0;
                     end
-                    
                     cell_write_out <= #TCQ cell_sram_to_dram;
                 end
                 else begin

@@ -45,7 +45,7 @@ module sram_dequeue #(
     output increase_sram_read_to_dram_credit,
     output increase_sram_read_to_tx_credit,
     // start signal
-    output running
+    output reg running
 );
 
     localparam SARM_TO_DRAM_READ_REQ_WIDTH = PORT_WIDTH + CELL_NUM_WIDTH + SRAM_ADDR_WIDTH + 2;
@@ -79,9 +79,16 @@ module sram_dequeue #(
     wire sram_read_to_dram_running;
     wire sram_read_scheduler_running;
 
-    assign running = sram_read_to_tx_running & 
-        sram_read_to_dram_running & 
-        sram_read_scheduler_running;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ sram_read_to_tx_running & 
+                sram_read_to_dram_running & 
+                sram_read_scheduler_running;
+        end
+    end
 
     fwft_fifo #(
         .DATA_WIDTH(SARM_TO_TX_READ_REQ_WIDTH),
@@ -124,8 +131,10 @@ module sram_dequeue #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) sram_dequeue_scheduler_i (
+        // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // sram to tx dequeue
         .sram_read_to_tx_in(sram_read_to_tx),
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_cell_num(sram_dequeue_tx_cell_num),
@@ -135,6 +144,7 @@ module sram_dequeue #(
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         .sram_read_to_tx_rd(sram_read_to_tx_rd),
+        // sram to dram dequeue
         .sram_read_to_dram_in(sram_read_to_dram),
         .sram_dequeue_dram_port(sram_dequeue_dram_port),
         .sram_dequeue_dram_cell_num(sram_dequeue_dram_cell_num),
@@ -142,6 +152,7 @@ module sram_dequeue #(
         .sram_read_to_dram_first(sram_read_to_dram_first),
         .sram_dequeue_dram(sram_dequeue_dram),
         .sram_read_to_dram_rd(sram_read_to_dram_rd),
+        // sram read req out
         .sram_dequeue(sram_dequeue),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_cell_num_out(sram_dequeue_cell_num_out),
@@ -152,6 +163,7 @@ module sram_dequeue #(
         .sram_read_addr(sram_read_addr),
         .sram_read_first(sram_read_first),
         .sram_read_rd(sram_read_rd),
+        // start signal
         .running(sram_read_scheduler_running)
     );
 

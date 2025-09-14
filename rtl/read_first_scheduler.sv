@@ -40,19 +40,22 @@ module read_first_scheduler #(
     input [WBUFFER_SIZE-1:0] wbuffer_valid_map,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] wbuffer_id_map [0:WBUFFER_SIZE-1],
     // start signal
-    output reg running
+    output reg running // need reset
     );
 
     localparam IDLE = 2'b00;
     localparam READ = 2'b01;
     localparam WRITE = 2'b10;
 
-    reg [WRITE_REQ_WIDTH-1:0] wreq_reg = 0;
-    reg wreq_reg_valid = 0;
-    reg [READ_REQ_WIDTH-1:0] rreq_reg = 0;
-    reg rreq_reg_valid = 0;
-
+    // internal reg
+    // need reset
+    reg wreq_reg_valid;
+    reg rreq_reg_valid;
     reg [1:0] state;
+    reg [4:0] cnt;
+    // do not need reset
+    reg [WRITE_REQ_WIDTH-1:0] wreq_reg = 0;
+    reg [READ_REQ_WIDTH-1:0] rreq_reg = 0;
 
     wire [WBUFFER_ADDR_WIDTH-1:0] rreq_wbuffer_addr;
     wire [WBUFFER_ADDR_WIDTH-1:0] wreq_wbuffer_addr;
@@ -64,9 +67,6 @@ module read_first_scheduler #(
 
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] rreq_dram_bucket_addr;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wreq_dram_bucket_addr;
-
-    // batch sched
-    reg [4:0] cnt = 0;
 
     assign {wreq_dram_addr, wreq_wbuffer_addr} = wreq_reg;
     assign {rreq_meta, rreq_dram_addr, rreq_wbuffer_addr} = rreq_reg;
