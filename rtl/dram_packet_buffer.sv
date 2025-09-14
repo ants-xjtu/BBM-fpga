@@ -70,7 +70,14 @@ module dram_packet_buffer #(
     output increase_sram_to_dram_credit,
     output increase_dram_read_to_tx_credit,
     // start signal
-    output running
+    output running,
+    // debug
+    output d_dram_enqueue_running,
+    output d_dram_dequeue_running,
+    output d_dram_control_running,
+    output d_dram_bucket_list_running,
+    output d_dram_bucket_ref_cnt_running,
+    output d_dram_load_balance_running
 );
 
     // reset tree
@@ -141,6 +148,14 @@ module dram_packet_buffer #(
         dram_bucket_ref_cnt_running &
         dram_load_balance_running;
 
+    // debug
+    assign d_dram_enqueue_running = dram_enqueue_running;
+    assign d_dram_dequeue_running = dram_dequeue_running;
+    assign d_dram_control_running = dram_control_running;
+    assign d_dram_bucket_list_running = dram_bucket_list_running;
+    assign d_dram_bucket_ref_cnt_running = dram_bucket_ref_cnt_running;
+    assign d_dram_load_balance_running = dram_load_balance_running;
+
     dram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_NUM(PORT_NUM),
@@ -162,12 +177,13 @@ module dram_packet_buffer #(
         .cell_sram_to_dram_port(cell_sram_to_dram_port),
         // dram bucket buffer alloc
         .next_dram_bucket_addr(next_dram_bucket_addr),
-        .alloc_hbm_bucket(alloc_dram_bucket),
+        .alloc_dram_bucket(alloc_dram_bucket),
         // data to wbuffer
         .cell_write_out(cell_write_to_dram),
         .wr_en(wr_en),
         .wr_dram_addr(wr_dram_addr),
         .next_wbuffer_addr(next_wbuffer_addr),
+        .wr_rd(wreq_rd),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
@@ -209,6 +225,7 @@ module dram_packet_buffer #(
         .rd_wbuffer_addr(rd_wbuffer_addr),
         .rd_prefetch_addr(rd_prefetch_addr),
         .rd_cell_id(rd_cell_id),
+        .rreq_rd(rreq_rd),
         // start signal
         .running(dram_dequeue_running)
     );
@@ -222,16 +239,16 @@ module dram_packet_buffer #(
         .rst_n(rst_dram_bucket_list_n),
         // alloc port
         .alloc_en(alloc_dram_bucket),
-        .next_hbm_bucket_addr(next_dram_bucket_addr),
+        .next_dram_bucket_addr(next_dram_bucket_addr),
         // free port
         .free_en(free_dram_bucket),
-        .hbm_bucket_addr_returned(dram_bucket_addr_returned),
+        .dram_bucket_addr_returned(dram_bucket_addr_returned),
         // start signal
         .running(dram_bucket_list_running)
     );
 
     wire ref_cnt_update_en;
-    assign ref_cnt_update_en = dram_read_to_tx;
+    assign ref_cnt_update_en = dram_read_to_tx & dram_read_to_tx_rd;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr;
     assign ref_cnt_update_addr = read_dram_bucket_addr;
 

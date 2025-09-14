@@ -102,6 +102,7 @@ SIM_FILES += sim/sram_enqueue_tb.sv
 SIM_FILES += sim/sram_dequeue_tb.sv
 SIM_FILES += sim/sram_dequeue_scheduler_tb.sv
 SIM_FILES += sim/sram_data_distribution_tb.sv
+SIM_FILES += sim/dram_packet_buffer_tb.sv
 SIM_FILES += sim/dram_enqueue_tb.sv
 SIM_FILES += sim/dram_dequeue_tb.sv
 SIM_FILES += sim/sram_cell_arbitrator_tb.sv

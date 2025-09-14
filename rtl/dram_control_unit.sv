@@ -63,7 +63,18 @@ module dram_control_unit #(
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
     output d_rdata_wbuffer_data_valid,
     output d_rdata_wbuffer_meta_valid,
-    output d_rdata_wbuffer_rd
+    output d_rdata_wbuffer_rd,
+    output d_dram_write_running,
+    output d_dram_read_running,
+    output d_wbuffer_read_running,
+    output d_read_data_wbuffer_running,
+    output d_read_meta_wbuffer_running,
+    output d_read_data_dram_running,
+    output d_read_meta_dram_running,
+    output d_scheduler_running,
+    output d_wbuffer_running,
+    output d_dram_cell_arbitrator_running,
+    output d_internal_running
     );
 
     localparam DRAM_WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
@@ -175,6 +186,18 @@ module dram_control_unit #(
         dram_cell_arbitrator_running &
         scheduler_running &
         internal_running;
+
+    assign d_wbuffer_running = wbuffer_running;
+    assign d_dram_write_running = dram_write_running;
+    assign d_dram_read_running = dram_read_running;
+    assign d_wbuffer_read_running = wbuffer_read_running;
+    assign d_read_data_wbuffer_running = read_data_wbuffer_running;
+    assign d_read_meta_wbuffer_running = read_meta_wbuffer_running;
+    assign d_read_data_dram_running = read_data_dram_running;
+    assign d_read_meta_dram_running = read_meta_dram_running;
+    assign d_dram_cell_arbitrator_running = dram_cell_arbitrator_running;
+    assign d_scheduler_running = scheduler_running;
+    assign d_internal_running = internal_running;
 
     assign req_out = {req_dram_addr, req_type, burst_len};
 
@@ -349,6 +372,7 @@ module dram_control_unit #(
     read_first_scheduler #(
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .BATCH_SIZE(BATCH_SIZE),
@@ -438,7 +462,7 @@ module dram_control_unit #(
         .rdata_rd(read_meta_fifo_dram_rdata_rd),
         .rdata(read_meta_fifo_dram_rdata),
         .rdata_valid(read_meta_fifo_dram_rdata_valid),
-        .running(dram_read_meta_running)
+        .running(read_meta_dram_running)
     );
 
     dram_cell_arbitrator #(

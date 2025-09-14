@@ -6,7 +6,7 @@ module dram_control_unit_tb (
 
     parameter CELL_DATA_WIDTH = 512;
     parameter HBM_DATA_WIDTH = 256;
-    parameter WBUFFER_ADDR_WIDTH = 8;
+    parameter WBUFFER_ADDR_WIDTH = 4;
     parameter PREFETCH_ADDR_WIDTH = 10;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter DRAM_BUCKET_ADDR_WIDTH = 16;
@@ -67,6 +67,18 @@ module dram_control_unit_tb (
     // wire d_rdata_wbuffer_meta_valid;
     // wire d_rdata_wbuffer_data_valid;
     // wire d_rdata_wbuffer_rd;
+
+    // wire d_dram_write_running;
+    // wire d_dram_read_running;
+    // wire d_wbuffer_read_running;
+    // wire d_read_data_wbuffer_running;
+    // wire d_read_meta_wbuffer_running;
+    // wire d_read_data_dram_running;
+    // wire d_read_meta_dram_running;
+    // wire d_scheduler_running;
+    // wire d_wbuffer_running;
+    // wire d_dram_cell_arbitrator_running;
+    // wire d_internal_running;
 
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
     wire req_type;
@@ -144,6 +156,17 @@ module dram_control_unit_tb (
         // .d_rdata_wbuffer_rd(d_rdata_wbuffer_rd),
         // .d_rdata_wbuffer_meta_valid(d_rdata_wbuffer_meta_valid),
         // .d_rdata_wbuffer_data_valid(d_rdata_wbuffer_data_valid)
+        // .d_dram_write_running(d_dram_write_running),
+        // .d_dram_read_running(d_dram_read_running),
+        // .d_wbuffer_read_running(d_wbuffer_read_running),
+        // .d_read_data_wbuffer_running(d_read_data_wbuffer_running),
+        // .d_read_meta_wbuffer_running(d_read_meta_wbuffer_running),
+        // .d_read_data_dram_running(d_read_data_dram_running),
+        // .d_read_meta_dram_running(d_read_meta_dram_running),
+        // .d_scheduler_running(d_scheduler_running),
+        // .d_wbuffer_running(d_wbuffer_running),
+        // .d_dram_cell_arbitrator_running(d_dram_cell_arbitrator_running),
+        // .d_internal_running(d_internal_running) 
     );
 
     always begin
@@ -177,7 +200,7 @@ module dram_control_unit_tb (
         wdata_rd = 1;
         rdata_out_rd = 1;
 
-        #20
+        #160
         wr_en = 1;
         write_cnt = 0;
         wr_dram_bucket = 100;
