@@ -7,6 +7,7 @@ module sram_to_dram_credit_scheduler #(
     parameter CELL_NUM_WIDTH = 5,
     parameter WBUFFER_ADDR_WIDTH = 8,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
+    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
     parameter PACKED_CELL_NUM = 30,
@@ -34,34 +35,35 @@ module sram_to_dram_credit_scheduler #(
     output reg [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_received [0:PORT_NUM-1],
     input [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets,
     output alloc_dram_bucket,
+    input [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // queue state
     input [1:0] sram_voq_state [0:PORT_NUM-1],
     // start signal
-    output reg running
+    output reg running // need reset
 );
 
     localparam SRAM = 2'b00;
     localparam CONGEST = 2'b01;
     localparam DRAM = 2'b10;
 
-    reg [CELL_NUM_WIDTH-1:0] cnt = 0;
-
-    reg [PORT_WIDTH:0] last_gnt = PORT_NUM-1;
-    reg [PORT_WIDTH:0] next_gnt = 0;
-
+    // internal reg
+    // need reset
+    reg [CELL_NUM_WIDTH-1:0] cnt;
+    reg pd_valid_in_reg [0:PORT_NUM-1];
+    reg [PORT_WIDTH:0] last_gnt;
+    reg last_pkt_tx_done;
+    reg [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit_request;
+    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit_request;
+    // do not need reset
     reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
-    reg pd_valid_in_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [PORT_WIDTH-1:0] last_port_tx = 0;
+
+    reg [PORT_WIDTH:0] next_gnt;
 
     assign sram_to_dram_credit_consumed = 3;
     assign sram_read_to_dram_credit_consumed = 3;
     assign decrease_sram_read_to_dram_credit = sram_to_dram_pd_valid && sram_to_dram_pd_rd;
     assign decrease_sram_to_dram_credit = sram_to_dram_pd_valid && sram_to_dram_pd_rd;
-
-    reg [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit_request = PACKED_CELL_NUM;
-    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit_request = PACKED_CELL_NUM;
-
-    reg last_pkt_tx_done = 1'b1;
-    reg [PORT_WIDTH-1:0] last_port_tx = 0;
 
     integer i;
     always @(*) begin
@@ -133,6 +135,7 @@ module sram_to_dram_credit_scheduler #(
             for (i = 0; i < PORT_NUM; i++) begin
                 turn = (last_gnt + i + 1) % PORT_NUM;
                 if (pd_valid_in_reg[turn] &&
+                    (sram_voq_balance[turn] >= (PACKED_CELL_NUM / 3) - 2) &&
                     (sram_voq_state[turn] == CONGEST) &&
                     (sram_to_dram_credit >= sram_to_dram_credit_request) &&
                     (sram_read_to_dram_credit >= sram_read_to_dram_credit_request) && 
@@ -161,10 +164,13 @@ module sram_to_dram_credit_scheduler #(
     always @(posedge clk) begin
         if (~rst_n) begin
             last_pkt_tx_done <= #TCQ 1;
+            cnt <= #TCQ 0;
             for (i = 0; i < PORT_NUM; i++) begin
                 pd_valid_in_reg[i] <= #TCQ 0; 
             end
-            last_gnt <= #TCQ PORT_NUM-1;
+            last_gnt <= #TCQ PORT_NUM - 1;
+            sram_read_to_dram_credit_request <= #TCQ PACKED_CELL_NUM;
+            sram_to_dram_credit_request <= #TCQ PACKED_CELL_NUM;
             running <= #TCQ 0;
         end
         else begin

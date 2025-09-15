@@ -28,7 +28,7 @@ module port_tx_scheduler #(
     output cell_tx,
     output [PORT_WIDTH-1:0] port_tx,
     // start signal
-    output reg running,
+    output reg running, // need reset
     // debug
     output [PORT_WIDTH-1:0] d_port_tx_r1,
     output [PORT_WIDTH-1:0] d_port_tx_r2,
@@ -39,7 +39,18 @@ module port_tx_scheduler #(
     output [CELL_NUM_WIDTH-1:0] d_cell_num [0:PORT_NUM-1]
 );
     
-    reg [PORT_WIDTH-1:0] tdm_turn = 0;
+    // internal reg
+    // need reset
+    reg [CELL_NUM_WIDTH-1:0] cell_cnt [0:PORT_NUM-1];
+    reg [PORT_WIDTH-1:0] tdm_turn;
+    reg pd_valid_in_reg [0:PORT_NUM-1];
+    // do not need reset
+    reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [PORT_WIDTH-1:0] port_tx_r1 = 0;
+    reg [PORT_WIDTH-1:0] port_tx_r2 = 0;
+    reg [PORT_WIDTH-1:0] port_tx_r3 = 0;
+    reg [PORT_WIDTH-1:0] port_tx_r4 = 0;
 
     assign d_tdm_turn = tdm_turn;
 
@@ -70,10 +81,6 @@ module port_tx_scheduler #(
 
     localparam PD_END = PREFETCH_ADDR_WIDTH + PORT_WIDTH + CELL_NUM_WIDTH;
 
-    reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
-    reg pd_valid_in_reg [0:PORT_NUM-1] = '{default: 0};
-    reg [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr_reg [0:PORT_NUM-1] = '{default: 0};
-
     wire [CELL_NUM_WIDTH-1:0] cell_num_in [0:PORT_NUM-1];
     wire [PORT_WIDTH-1:0] port_in [0:PORT_NUM-1];
     wire [PREFETCH_ADDR_WIDTH-1:0] start_prefetch_addr [0:PORT_NUM-1];
@@ -88,13 +95,6 @@ module port_tx_scheduler #(
         end
     endgenerate
 
-    reg [CELL_NUM_WIDTH-1:0] cell_cnt [0:PORT_NUM-1] = '{default: 0};
-
-    reg [PORT_WIDTH-1:0] port_tx_r1 = 0;
-    reg [PORT_WIDTH-1:0] port_tx_r2 = 0;
-    reg [PORT_WIDTH-1:0] port_tx_r3 = 0;
-    reg [PORT_WIDTH-1:0] port_tx_r4 = 0;
-
     assign d_port_tx_r1 = port_tx_r1;
     assign d_port_tx_r2 = port_tx_r2;
     assign d_port_tx_r3 = port_tx_r3;
@@ -106,10 +106,14 @@ module port_tx_scheduler #(
     assign d_cell_cnt = cell_cnt;
 
     always @(posedge clk) begin
-        port_tx_r1 <= #TCQ tdm_turn;
-        port_tx_r2 <= #TCQ port_tx_r1;
-        port_tx_r3 <= #TCQ port_tx_r2;
-        port_tx_r4 <= #TCQ port_tx_r3;
+        if (~rst_n) begin
+        end
+        else begin
+            port_tx_r1 <= #TCQ tdm_turn;
+            port_tx_r2 <= #TCQ port_tx_r1;
+            port_tx_r3 <= #TCQ port_tx_r2;
+            port_tx_r4 <= #TCQ port_tx_r3;
+        end
     end
 
     assign cell_read_prefetch_addr = next_prefetch_addr_reg[port_tx_r1];

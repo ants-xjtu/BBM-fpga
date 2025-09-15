@@ -7,7 +7,7 @@ module traffic_manager #(
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_NUM = 16,
     parameter PORT_WIDTH = 4,
-    parameter PD_NUM_WIDTH = 32,
+    parameter PD_NUM_WIDTH = 64,
     parameter AXI_PORT_NUM = 8,
     parameter AXI_PORT_WIDTH = 4,
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
@@ -31,6 +31,7 @@ module traffic_manager #(
     parameter PACKED_CELL_NUM = 30,
     parameter CONGEST_HIGH_TH = 3072,
     parameter CONGEST_LOW_TH = 512,
+    parameter string PORT_RATE = "100G",
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
@@ -48,7 +49,7 @@ module traffic_manager #(
     output next_pkt,
     // pkt out
     output pd_tx,
-    output port_tx,
+    output [PORT_WIDTH-1:0] port_tx,
     output cell_tx,
     // interface of dram
     output [TXN_DATA_WIDTH-1:0] wdata_out [0:AXI_PORT_NUM-1],
@@ -68,9 +69,9 @@ module traffic_manager #(
     output [PD_NUM_WIDTH-1:0] dram_buffered_pd,
     output [SRAM_ADDR_WIDTH:0] free_sram_cells,
     output [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets,
-    output [SRAM_ADDR_WIDTH:0] sram_voq_len [0:AXI_PORT_NUM-1],
-    output sram_voq_enter_congest_state [0:AXI_PORT_NUM-1],
-    output sram_voq_remove_congest_state [0:AXI_PORT_NUM-1],
+    output [SRAM_ADDR_WIDTH:0] sram_voq_len [0:PORT_NUM-1],
+    output sram_voq_enter_congest_state [0:PORT_NUM-1],
+    output sram_voq_remove_congest_state [0:PORT_NUM-1],
     output [1:0] sram_voq_state [0:PORT_NUM-1],
     // credit reg
     output [PREFETCH_ADDR_WIDTH:0] port_tx_credit [0:PORT_NUM-1],
@@ -79,27 +80,39 @@ module traffic_manager #(
     output [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit,
     output [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1],
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // start signal
-    output running
+    output reg running, // need reset
+    // debug
+    output d_buffer_manager_running,
+    output d_queue_manager_running,
+    output d_sram_to_dram_dequeue_running,
+    output d_prefetch_buffer_manager_running,
+    output d_sram_to_dram_dequeue,
+    output d_sram_read_to_dram,
+    output d_dram_enqueue,
+    output d_dram_read_en,
+    output d_sram_voq_pd_valid [0:PORT_NUM-1],
+    output d_sram_voq_pd_rd [0:PORT_NUM-1]
 );
     
     // reset tree
-    (* keep = "true" *) reg rst_buffer_manager_n;
-    (* keep = "true" *) reg rst_queue_manager_n;
-    (* keep = "true" *) reg rst_prefetch_buffer_manager_n;
-    (* keep = "true" *) reg rst_sram_to_dram_dequeue_r1_n;
-    (* keep = "true" *) reg rst_sram_to_dram_dequeue_r2_n;
-    (* keep = "true" *) reg rst_sram_to_dram_dequeue_r3_n;
+    // (* keep = "true" *) reg rst_buffer_manager_n;
+    // (* keep = "true" *) reg rst_queue_manager_n;
+    // (* keep = "true" *) reg rst_prefetch_buffer_manager_n;
+    // (* keep = "true" *) reg rst_sram_to_dram_dequeue_r1_n;
+    // (* keep = "true" *) reg rst_sram_to_dram_dequeue_r2_n;
+    // (* keep = "true" *) reg rst_sram_to_dram_dequeue_r3_n;
 
-    always @(posedge clk) begin
-        rst_buffer_manager_n <= #TCQ rst_n;
-        rst_queue_manager_n <= #TCQ rst_n;
-        rst_prefetch_buffer_manager_n <= #TCQ rst_n;
+    // always @(posedge clk) begin
+    //     rst_buffer_manager_n <= #TCQ rst_n;
+    //     rst_queue_manager_n <= #TCQ rst_n;
+    //     rst_prefetch_buffer_manager_n <= #TCQ rst_n;
 
-        rst_sram_to_dram_dequeue_r1_n <= #TCQ rst_n;
-        rst_sram_to_dram_dequeue_r2_n <= #TCQ rst_sram_to_dram_dequeue_r1_n;
-        rst_sram_to_dram_dequeue_r3_n <= #TCQ rst_sram_to_dram_dequeue_r2_n;
-    end
+    //     rst_sram_to_dram_dequeue_r1_n <= #TCQ rst_n;
+    //     rst_sram_to_dram_dequeue_r2_n <= #TCQ rst_sram_to_dram_dequeue_r1_n;
+    //     rst_sram_to_dram_dequeue_r3_n <= #TCQ rst_sram_to_dram_dequeue_r2_n;
+    // end
 
     // sram enqueue
     wire sram_enqueue;
@@ -119,10 +132,11 @@ module traffic_manager #(
     wire [PORT_WIDTH-1:0] sram_dequeue_tx_port;
     wire [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer;
-    wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_addr;
+    wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer;
     wire [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id;
     wire sram_read_to_tx_first;
     wire sram_dequeue_tx;
+
     wire sram_read_to_dram;
     wire [PORT_WIDTH-1:0] sram_dequeue_dram_port;
     wire [CELL_NUM_WIDTH-1:0] sram_dequeue_dram_cell_num;
@@ -136,7 +150,7 @@ module traffic_manager #(
     wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num;
-    wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr;
+    wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
 
     // sram read data
@@ -170,10 +184,37 @@ module traffic_manager #(
     wire sram_to_dram_dequeue_running;
     wire prefetch_buffer_manager_running;
 
-    assign running = buffer_manager_running &
-        queue_manager_running &
-        sram_to_dram_dequeue_running &
-        prefetch_buffer_manager_running;
+    // sram to dram dequeue
+    wire sram_to_dram_dequeue;
+    wire [PD_WIDTH-1:0] pd_to_dram;
+    wire pd_to_dram_rd;
+
+    // port tx dequeue
+    wire port_tx_dequeue;
+    wire [PD_WIDTH-1:0] pd_to_tx;
+    wire pd_to_tx_rd;
+
+    // debug
+    assign d_buffer_manager_running = buffer_manager_running;
+    assign d_queue_manager_running = queue_manager_running;
+    assign d_sram_to_dram_dequeue_running = sram_to_dram_dequeue_running;
+    assign d_prefetch_buffer_manager_running = prefetch_buffer_manager_running;
+    assign d_sram_read_to_dram = sram_read_to_dram;
+    assign d_sram_to_dram_dequeue = sram_to_dram_dequeue;
+    assign d_dram_enqueue = dram_enqueue;
+    assign d_dram_read_en = dram_read_en;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ buffer_manager_running &
+                queue_manager_running &
+                sram_to_dram_dequeue_running &
+                prefetch_buffer_manager_running;
+        end
+    end
 
     integer i;
     always @(*) begin
@@ -196,16 +237,6 @@ module traffic_manager #(
             end
         end
     end
-
-    // sram to dram dequeue
-    wire sram_to_dram_dequeue;
-    wire [PD_WIDTH-1:0] pd_to_dram;
-    wire pd_to_dram_rd;
-
-    // port tx dequeue
-    wire port_tx_dequeue;
-    wire [PD_WIDTH-1:0] pd_to_tx;
-    wire pd_to_tx_rd;
 
     buffer_manager #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -237,7 +268,7 @@ module traffic_manager #(
     ) buffer_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_buffer_manager_n),
+        .rst_n(rst_n),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
@@ -256,7 +287,7 @@ module traffic_manager #(
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port),
         .sram_dequeue_tx_cell_num_in(sram_dequeue_tx_cell_num),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer),
-        .sram_dequeue_tx_prefetch_addr_in(sram_dequeue_tx_prefetch_addr),
+        .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer),
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first_in(sram_read_to_tx_first),
         .sram_dequeue_tx_in(sram_dequeue_tx),
@@ -278,14 +309,14 @@ module traffic_manager #(
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_cell_num(dram_dequeue_cell_num),
-        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_addr),
+        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         // interface of dram
         .wdata_out(wdata_out),
         .wdata_valid_out(wdata_valid_out),
         .wdata_rd_out(wdata_rd_out),
         .req_out(req_out),
-        .rea_valid_out(req_valid_out),
+        .req_valid_out(req_valid_out),
         .req_rd_out(req_rd_out),
         .rdata_in(rdata_in),
         .rdata_valid_in(rdata_valid_in),
@@ -343,7 +374,7 @@ module traffic_manager #(
     ) queue_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_queue_manager_n),
+        .rst_n(rst_n),
         // sram enqueue
         .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
@@ -376,10 +407,6 @@ module traffic_manager #(
         .dram_read_to_tx_credit_received(dram_read_to_tx_credit_received),
         .free_dram_buckets(free_dram_buckets),
         .alloc_dram_bucket(alloc_dram_bucket),
-        // queue state switch
-        .sram_voq_enter_congest_state(sram_voq_enter_congest_state),
-        .sram_voq_remove_congest_state(sram_voq_remove_congest_state),
-        .sram_voq_state(sram_voq_state),
         // credit reg
         .port_tx_credit(port_tx_credit),
         .sram_to_dram_credit(sram_to_dram_credit),
@@ -387,8 +414,15 @@ module traffic_manager #(
         .sram_read_to_dram_credit(sram_read_to_dram_credit),
         .dram_read_to_tx_credit(dram_read_to_tx_credit),
         .dram_voq_balance(dram_voq_balance),
+        .sram_voq_balance(sram_voq_balance),
+        // queue state switch
+        .sram_voq_enter_congest_state(sram_voq_enter_congest_state),
+        .sram_voq_remove_congest_state(sram_voq_remove_congest_state),
+        .sram_voq_state(sram_voq_state),
         // start signal
-        .running(queue_manager_running)
+        .running(queue_manager_running),
+        .d_sram_voq_pd_valid(d_sram_voq_pd_valid),
+        .d_sram_voq_pd_rd(d_sram_voq_pd_rd)
     );
 
     sram_to_dram_dequeue #(
@@ -401,7 +435,7 @@ module traffic_manager #(
     ) sram_to_dram_dequeue_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_sram_to_dram_dequeue_r3_n),
+        .rst_n(rst_n),
         // pd in
         .pd_in(pd_to_dram),
         .pd_valid_in(sram_to_dram_dequeue),
@@ -431,11 +465,12 @@ module traffic_manager #(
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .PORT_RATE(PORT_RATE),
         .TCQ(TCQ)
     ) prefetch_buffer_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_prefetch_buffer_manager_n),
+        .rst_n(rst_n),
         // pd in
         .pd_in(pd_to_tx),
         .pd_valid_in(port_tx_dequeue),
@@ -458,7 +493,7 @@ module traffic_manager #(
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_cell_num(sram_dequeue_tx_cell_num),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
-        .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_addr),
+        .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
         .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
@@ -468,7 +503,7 @@ module traffic_manager #(
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_cell_num(dram_dequeue_cell_num),
-        .dram_dequeue_prefetch_addr(dram_dequeue_prefetch_addr),
+        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         // start signal
         .running(prefetch_buffer_manager_running)

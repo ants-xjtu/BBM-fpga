@@ -27,7 +27,7 @@ module prefetch_buffer_enqueue #(
     output read_to_tx_out,
     input read_to_tx_rd_out,
     // start signal
-    output running
+    output reg running // need reset
 );
     
     wire [CELL_DATA_WIDTH-1:0] sram_read_data_out;
@@ -59,11 +59,18 @@ module prefetch_buffer_enqueue #(
     wire dram_read_meta_running;
     wire sram_cell_arbitrator_running;
 
-    assign running = sram_read_data_running &
-        sram_read_meta_running &
-        dram_read_data_running &
-        dram_read_meta_running &
-        sram_cell_arbitrator_running;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ sram_read_data_running &
+                sram_read_meta_running &
+                dram_read_data_running &
+                dram_read_meta_running &
+                sram_cell_arbitrator_running;
+        end
+    end
 
     fwft_fifo #(
         .DATA_WIDTH(CELL_DATA_WIDTH),

@@ -24,46 +24,60 @@ module dram_queue_manager #(
     output [PD_WIDTH-1:0] dram_voq_pd_out [0:PORT_NUM-1],
     input dram_voq_pd_rd_out [0:PORT_NUM-1],
     // start signal
-    output reg running
+    output reg running // need reset
 );
     
     // reset tree
-    (* keep = "true" *) reg rst_dram_voq_n [0:PORT_NUM-1] = '{default: 0};
+    // (* keep = "true" *) reg rst_dram_voq_n [0:PORT_NUM-1] = '{default: 0};
 
     integer j;
-    always @(posedge clk) begin
-        for (j = 0; j < PORT_NUM; j++) begin
-            rst_dram_voq_n[j] <= #TCQ rst_n;
-        end
-    end
+    // always @(posedge clk) begin
+    //     for (j = 0; j < PORT_NUM; j++) begin
+    //         rst_dram_voq_n[j] <= #TCQ rst_n;
+    //     end
+    // end
 
     // dram voq
+    // need reset
+    reg dram_voq_pd_valid_in [0:PORT_NUM-1];
+    // do not need reset
     reg [PD_WIDTH-1:0] dram_voq_pd_in [0:PORT_NUM-1] = '{default: 0};
-    reg dram_voq_pd_valid_in [0:PORT_NUM-1] = '{default: 0};
+    
     wire dram_voq_pd_rd_in [0:PORT_NUM-1];
 
     // start signal
-    reg internal_running [0:PORT_NUM-1] = '{default: 0};
+    reg internal_running;
     wire dram_voq_running [0:PORT_NUM-1];
 
     always @(*) begin
-        running = 1;
+        internal_running = 1;
         for (j = 0; j < PORT_NUM; j++) begin
-            if ((~internal_running[j]) || (~dram_voq_running[j])) begin
-                running = 0;
+            if (~dram_voq_running[j]) begin
+                internal_running = 0;
                 break;
             end
         end
     end
 
     always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end 
+        else begin
+            running <= #TCQ internal_running;
+        end       
+    end
+
+    always @(posedge clk) begin
         for (j = 0; j < PORT_NUM; j++) begin
-            if (~rst_dram_voq_n[j]) begin
+            if (~rst_n) begin
                 dram_voq_pd_valid_in[j] <= #TCQ 0;
-                internal_running[j] <= #TCQ 0;
             end
+            // if (~rst_dram_voq_n[j]) begin
+            //     dram_voq_pd_valid_in[j] <= #TCQ 0;
+            //     internal_running[j] <= #TCQ 0;
+            // end
             else begin
-                internal_running[j] <= #TCQ 1;
                 if (dram_enqueue) begin
                     if (j == dram_enqueue_port) begin
                         dram_voq_pd_in[j] <= #TCQ {dram_enqueue_wbuffer, dram_enqueue_bucket, 1'b1, dram_enqueue_port, dram_enqueue_cell_num};
@@ -91,7 +105,7 @@ module dram_queue_manager #(
                 .TCQ(TCQ)
             ) dram_voq_i (
                 .clk(clk),
-                .rst_n(rst_dram_voq_n[i]),
+                .rst_n(rst_n),
                 .wdata(dram_voq_pd_in[i]),
                 .wdata_valid(dram_voq_pd_valid_in[i]),
                 .wdata_rd(dram_voq_pd_rd_in[i]),

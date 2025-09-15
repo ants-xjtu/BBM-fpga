@@ -100,10 +100,10 @@ module congestion_manager #(
         for (i = 0; i < PORT_NUM; i++) begin
             sram_voq_enter_congest_state[i] = 0;
             sram_voq_remove_congest_state[i] = 0;
-            if (sram_voq_len_reg[i] > CONGEST_HIGH_TH) begin
+            if (sram_voq_len_reg[i] >= CONGEST_HIGH_TH) begin
                 sram_voq_enter_congest_state[i] = 1'b1;
             end
-            else if (sram_voq_len_reg[i] < CONGEST_LOW_TH) begin
+            else if (sram_voq_len_reg[i] <= CONGEST_LOW_TH) begin
                 sram_voq_remove_congest_state[i] = 1'b1;
             end
         end

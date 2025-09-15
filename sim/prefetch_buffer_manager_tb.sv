@@ -56,7 +56,7 @@ module prefetch_buffer_manager_tb(
     wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num;
-    wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr;
+    wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
     // start signal
     wire running;
@@ -88,7 +88,6 @@ module prefetch_buffer_manager_tb(
     assign dram_read_meta_in = {dram_read_meta_prefetch_addr, dram_read_meta_cell_id};
 
     // debug
-    wire d_internal_running;
     wire d_port_tx_dequeue_running;
     wire d_prefetch_buffer_enqueue_running;
     wire d_prefetch_buffer_running;
@@ -146,12 +145,11 @@ module prefetch_buffer_manager_tb(
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_cell_num(dram_dequeue_cell_num),
-        .dram_dequeue_prefetch_addr(dram_dequeue_prefetch_addr),
+        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         // start signal
         .running(running),
         // debug
-        .d_internal_running(d_internal_running),
         .d_port_tx_dequeue_running(d_port_tx_dequeue_running),
         .d_prefetch_buffer_enqueue_running(d_prefetch_buffer_enqueue_running),
         .d_prefetch_buffer_running(d_prefetch_buffer_running),

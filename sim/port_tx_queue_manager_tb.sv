@@ -67,7 +67,7 @@ module port_tx_queue_manager_tb (
         #11;
         rst_n = 1;
 
-        #10
+        #20
         fork
             begin
                 pd_in = 100;

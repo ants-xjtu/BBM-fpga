@@ -58,38 +58,42 @@ module queue_manager #(
     output [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit,
     output [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1],
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // queue state switch
     input sram_voq_enter_congest_state [0:PORT_NUM-1],
     input sram_voq_remove_congest_state [0:PORT_NUM-1],
     output [1:0] sram_voq_state [0:PORT_NUM-1],
     // start signal
-    output running
+    output reg running, // need reset
+    // debug
+    output d_sram_voq_pd_valid [0:PORT_NUM-1],
+    output d_sram_voq_pd_rd [0:PORT_NUM-1]
 );
 
     // reset tree
-    (* keep = "true" *) reg rst_queue_info_manager_n = 0;
-    (* keep = "true" *) reg rst_sram_queue_manager_n = 0;
-    (* keep = "true" *) reg rst_dram_queue_manager_n = 0;
+    // (* keep = "true" *) reg rst_queue_info_manager_n = 0;
+    // (* keep = "true" *) reg rst_sram_queue_manager_n = 0;
+    // (* keep = "true" *) reg rst_dram_queue_manager_n = 0;
 
-    (* keep = "true" *) reg rst_sram_to_dram_credit_scheduler_r1_n = 0;
-    (* keep = "true" *) reg rst_sram_to_dram_credit_scheduler_r2_n = 0;
+    // (* keep = "true" *) reg rst_sram_to_dram_credit_scheduler_r1_n = 0;
+    // (* keep = "true" *) reg rst_sram_to_dram_credit_scheduler_r2_n = 0;
     
-    (* keep = "true" *) reg rst_port_tx_credit_scheduler_r1_n = 0;
-    (* keep = "true" *) reg rst_port_tx_credit_scheduler_r2_n = 0;
+    // (* keep = "true" *) reg rst_port_tx_credit_scheduler_r1_n = 0;
+    // (* keep = "true" *) reg rst_port_tx_credit_scheduler_r2_n = 0;
 
-    always @(posedge clk) begin
-        rst_queue_info_manager_n <= #TCQ rst_n;
-        rst_sram_queue_manager_n <= #TCQ rst_n;
-        rst_dram_queue_manager_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_queue_info_manager_n <= #TCQ rst_n;
+    //     rst_sram_queue_manager_n <= #TCQ rst_n;
+    //     rst_dram_queue_manager_n <= #TCQ rst_n;
+    // end
 
-    always @(posedge clk) begin
-        rst_sram_to_dram_credit_scheduler_r1_n <= #TCQ rst_n;
-        rst_sram_to_dram_credit_scheduler_r2_n <= #TCQ rst_sram_to_dram_credit_scheduler_r1_n;
+    // always @(posedge clk) begin
+    //     rst_sram_to_dram_credit_scheduler_r1_n <= #TCQ rst_n;
+    //     rst_sram_to_dram_credit_scheduler_r2_n <= #TCQ rst_sram_to_dram_credit_scheduler_r1_n;
         
-        rst_port_tx_credit_scheduler_r1_n <= #TCQ rst_n;
-        rst_port_tx_credit_scheduler_r2_n <= #TCQ rst_port_tx_credit_scheduler_r1_n;
-    end
+    //     rst_port_tx_credit_scheduler_r1_n <= #TCQ rst_n;
+    //     rst_port_tx_credit_scheduler_r2_n <= #TCQ rst_port_tx_credit_scheduler_r1_n;
+    // end
 
     // port tx credit
     wire decrease_port_tx_credit [0:PORT_NUM-1];
@@ -119,12 +123,35 @@ module queue_manager #(
     wire sram_to_dram_credit_scheduler_running;
     wire port_tx_credit_scheduler_running;
 
-    assign running = queue_info_manager_running &
-        sram_queue_manager_running &
-        dram_queue_manager_running &
-        dram_queue_manager_running &
-        sram_to_dram_credit_scheduler_running &
-        port_tx_credit_scheduler_running;
+    // sram voq pd out
+    wire [PD_WIDTH-1:0] sram_voq_pd [0:PORT_NUM-1];
+    wire sram_voq_pd_valid [0:PORT_NUM-1];
+    wire sram_voq_pd_to_dram_rd [0:PORT_NUM-1];
+    wire sram_voq_pd_to_tx_rd [0:PORT_NUM-1];
+    reg sram_voq_pd_rd [0:PORT_NUM-1];
+
+    // dram voq pd out
+    wire [PD_WIDTH-1:0] dram_voq_pd [0:PORT_NUM-1];
+    wire dram_voq_pd_valid [0:PORT_NUM-1];
+    wire dram_voq_pd_rd [0:PORT_NUM-1];
+
+    // debug
+    assign d_sram_voq_pd_valid = sram_voq_pd_valid;
+    assign d_sram_voq_pd_rd = sram_voq_pd_rd;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ queue_info_manager_running &
+                sram_queue_manager_running &
+                dram_queue_manager_running &
+                dram_queue_manager_running &
+                sram_to_dram_credit_scheduler_running &
+                port_tx_credit_scheduler_running;
+        end
+    end
 
     queue_info_manager #(
         .PORT_NUM(PORT_NUM),
@@ -136,7 +163,7 @@ module queue_manager #(
     ) queue_info_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_queue_info_manager_n),
+        .rst_n(rst_n),
         // port tx credit update
         .increase_port_tx_credit(increase_port_tx_credit),
         .port_tx_credit_received(port_tx_credit_received),
@@ -182,18 +209,6 @@ module queue_manager #(
         .running(queue_info_manager_running)
     );
 
-    // sram voq pd out
-    wire [PD_WIDTH-1:0] sram_voq_pd [0:PORT_NUM-1];
-    wire sram_voq_pd_valid [0:PORT_NUM-1];
-    wire sram_voq_pd_to_dram_rd [0:PORT_NUM-1];
-    wire sram_voq_pd_to_tx_rd [0:PORT_NUM-1];
-    reg sram_voq_pd_rd [0:PORT_NUM-1];
-
-    // dram voq pd out
-    wire [PD_WIDTH-1:0] dram_voq_pd [0:PORT_NUM-1];
-    wire dram_voq_pd_valid [0:PORT_NUM-1];
-    wire dram_voq_pd_rd [0:PORT_NUM-1];
-
     integer i;
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
@@ -212,7 +227,7 @@ module queue_manager #(
     ) sram_queue_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_sram_queue_manager_n),
+        .rst_n(rst_n),
         // sram enqueue
         .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
@@ -222,6 +237,7 @@ module queue_manager #(
         .sram_voq_pd_valid_out(sram_voq_pd_valid),
         .sram_voq_pd_out(sram_voq_pd),
         .sram_voq_pd_rd_out(sram_voq_pd_rd),
+        .sram_voq_balance(sram_voq_balance),
         // start signal
         .running(sram_queue_manager_running)
     );
@@ -238,7 +254,7 @@ module queue_manager #(
     ) dram_queue_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_dram_queue_manager_n),
+        .rst_n(rst_n),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
@@ -259,6 +275,7 @@ module queue_manager #(
         .PORT_WIDTH(PORT_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
+        .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
@@ -266,7 +283,7 @@ module queue_manager #(
     ) sram_to_dram_credit_scheduler_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_sram_to_dram_credit_scheduler_r2_n),
+        .rst_n(rst_n),
         // pd in
         .pd_in(sram_voq_pd),
         .pd_valid_in(sram_voq_pd_valid),
@@ -286,6 +303,7 @@ module queue_manager #(
         .sram_read_to_dram_credit_consumed(sram_read_to_dram_credit_consumed),
         .free_dram_buckets(free_dram_buckets),
         .alloc_dram_bucket(alloc_dram_bucket),
+        .sram_voq_balance(sram_voq_balance),
         // queue state
         .sram_voq_state(sram_voq_state),
         // start signal
@@ -306,7 +324,7 @@ module queue_manager #(
     ) port_tx_credit_scheduler_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_port_tx_credit_scheduler_r2_n),
+        .rst_n(rst_n),
         // pd in
         .sram_voq_pd_in(sram_voq_pd),
         .sram_voq_pd_valid_in(sram_voq_pd_valid),

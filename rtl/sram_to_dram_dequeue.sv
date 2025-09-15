@@ -23,7 +23,7 @@ module sram_to_dram_dequeue #(
     output reg sram_read_to_dram_first,
     output reg sram_dequeue_dram,
     // start signal
-    output reg running
+    output reg running // need reset
 );
 
     localparam IDLE = 2'b00;
@@ -33,10 +33,13 @@ module sram_to_dram_dequeue #(
 
     localparam SRAM_PD_END = CELL_NUM_WIDTH + PORT_WIDTH + 1 + SRAM_ADDR_WIDTH;
 
+    // internal reg
+    // need reset
     reg [1:0] state;
-    reg [PD_WIDTH-1:0] pd_reg = 0; // registered PD
     reg [CELL_NUM_WIDTH-1:0] cell_cnt;
-
+    // do not need reset
+    reg [PD_WIDTH-1:0] pd_reg = 0; // registered PD
+    
     wire [CELL_NUM_WIDTH-1:0] cell_num;
     wire [PORT_WIDTH-1:0] port;
     wire location;

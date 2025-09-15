@@ -54,7 +54,7 @@ module queue_info_manager #(
     input sram_voq_remove_congest_state [0:PORT_NUM-1],
     output [1:0] sram_voq_state [0:PORT_NUM-1],
     // start signal
-    output reg running
+    output reg running // need reset
 );
     
     localparam SRAM = 2'b00;
@@ -64,54 +64,55 @@ module queue_info_manager #(
     localparam MAX_PORT_TX_CREDIT = (1 << PREFETCH_ADDR_WIDTH) / PORT_NUM;
     localparam MAX_SRAM_TO_DRAM_CREDIT = 1 << WBUFFER_ADDR_WIDTH;
 
-    (* keep = "true" *) reg rst_sram_to_dram_credit_n = 0;
-    (* keep = "true" *) reg rst_sram_read_to_tx_credit_n = 0;
-    (* keep = "true" *) reg rst_sram_read_to_dram_credit_n = 0;
-    (* keep = "true" *) reg rst_dram_read_to_tx_credit_n = 0;
-    (* keep = "true" *) reg rst_port_tx_credit_n [0:PORT_NUM-1] = '{default: 0};
-    (* keep = "true" *) reg rst_dram_voq_balance_n [0:PORT_NUM-1] = '{default: 0};
-    (* keep = "true" *) reg rst_sram_voq_state_n [0:PORT_NUM-1] = '{default: 0};
-    (* keep = "true" *) reg rst_int_n = 0;
+    // (* keep = "true" *) reg rst_sram_to_dram_credit_n = 0;
+    // (* keep = "true" *) reg rst_sram_read_to_tx_credit_n = 0;
+    // (* keep = "true" *) reg rst_sram_read_to_dram_credit_n = 0;
+    // (* keep = "true" *) reg rst_dram_read_to_tx_credit_n = 0;
+    // (* keep = "true" *) reg rst_port_tx_credit_n [0:PORT_NUM-1] = '{default: 0};
+    // (* keep = "true" *) reg rst_dram_voq_balance_n [0:PORT_NUM-1] = '{default: 0};
+    // (* keep = "true" *) reg rst_sram_voq_state_n [0:PORT_NUM-1] = '{default: 0};
+    // (* keep = "true" *) reg rst_int_n = 0;
 
-    always @(posedge clk) begin
-        rst_sram_to_dram_credit_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_sram_to_dram_credit_n <= #TCQ rst_n;
+    // end
 
-    always @(posedge clk) begin
-        rst_sram_read_to_tx_credit_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_sram_read_to_tx_credit_n <= #TCQ rst_n;
+    // end
 
-    always @(posedge clk) begin
-        rst_sram_read_to_dram_credit_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_sram_read_to_dram_credit_n <= #TCQ rst_n;
+    // end
 
-    always @(posedge clk) begin
-        rst_dram_read_to_tx_credit_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_dram_read_to_tx_credit_n <= #TCQ rst_n;
+    // end
 
     integer i;
-    always @(posedge clk) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            rst_port_tx_credit_n[i] <= #TCQ rst_n;
-            rst_dram_voq_balance_n[i] <= #TCQ rst_n;
-            rst_sram_voq_state_n[i] <= #TCQ rst_n;
-        end
-    end
+    // always @(posedge clk) begin
+    //     for (i = 0; i < PORT_NUM; i++) begin
+    //         rst_port_tx_credit_n[i] <= #TCQ rst_n;
+    //         rst_dram_voq_balance_n[i] <= #TCQ rst_n;
+    //         rst_sram_voq_state_n[i] <= #TCQ rst_n;
+    //     end
+    // end
 
-    always @(posedge clk) begin
-        rst_int_n <= #TCQ rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_int_n <= #TCQ rst_n;
+    // end
 
     // credit reg
-    reg [PREFETCH_ADDR_WIDTH:0] port_tx_credit_reg [0:PORT_NUM-1] = '{default: MAX_PORT_TX_CREDIT};
-    reg [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit_reg = MAX_SRAM_TO_DRAM_CREDIT;
-    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit_reg = SRAM_READ_REQ_FIFO_DEPTH;
-    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit_reg = SRAM_READ_REQ_FIFO_DEPTH;
-    reg [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_reg = DRAM_READ_REQ_FIFO_DEPTH;
-    reg [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_reg [0:PORT_NUM-1] = '{default: 0};
+    // need reset
+    reg [PREFETCH_ADDR_WIDTH:0] port_tx_credit_reg [0:PORT_NUM-1];
+    reg [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit_reg;
+    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit_reg;
+    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit_reg;
+    reg [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_reg;
+    reg [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_reg [0:PORT_NUM-1];
     
     // queue state
-    reg [1:0] sram_voq_state_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [1:0] sram_voq_state_reg [0:PORT_NUM-1];
     
     // output
     assign port_tx_credit = port_tx_credit_reg;
@@ -123,9 +124,12 @@ module queue_info_manager #(
     assign sram_voq_state = sram_voq_state_reg;
 
     always @(posedge clk) begin
-        if (~rst_int_n) begin
+        if (~rst_n) begin
             running <= #TCQ 0;
         end
+        // if (~rst_int_n) begin
+        //     running <= #TCQ 0;
+        // end
         else begin
             running <= #TCQ 1;
         end
@@ -134,9 +138,12 @@ module queue_info_manager #(
     // queue state convert
     always @(posedge clk) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (~rst_sram_voq_state_n[i]) begin
+            if (~rst_n) begin
                 sram_voq_state_reg[i] <= #TCQ SRAM;
             end
+            // if (~rst_sram_voq_state_n[i]) begin
+            //     sram_voq_state_reg[i] <= #TCQ SRAM;
+            // end
             else begin
                 case (sram_voq_state_reg[i]) 
                     SRAM: begin
@@ -167,9 +174,12 @@ module queue_info_manager #(
     // port tx credit manager
     always @(posedge clk) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (~rst_port_tx_credit_n[i]) begin
+            if (~rst_n) begin
                 port_tx_credit_reg[i] <= #TCQ MAX_PORT_TX_CREDIT;
             end
+            // if (~rst_port_tx_credit_n[i]) begin
+            //     port_tx_credit_reg[i] <= #TCQ MAX_PORT_TX_CREDIT;
+            // end
             else begin
                 if (increase_port_tx_credit[i] && decrease_port_tx_credit[i]) begin
                     if (port_tx_credit_received[i] >= port_tx_credit_consumed[i]) begin
@@ -191,9 +201,12 @@ module queue_info_manager #(
 
     // sram to dram credit manager
     always @(posedge clk) begin
-        if (~rst_sram_to_dram_credit_n) begin
+        if (~rst_n) begin
             sram_to_dram_credit_reg <= #TCQ MAX_SRAM_TO_DRAM_CREDIT;
         end
+        // if (~rst_sram_to_dram_credit_n) begin
+        //     sram_to_dram_credit_reg <= #TCQ MAX_SRAM_TO_DRAM_CREDIT;
+        // end
         else begin
             if (increase_sram_to_dram_credit && decrease_sram_to_dram_credit) begin
                 if (sram_to_dram_credit_received >= sram_to_dram_credit_consumed) begin
@@ -214,9 +227,12 @@ module queue_info_manager #(
 
     // sram read to tx credit manager
     always @(posedge clk) begin
-        if (~rst_sram_read_to_dram_credit_n) begin
+        if (~rst_n) begin
             sram_read_to_tx_credit_reg <= #TCQ SRAM_READ_REQ_FIFO_DEPTH;
         end
+        // if (~rst_sram_read_to_dram_credit_n) begin
+        //     sram_read_to_tx_credit_reg <= #TCQ SRAM_READ_REQ_FIFO_DEPTH;
+        // end
         else begin
             if (increase_sram_read_to_tx_credit && decrease_sram_read_to_tx_credit) begin
                 if (sram_read_to_tx_credit_received >= sram_read_to_tx_credit_consumed) begin
@@ -237,9 +253,12 @@ module queue_info_manager #(
 
     // sram read to dram credit manager
     always @(posedge clk) begin
-        if (~rst_sram_read_to_dram_credit_n) begin
+        if (~rst_n) begin
             sram_read_to_dram_credit_reg <= #TCQ SRAM_READ_REQ_FIFO_DEPTH;
         end
+        // if (~rst_sram_read_to_dram_credit_n) begin
+        //     sram_read_to_dram_credit_reg <= #TCQ SRAM_READ_REQ_FIFO_DEPTH;
+        // end
         else begin
             if (increase_sram_read_to_dram_credit && decrease_sram_read_to_dram_credit) begin
                 if (sram_read_to_dram_credit_received >= sram_read_to_dram_credit_consumed) begin
@@ -260,16 +279,19 @@ module queue_info_manager #(
 
     // dram read to tx credit manager
     always @(posedge clk) begin
-        if (~rst_dram_read_to_tx_credit_n) begin
+        if (~rst_n) begin
             dram_read_to_tx_credit_reg <= #TCQ DRAM_READ_REQ_FIFO_DEPTH;
         end
+        // if (~rst_dram_read_to_tx_credit_n) begin
+        //     dram_read_to_tx_credit_reg <= #TCQ DRAM_READ_REQ_FIFO_DEPTH;
+        // end
         else begin
             if (increase_dram_read_to_tx_credit && decrease_dram_read_to_tx_credit) begin
                 if (dram_read_to_tx_credit_received >= dram_read_to_tx_credit_consumed) begin
                     dram_read_to_tx_credit_reg <= #TCQ dram_read_to_tx_credit_reg + (dram_read_to_tx_credit_received - dram_read_to_tx_credit_consumed);
                 end
                 else begin
-                    sram_read_to_tx_credit_reg <= #TCQ dram_read_to_tx_credit_reg - (dram_read_to_tx_credit_consumed - dram_read_to_tx_credit_received);
+                    dram_read_to_tx_credit_reg <= #TCQ dram_read_to_tx_credit_reg - (dram_read_to_tx_credit_consumed - dram_read_to_tx_credit_received);
                 end
             end
             else if (increase_dram_read_to_tx_credit) begin
@@ -284,9 +306,12 @@ module queue_info_manager #(
     // dram voq balance manager
     always @(posedge clk) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (~rst_dram_voq_balance_n[i]) begin
+            if (~rst_n) begin
                 dram_voq_balance_reg[i] <= #TCQ 0;
             end
+            // if (~rst_dram_voq_balance_n[i]) begin
+            //     dram_voq_balance_reg[i] <= #TCQ 0;
+            // end
             else begin
                 if (increase_dram_voq_balance[i] && decrease_dram_voq_balance[i]) begin
                     if (dram_voq_balance_received[i] >= dram_voq_balance_consumed[i]) begin

@@ -19,45 +19,56 @@ module port_tx_queue_manager #(
     output pd_valid_out [0:PORT_NUM-1],
     input pd_rd_out [0:PORT_NUM-1],
     // start signal
-    output reg running
+    output reg running // need reset
 );
     
     // reset tree
-    (* keep = "true" *) reg rst_port_tx_queue_n [0:PORT_NUM-1];
+    // (* keep = "true" *) reg rst_port_tx_queue_n [0:PORT_NUM-1];
     
     integer j;
-    always @(posedge clk) begin
-        for (j = 0; j < PORT_NUM; j++) begin
-            rst_port_tx_queue_n[j] <= #TCQ rst_n;
-        end
-    end
+    // always @(posedge clk) begin
+    //     for (j = 0; j < PORT_NUM; j++) begin
+    //         rst_port_tx_queue_n[j] <= #TCQ rst_n;
+    //     end
+    // end
  
+    // internal reg
+    // need reset
+    reg pd_valid_in_reg [0:PORT_NUM-1];
+    // do not need reset
     reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
-    reg pd_valid_in_reg [0:PORT_NUM-1] = '{default: 0};
+    
     wire pd_rd_in [0:PORT_NUM-1];
 
     // start signal
-    reg internal_running [0:PORT_NUM-1] = '{default: 0};
+    reg internal_running;
     wire port_tx_queue_running [0:PORT_NUM-1];
 
     always @(*) begin
-        running = 1;
+        internal_running = 1;
         for (j = 0; j < PORT_NUM; j++) begin
-            if ((~internal_running[j]) || (~port_tx_queue_running[j])) begin
-                running = 0;
+            if (~port_tx_queue_running[j]) begin
+                internal_running = 0;
                 break;
             end
         end
     end
 
     always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ internal_running;
+        end
+    end
+
+    always @(posedge clk) begin
         for (j = 0; j < PORT_NUM; j++) begin
-            if (~rst_port_tx_queue_n[j]) begin
+            if (~rst_n) begin
                 pd_valid_in_reg[j] <= #TCQ 0;
-                internal_running[j] <= #TCQ 0;
             end
             else begin
-                internal_running[j] <= #TCQ 1;
                 if (pd_valid_in) begin
                     if (j == pd_port_in) begin
                         pd_in_reg[j] <= #TCQ pd_in;

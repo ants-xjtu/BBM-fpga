@@ -29,7 +29,7 @@ module port_tx_dequeue #(
     output [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num,
     output [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer,
-    output reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id,
+    output reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id = 0, // do not need reset
     output reg sram_read_to_tx_first,
     output reg sram_dequeue_tx,
     // dram read
@@ -38,13 +38,13 @@ module port_tx_dequeue #(
     output [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     output [PORT_WIDTH-1:0] dram_dequeue_port,
     output [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num,
-    output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr,
-    output reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
+    output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
+    output reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id = 0, // do not need reset
     // prefetch buffer alloc port
     input [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr, // next cell write addr of prefetch buffer
     output reg alloc_prefetch, // whether allocate one cell room
     // start signal
-    output reg running
+    output reg running // need reset
     );
 
     localparam SRAM = 1'b0;
@@ -60,12 +60,15 @@ module port_tx_dequeue #(
 
     localparam CELL_NUM_PER_PD = 3;
 
-    reg [CELL_ID_WIDTH-1:0] cell_id_gen = 0; // id generator
-    reg [1:0] state = 0;
+    // internal reg
+    // need reset
+    reg [CELL_ID_WIDTH-1:0] cell_id_gen; // id generator
+    reg [1:0] state;
+    reg [CELL_NUM_WIDTH-1:0] cell_cnt;
+    reg [CELL_NUM_WIDTH-1:0] packed_cell_cnt;
+    // do not need reset
     reg [PD_WIDTH-1:0] pd_reg = 0; // registered PD
-    reg [CELL_NUM_WIDTH-1:0] cell_cnt = 0;
-    reg [CELL_NUM_WIDTH-1:0] packed_cell_cnt = 0;
-    reg [PREFETCH_ADDR_WIDTH-1:0] start_prefetch_buffer_reg;
+    reg [PREFETCH_ADDR_WIDTH-1:0] start_prefetch_buffer_reg = 0;
 
     wire [CELL_NUM_WIDTH-1:0] cell_num;
     wire [PORT_WIDTH-1:0] port;
@@ -86,7 +89,7 @@ module port_tx_dequeue #(
 
     assign dram_dequeue_cell_num = cell_num;
     assign dram_dequeue_port = port;
-    assign dram_dequeue_prefetch_addr = next_prefetch_addr;
+    assign dram_dequeue_prefetch_buffer = next_prefetch_addr;
     assign dram_dequeue_bucket = dram_bucket_addr;
     assign dram_dequeue_wbuffer = wbuffer_start_addr;
 

@@ -40,7 +40,7 @@ module port_tx_dequeue_tb (
     wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num;
-    wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_addr;
+    wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
     // prefetch buffer alloc port
     reg [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr; // next cell write addr of prefetch buffer
@@ -101,7 +101,7 @@ module port_tx_dequeue_tb (
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_cell_num(dram_dequeue_cell_num),
-        .dram_dequeue_prefetch_addr(dram_dequeue_prefetch_addr),
+        .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         // prefetch buffer alloc port
         .next_prefetch_addr(next_prefetch_addr),

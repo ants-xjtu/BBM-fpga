@@ -24,7 +24,7 @@ module prefetch_buffer #(
     input free_en,
     output [ADDR_WIDTH-1:0] next_allocated_addr,
     // start signal
-    output reg running,
+    output reg running, // need reset
     // debug
     output [ADDR_WIDTH-1:0] d_last_free_addr
     );
@@ -32,7 +32,17 @@ module prefetch_buffer #(
     localparam BRAM_ADDR_WIDTH = 10;
     localparam BRAM_DATA_WIDTH = 4096;
 
-    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr = 0; // tail of free list
+    localparam RST = 1'b0;
+    localparam RUNNING = 1'b1;
+    localparam MAX_ADDR = 1 << ADDR_WIDTH;
+
+    // internal reg
+    // need reset
+    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
+    reg state;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr;
+    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data;
+    
     wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_next_allocated_addr;
@@ -44,14 +54,6 @@ module prefetch_buffer #(
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
     wire b_free_w_en;
-
-    localparam RST = 1'b0;
-    localparam RUNNING = 1'b1;
-    localparam MAX_ADDR = 1 << ADDR_WIDTH;
-    
-    reg state = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr = 0;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data = 0;
 
     assign b_r_addr = r_addr;
     assign r_data = b_r_data;

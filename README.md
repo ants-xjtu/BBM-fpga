@@ -345,8 +345,8 @@ hybrid buffer router
 |:----:|:----:|:-------------------:|
 | hb_switch.sv | ✅ | 🚫 |
 | switch_top_hybrid.sv | ✅ | 🚫 |
-| traffic_manager.sv | ✅ | 🚧 |
-| buffer_manager.sv | ✅ | 🚧 |
+| traffic_manager.sv | ✅ | ✅ |
+| buffer_manager.sv | ✅ | ✅ |
 | congestion_manager.sv | ✅ | ✅ |
 | sram_packet_buffer.sv | ✅ | ✅ |
 | sram_enqueue.sv | ✅ | ✅ |
