@@ -67,19 +67,19 @@ module wr_engine #(
     input axi_rlast,
     input axi_rvalid,
     // start signal
-    output running
+    output reg running
     );
 
     // reset tree
-    (* keep = "true" *) reg rst_req_n = 0;
-    (* keep = "true" *) reg rst_seg_n = 0;
-    (* keep = "true" *) reg rst_inte_n = 0;
+    // (* keep = "true" *) reg rst_req_n = 0;
+    // (* keep = "true" *) reg rst_seg_n = 0;
+    // (* keep = "true" *) reg rst_inte_n = 0;
 
-    always @(posedge clk) begin
-        rst_req_n <= #TCQ rst_n;
-        rst_seg_n <= #TCQ rst_n;
-        rst_inte_n <= #TCQ rst_n; 
-    end
+    // always @(posedge clk) begin
+    //     rst_req_n <= #TCQ rst_n;
+    //     rst_seg_n <= #TCQ rst_n;
+    //     rst_inte_n <= #TCQ rst_n; 
+    // end
 
     // write response signal
     assign wresp_id = axi_bid;
@@ -93,9 +93,16 @@ module wr_engine #(
     wire seg_running;
     wire inte_running;
 
-    assign running = req_running &
-        seg_running &
-        inte_running;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ req_running &
+                seg_running &
+                inte_running;
+        end
+    end
 
     req2axi #(
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
@@ -109,7 +116,7 @@ module wr_engine #(
         .TCQ(TCQ)
     ) req2axi_i (
         .clk(clk),
-        .rst_n(rst_req_n),
+        .rst_n(rst_n),
         .req_in(req),
         .valid_in(req_valid),
         .req_rdy(req_rdy),
@@ -136,7 +143,7 @@ module wr_engine #(
         .TCQ(TCQ)
     ) segmentation_i (
         .clk(clk),
-        .rst_n(rst_seg_n),
+        .rst_n(rst_n),
         .data_in(wdata),
         .rdy_in(wdata_rdy),
         .valid_in(wdata_valid),
@@ -153,7 +160,7 @@ module wr_engine #(
         .TCQ(TCQ)
     ) integration_i (
         .clk(clk),
-        .rst_n(rst_inte_n),
+        .rst_n(rst_n),
         .data_in(axi_rdata),
         .valid_in(axi_rvalid),
         .rdy_in(axi_rready),

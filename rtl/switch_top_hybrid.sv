@@ -21,7 +21,7 @@ module switch_top_hybrid #(
     parameter BURST_LENGTH = 4,
     parameter PREFETCH_ADDR_WIDTH = 10,
     parameter CELL_ID_WIDTH = 64,
-    parameter HBM_DATA_WIDTH =256,
+    parameter HBM_DATA_WIDTH = 256,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
     parameter RBUFFER_FIFO_DEPTH = 32,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 256,
@@ -33,7 +33,8 @@ module switch_top_hybrid #(
     parameter READ_DATA_FIFO_DEPTH = 32,
     parameter PACKED_CELL_NUM = 30,
     parameter CONGEST_HIGH_TH = 3072,
-    parameter CONGEST_LOW_TH = 512
+    parameter CONGEST_LOW_TH = 512,
+    parameter string PORT_RATE = "100G"
 )(
     // clock and reset
     input HBM_REF_CLK_0,
@@ -72,23 +73,24 @@ module switch_top_hybrid #(
     output [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit,
     output [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1],
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // dram temp
     output DRAM_0_STAT_CATTRIP,
     output [6:0] DRAM_0_STAT_TEMP,
     // start signal
-    output running
+    output reg running // need reset
     );
 
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH;
 
     // reset tree
-    (* keep = "true" *) reg rst_traffic_manager_n = 0;
-    (* keep = "true" *) reg rst_hbm_infc_n = 0;
+    // (* keep = "true" *) reg rst_traffic_manager_n = 0;
+    // (* keep = "true" *) reg rst_hbm_infc_n = 0;
 
-    always @(posedge clk) begin
-        rst_traffic_manager_n <= rst_n;
-        rst_hbm_infc_n <= rst_n;
-    end
+    // always @(posedge clk) begin
+    //     rst_traffic_manager_n <= rst_n;
+    //     rst_hbm_infc_n <= rst_n;
+    // end
 
     // interface of dram
     wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
@@ -108,8 +110,15 @@ module switch_top_hybrid #(
     wire traffic_manager_running;
     wire hbm_infc_running;
 
-    assign running = traffic_manager_running &
-        hbm_infc_running;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= 0;
+        end
+        else begin
+            running <= traffic_manager_running &
+                hbm_infc_running;
+        end
+    end
 
     traffic_manager #(
         .PD_WIDTH(PD_WIDTH),
@@ -142,11 +151,12 @@ module switch_top_hybrid #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .CONGEST_HIGH_TH(CONGEST_HIGH_TH),
         .CONGEST_LOW_TH(CONGEST_LOW_TH),
+        .PORT_RATE(PORT_RATE),
         .TCQ(1)
     ) traffic_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_traffic_manager_n),
+        .rst_n(rst_n),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
@@ -188,12 +198,14 @@ module switch_top_hybrid #(
         .sram_read_to_dram_credit(sram_read_to_dram_credit),
         .dram_read_to_tx_credit(dram_read_to_tx_credit),
         .dram_voq_balance(dram_voq_balance),
+        .sram_voq_balance(sram_voq_balance),
         // start signal
         .running(traffic_manager_running)
     );
 
     hbm_interface #(
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+        .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_SIZE(BURST_SIZE),
@@ -208,8 +220,9 @@ module switch_top_hybrid #(
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         .APB_0_PCLK(APB_0_PCLK),
         .clk(clk),
-        .rst_n(rst_hbm_infc_n),
+        .rst_n(rst_n),
         .APB_0_PRESET_N(APB_0_PRESET_N),
+        // port signal
         .req_in(req),
         .req_valid(req_valid),
         .req_rdy(req_rd),
@@ -221,8 +234,10 @@ module switch_top_hybrid #(
         .rdata_rdy(rdata_rd),
         .wresp_valid(wresp_valid),
         .wresp_id(wresp_id),
+        // temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
+        // start signal
         .running(hbm_infc_running)
     );
 

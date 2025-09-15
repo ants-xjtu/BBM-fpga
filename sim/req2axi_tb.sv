@@ -102,10 +102,11 @@ module req2axi_tb(
 
     initial begin
         rst_n = 0;
+    
         #11;
         rst_n = 1;
 
-        #10;
+        #20;
         axi_awready = 1;
         axi_arready = 1;
         

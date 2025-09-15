@@ -22,19 +22,22 @@ module integration #(
     output valid_out,
     input rdy_out,
     // start signal
-    output reg running
+    output reg running // need reset
     );
 
-    reg [CNT_WIDTH-1:0] cnt = 0;
-
-    // temperorily store output data
-    reg [OUTPUT_DATA_WIDTH-1:0] output_data = 0;
-
-    reg [1:0] state = 0;
     localparam DATA_INVALID = 2'b00;
     localparam DATA_PREPARED = 2'b01;
     localparam DATA_VALID = 2'b10;
 
+    // internal reg
+    // need reset
+    reg [CNT_WIDTH-1:0] cnt;
+    reg [1:0] state;
+    // do not need reset
+    // temperorily store output data
+    reg [OUTPUT_DATA_WIDTH-1:0] output_data = 0;
+
+    wire data_valid;
     assign data_valid = (state == DATA_VALID);
 
     //output logic

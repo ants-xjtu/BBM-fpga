@@ -38,26 +38,36 @@ module req2axi #(
     output [2:0] axi_arsize,
     output [BURST_LENGTH-1:0] axi_arlen,
     // start signal
-    output reg running
+    output reg running // need reset
     );
 
     localparam READ = 1'b0;
     localparam WRITE = 1'b1;
 
+    // internal reg
+    // need reset
+    reg req_valid;
+    reg [4:0] awid;
+    reg awvalid;
+    reg arvalid;
+    // do not need reset
     reg [REQ_WIDTH-1:0] input_req = 0;
-    reg req_valid = 0;
-    reg [4:0] awid = 0;
-    reg awvalid = 0;
-    reg arvalid = 0;
-    reg next_req_rdy = 0;
-    reg [STACK_WIDTH-1:0] stack = STACK_ID;
-    reg [AXI_PORT_WIDTH-1:0] engine = ENGINE_ID;
+    
+    wire [STACK_WIDTH-1:0] stack;
+    wire [AXI_PORT_WIDTH-1:0] engine;
+    assign stack = STACK_ID;
+    assign engine = ENGINE_ID;
 
-    wire [BURST_LENGTH-1:0] burst_len = input_req[BURST_LENGTH-1:0];
-    wire req_type = input_req[BURST_LENGTH];
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] addr = input_req[REQ_WIDTH-1:BURST_LENGTH+1]; 
-    wire is_read_req = (req_type == READ);
-    wire is_write_req = (req_type == WRITE);
+    wire [BURST_LENGTH-1:0] burst_len;
+    wire req_type;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] addr; 
+    wire is_read_req;
+    wire is_write_req;
+    assign burst_len = input_req[BURST_LENGTH-1:0];
+    assign req_type = input_req[BURST_LENGTH];
+    assign addr = input_req[REQ_WIDTH-1:BURST_LENGTH+1]; 
+    assign is_read_req = (req_type == READ);
+    assign is_write_req = (req_type == WRITE);
 
     // output logic
     assign axi_arid = 0;
@@ -70,14 +80,14 @@ module req2axi #(
     assign axi_awlen = burst_len;
     assign axi_arlen = burst_len;
 
-    assign axi_awaddr = {STACK_ID, ENGINE_ID, addr, {BURST_SIZE{1'b0}}};
-    assign axi_araddr = {STACK_ID, ENGINE_ID, addr, {BURST_SIZE{1'b0}}}; 
+    assign axi_awaddr = {stack, engine, addr, {BURST_SIZE{1'b0}}};
+    assign axi_araddr = {stack, stack, addr, {BURST_SIZE{1'b0}}}; 
 
     assign axi_awvalid = is_write_req && req_valid;
     assign axi_arvalid = is_read_req && req_valid;
 
     wire prev_req_done = axi_awvalid ? axi_awready : (axi_arvalid ? axi_arready : 1'b1);
-    assign req_rdy = next_req_rdy && prev_req_done;
+    assign req_rdy = running && prev_req_done;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -94,13 +104,11 @@ module req2axi #(
         if (~rst_n) begin
             arvalid <= #TCQ 0;
             awvalid <= #TCQ 0;
-            next_req_rdy <= #TCQ 0;
             req_valid <= #TCQ 0;
             running <= #TCQ 0;
         end
         else begin
             running <= #TCQ 1;
-            next_req_rdy <= #TCQ 1;
             if (prev_req_done && valid_in) begin
                 input_req <= #TCQ req_in;
                 req_valid <= #TCQ 1;

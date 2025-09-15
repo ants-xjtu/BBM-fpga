@@ -18,7 +18,7 @@ module traffic_manager #(
     parameter BURST_LENGTH = 4,
     parameter PREFETCH_ADDR_WIDTH = 10,
     parameter CELL_ID_WIDTH = 64,
-    parameter HBM_DATA_WIDTH =256,
+    parameter HBM_DATA_WIDTH = 256,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
     parameter RBUFFER_FIFO_DEPTH = 32,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 256,

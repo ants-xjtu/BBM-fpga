@@ -1,10 +1,9 @@
 `timescale 1ns / 1ps
 
-module hb_switch #(
-    parameter BUFFER_TYPE = "SRAM"
-)(
+module hb_switch (
     input  wire         clk_100mhz_p,
     input  wire         clk_100mhz_n,
+    // input               sys_rst_n,
     output              hbm_cattrip_output
 );
 
@@ -47,80 +46,128 @@ module hb_switch #(
     wire APB_0_PCLK;
     assign APB_0_PCLK = clk_100mhz_bufg;
 
+    // 外部复位信号
+    wire sys_rst_n;
+    assign sys_rst_n = 1;
+
     wire mmcm_locked; // MMCM锁定信号
 
     // 外部异步复位信号，低电平有效，连接外部按键或者通过VIO接入
     // 这个复位信号不能控制MMCM，否则会造成ILA异常
     wire user_rst_n; 
-    // assign rst_n = 1; // 默认不复位
+
     // 通过VIO控制外部复位信号，初始为0，表示复位状态，需要用户手动解除复位
     vio_0 vio_i (
         .clk(clk_100mhz_bufg),
         .probe_out0(user_rst_n)
     );
 
+    // 外部复位信号进行同步
+    (* ASYNC_REG = "TRUE" *) reg sys_rst_r1_100_n;
+    (* ASYNC_REG = "TRUE" *) reg sys_rst_r2_100_n;
     // 全局复位信号计数器，延迟复位
-    reg [3:0] cnt_rst = 4'h0;
+    reg [3:0] cnt_rst;
     // MMCM复位信号
     reg rst_mmcm_n = 0;
     // 同步100Mhz时钟的外部复位信号，控制延迟复位计数器
-    (* keep = "TRUE" *) reg rst_100_n = 1;
+    wire sys_rst_100_n;
     // 双触发器转换外部输入复位信号，100Mhz对齐
-    (* ASYNC_REG = "TRUE" *) reg user_rst_r1_100_n = 0;
-    (* ASYNC_REG = "TRUE" *) reg user_rst_r2_100_n = 0;
-    // 系统复位信号寄存器，100Mhz时钟域对齐
-    (* keep = "TRUE" *) reg sys_rst_100_n = 0;
-    // 双触发器CDC
+    (* ASYNC_REG = "TRUE" *) reg user_rst_r1_100_n;
+    (* ASYNC_REG = "TRUE" *) reg user_rst_r2_100_n;
+    // 双触发器CDC，450Mhz对齐
     (* ASYNC_REG = "TRUE" *) reg sys_rst_r1_450_n = 0;
     (* ASYNC_REG = "TRUE" *) reg sys_rst_r2_450_n = 0;
-    // 系统内部可用的复位信号，450Mhz时钟域对齐
-    (* keep = "TRUE" *) reg sys_rst_450_n = 0;
 
+    // apb reset
     wire APB_0_PRESET_N;
-    assign APB_0_PRESET_N = rst_100_n;
+    assign APB_0_PRESET_N = sys_rst_100_n;
 
-    // 设置计数器进行延迟复位
-    always @(posedge clk_100mhz_bufg) begin
-        if (cnt_rst < 4'hA) begin
-            cnt_rst <= cnt_rst + 1; // 延迟周期不满足，计数器增加 
+    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
+        if (~sys_rst_n) begin
+            sys_rst_r1_100_n <= 1'b0;
+            sys_rst_r2_100_n <= 1'b0;
         end
         else begin
-            cnt_rst <= cnt_rst; // 延迟周期满足，计数器不变
+            sys_rst_r1_100_n <= 1'b1;
+            sys_rst_r2_100_n <= sys_rst_r1_100_n;
+        end
+    end
+
+    // 设置计数器进行延迟复位
+    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
+        if (~sys_rst_n) begin
+            cnt_rst <= 0;
+        end
+        else begin
+            if (~sys_rst_100_n) begin
+                cnt_rst <= 0;
+            end
+            else if (cnt_rst < 4'hA) begin
+                cnt_rst <= cnt_rst + 1; // 延迟周期不满足，计数器增加 
+            end
+            else begin
+                cnt_rst <= cnt_rst; // 延迟周期满足，计数器不变
+            end
         end
     end
 
     // 根据计数器进行延迟MMCM复位，等待全局时钟缓冲的时钟稳定
-    always @(posedge clk_100mhz_bufg) begin
-        if (cnt_rst != 4'hA) begin
-            rst_mmcm_n <= 1'b0; // 延迟复位状态，保持复位
+    always @(posedge clk_100mhz_bufg or sys_rst_n) begin
+        if (~sys_rst_n) begin
+            rst_mmcm_n <= 1'b0;
         end
         else begin
-            rst_mmcm_n <= 1'b1; // mmcm解除复位
+            if (cnt_rst != 4'hA) begin
+                rst_mmcm_n <= 1'b0; // 延迟复位状态，保持复位
+            end
+            else begin
+                rst_mmcm_n <= 1'b1; // mmcm解除复位
+            end
         end
     end
 
     // 双触发器同步外部复位信号，100Mhz时钟对齐
-    always @(posedge clk_100mhz_bufg) begin
-        user_rst_r1_100_n <= user_rst_n;
-        user_rst_r2_100_n <= user_rst_r1_100_n;
+    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
+        if (~sys_rst_n) begin
+            user_rst_r1_100_n <= 1'b0;
+            user_rst_r2_100_n <= 1'b0;
+        end
+        else begin
+            user_rst_r1_100_n <= user_rst_n;
+            user_rst_r2_100_n <= user_rst_r1_100_n;
+        end
     end
 
-    // 生成MMCM下游系统复位信号，进行100Mhz时钟同步
-    always @(posedge clk_100mhz_bufg) begin
-        // mmcm解除复位 且 mmcm锁定 且 外部复位信号无效，此时下游复位时钟有效，且同步于100Mhz时钟
-        sys_rst_100_n <= rst_mmcm_n & mmcm_locked & user_rst_r2_100_n;
-    end
+    // VIO reset
+    wire user_rst_100_n;
+    assign user_rst_100_n = user_rst_r2_100_n;
+
+    // internal reset
+    wire internal_rst_n;
+    assign internal_rst_n = user_rst_100_n & mmcm_locked;
 
     // 将系统复位信号同步至450Mhz
-    always @(posedge clk_450mhz_bufg) begin
-        sys_rst_r1_450_n <= sys_rst_100_n;
-        sys_rst_r2_450_n <= sys_rst_r1_450_n;
+    always @(posedge clk_450mhz_bufg or negedge internal_rst_n) begin
+        if (~internal_rst_n) begin
+            sys_rst_r1_450_n <= 1'b0;
+            sys_rst_r2_450_n <= 1'b0;
+        end
+        else begin
+            sys_rst_r1_450_n <= 1'b1;
+            sys_rst_r2_450_n <= sys_rst_r1_450_n;
+        end
     end
 
     // 生成内部系统可用的复位信号，该信号释放同步于450Mhz
-    always @(posedge clk_450mhz_bufg) begin
-        sys_rst_450_n <= sys_rst_r2_450_n;
-    end
+    wire sys_rst_450_n;
+    assign sys_rst_450_n = sys_rst_r2_450_n;
+
+    wire sys_rst_450_n_bufg;
+    // 全局分发复位信号
+    BUFG rst_bufg (
+        .I(sys_rst_450_n),
+        .O(sys_rst_450_n_bufg)
+    );
 
     // MMCM分频模块
     MMCME4_ADV #(
@@ -225,6 +272,10 @@ module hb_switch #(
     localparam SRAM_VOQ_FIFO_DEPTH = 2048;
     localparam PORT_TX_FIFO_DEPTH = 64;
     localparam READ_DATA_FIFO_DEPTH = 32;
+    localparam PACKED_CELL_NUM = 30;
+    localparam CONGEST_HIGH_TH = 3072;
+    localparam CONGEST_LOW_TH = 512;
+    localparam string PORT_RATE = "100G";
 
     // start
     wire switch_running;
@@ -288,6 +339,7 @@ module hb_switch #(
     wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit;
     wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit;
     wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1];
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1];
     // dram temp
     wire DRAM_0_STAT_CATTRIP;
     wire [6:0] DRAM_0_STAT_TEMP;
@@ -300,7 +352,7 @@ module hb_switch #(
     ) switch_traffic_generator_i (
         // clock and reset
         .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
+        .rst_n(sys_rst_450_n_bufg),
         // start and stop
         .start_traffic(start_traffic),
         .stop_traffic(stop_traffic),
@@ -344,14 +396,18 @@ module hb_switch #(
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
-        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH)
+        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .CONGEST_HIGH_TH(CONGEST_HIGH_TH),
+        .CONGEST_LOW_TH(CONGEST_LOW_TH),
+        .PORT_RATE(PORT_RATE)
     ) switch_top_hybrid_i (
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         .APB_0_PCLK(APB_0_PCLK),
         .APB_0_PRESET_N(APB_0_PRESET_N),
         .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n),
+        .rst_n(sys_rst_450_n_bufg),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
@@ -383,6 +439,7 @@ module hb_switch #(
         .sram_read_to_dram_credit(sram_read_to_dram_credit),
         .dram_read_to_tx_credit(dram_read_to_tx_credit),
         .dram_voq_balance(dram_voq_balance),
+        .sram_voq_balance(sram_voq_balance),
         // dram temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
@@ -390,23 +447,83 @@ module hb_switch #(
         .running(switch_running)
     );
 
-    ila_switch ila_switch_i(
+    ila_congest ila_congest_i (
         .clk(clk_450mhz_bufg),
         .probe0(start_traffic),
-        .probe1(pd_tx),
-        .probe2(port_tx),
-        .probe3(cell_tx),
-        .probe4(total_pd),
-        .probe5(accepted_pd),
-        .probe6(dropped_pd),
-        .probe7(sram_buffered_pd),
-        .probe8(dram_buffered_pd),
-        .probe9(free_sram_cells),
-        .probe10(free_dram_buckets),
-        .probe11(sram_to_dram_credit),
-        .probe12(sram_read_to_tx_credit),
-        .probe13(sram_read_to_dram_credit),
-        .probe14(dram_read_to_tx_credit)
+        .probe1(port_in),
+        .probe2(pd_tx),
+        .probe3(port_tx),
+        .probe4(cell_tx),
+        .probe5(total_pd),
+        .probe6(accepted_pd),
+        .probe7(dropped_pd),
+        .probe8(sram_buffered_pd),
+        .probe9(dram_buffered_pd),
+        .probe10(free_sram_cells),
+        .probe11(free_dram_buckets),
+        .probe12(sram_to_dram_credit),
+        .probe13(sram_read_to_tx_credit),
+        .probe14(sram_read_to_dram_credit),
+        .probe15(dram_read_to_tx_credit)
     );
+
+    genvar i;
+    generate
+        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_len_set
+            ila_sram_voq_len ila_sram_voq_len_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(sram_voq_len[i])
+            );
+        end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_enter_congest_set
+            ila_sram_voq_enter_congest ila_sram_voq_enter_congest_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(sram_voq_enter_congest_state[i])
+            );
+        end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_remove_congest_set
+            ila_sram_voq_remove_congest ila_sram_voq_remove_congest_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(sram_voq_remove_congest_state[i])
+            );
+        end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_state_set
+            ila_sram_voq_state ila_sram_voq_state_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(sram_voq_state[i])
+            );
+        end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_port_tx_credit_set
+            ila_port_tx_credit ila_port_tx_credit_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(port_tx_credit[i])
+            );
+        end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_balance_set
+            ila_dram_voq_balance ila_dram_voq_balance_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(dram_voq_balance[i])
+            );
+        end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_balance_set
+            ila_sram_voq_balance ila_sram_voq_balance_i (
+                .clk(clk_450mhz_bufg),
+                .probe0(start_traffic),
+                .probe1(sram_voq_balance[i])
+            );
+        end
+    endgenerate
 
 endmodule

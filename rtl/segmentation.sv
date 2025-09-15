@@ -22,20 +22,23 @@ module segmentation #(
     output valid_out, // whether ouput data is valid
     input rdy_out, // whether to output next segmentated data
     // start signal
-    output reg running
+    output reg running // need reset
     );
     
-    // count for data output times
-    reg [CNT_WIDTH-1:0] cnt = 0;
-    wire [CNT_WIDTH-1:0] start;
-
-    // temporary storage of data
-    reg [INPUT_DATA_WIDTH-1:0] input_data = 0;
-
-    reg [1:0] state = 0;
     localparam DATA_INVALID = 2'b00;
     localparam DATA_VALID = 2'b01;
     localparam DATA_LAST = 2'b10;
+
+    // internal reg
+    // need reset
+    // count for data output times
+    reg [CNT_WIDTH-1:0] cnt;
+    reg [1:0] state;
+    // do not need reset
+    // temporary storage of data
+    reg [INPUT_DATA_WIDTH-1:0] input_data = 0;
+
+    wire [CNT_WIDTH-1:0] start;
 
     wire data_valid;
     wire data_last;
