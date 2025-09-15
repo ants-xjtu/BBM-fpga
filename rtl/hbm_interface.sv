@@ -2,6 +2,7 @@
 
 module hbm_interface #(
     parameter TXN_DATA_WIDTH = 512, // data width in one txn
+    parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
     parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_SIZE = 5,
@@ -42,7 +43,6 @@ module hbm_interface #(
     );
 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
-    localparam HBM_DATA_WIDTH = 256;
     localparam N = TXN_DATA_WIDTH / HBM_DATA_WIDTH;
 
     // write addr
@@ -188,7 +188,7 @@ module hbm_interface #(
     assign d_axi_arready = axi_arready;
 
     // start signal
-    wire wr_engine_running[0:AXI_PORT_NUM-1];
+    wire wr_engine_running [0:AXI_PORT_NUM-1];
     wire apb_complete_0;
     reg apb_complete_0_r1 = 0;
     reg apb_complete_0_r2 = 0;

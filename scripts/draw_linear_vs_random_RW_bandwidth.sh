@@ -1,0 +1,11 @@
+python advanced_plot.py \
+    --plot "summary_R-linear.csv:Overall:R_Linear" \
+    --plot "summary_R-random.csv:Overall:R_Random" \
+    --plot "summary_W-linear.csv:Overall:W_Linear" \
+    --plot "summary_W-random.csv:Overall:W_Random" \
+    --plot "summary_RW-linear.csv:Overall:RW_Linear" \
+    --plot "summary_RW-random.csv:Overall:RW_Random" \
+    --type line \
+    --title "Read Write Interleave Bandwidth over Different Segment Size" \
+    --ylabel "Bandwidth (GBps)" \
+    --output "res/RW_interleave_band.png"

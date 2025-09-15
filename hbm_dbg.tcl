@@ -35,14 +35,14 @@ puts "INFO: 开始HBM压力测试..."
 
 # 添加通道，运行脚本可以查看带宽
 puts "添加MC0 PC0"
-add_hw_hbm_pc 0 0 $hbm_core
+# add_hw_hbm_pc 0 0 $hbm_core
 # add_hw_hbm_pc 0 1 $hbm_core
 # add_hw_hbm_pc 1 0 $hbm_core
 # add_hw_hbm_pc 1 1 $hbm_core
 # add_hw_hbm_pc 2 0 $hbm_core
 # add_hw_hbm_pc 2 1 $hbm_core
 # add_hw_hbm_pc 3 0 $hbm_core
-# add_hw_hbm_pc 3 1 $hbm_core
+add_hw_hbm_pc 3 1 $hbm_core
 # add_hw_hbm_pc 4 0 $hbm_core
 # add_hw_hbm_pc 4 1 $hbm_core
 # add_hw_hbm_pc 5 0 $hbm_core
@@ -63,7 +63,7 @@ puts "INFO: 运行测试激励，持续30秒..."
 # ... (你的激励控制代码) ...
 
 # 3. 等待测试运行一段时间
-after 30000 ;# Tcl命令: 等待60000毫秒 (60秒)
+after 10000 ;# Tcl命令: 等待60000毫秒 (60秒)
 
 # 4. 停止测试激励
 # ... (你的激励停止代码) ...

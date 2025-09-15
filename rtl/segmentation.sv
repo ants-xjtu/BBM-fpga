@@ -37,6 +37,8 @@ module segmentation #(
     localparam DATA_VALID = 2'b01;
     localparam DATA_LAST = 2'b10;
 
+    wire data_valid;
+    wire data_last;
     assign data_valid = (state == DATA_LAST) || (state == DATA_VALID);
     assign data_last = (state == DATA_LAST);
 
