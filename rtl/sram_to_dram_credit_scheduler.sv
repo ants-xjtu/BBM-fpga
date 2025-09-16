@@ -7,7 +7,6 @@ module sram_to_dram_credit_scheduler #(
     parameter CELL_NUM_WIDTH = 5,
     parameter WBUFFER_ADDR_WIDTH = 8,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
     parameter PACKED_CELL_NUM = 30,
@@ -35,7 +34,6 @@ module sram_to_dram_credit_scheduler #(
     output reg [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_received [0:PORT_NUM-1],
     input [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets,
     output alloc_dram_bucket,
-    input [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // queue state
     input [1:0] sram_voq_state [0:PORT_NUM-1],
     // start signal
@@ -135,7 +133,6 @@ module sram_to_dram_credit_scheduler #(
             for (i = 0; i < PORT_NUM; i++) begin
                 turn = (last_gnt + i + 1) % PORT_NUM;
                 if (pd_valid_in_reg[turn] &&
-                    (sram_voq_balance[turn] >= (PACKED_CELL_NUM / 3) - 2) &&
                     (sram_voq_state[turn] == CONGEST) &&
                     (sram_to_dram_credit >= sram_to_dram_credit_request) &&
                     (sram_read_to_dram_credit >= sram_read_to_dram_credit_request) && 

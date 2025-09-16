@@ -58,7 +58,6 @@ module queue_manager #(
     output [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit,
     output [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1],
-    output [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // queue state switch
     input sram_voq_enter_congest_state [0:PORT_NUM-1],
     input sram_voq_remove_congest_state [0:PORT_NUM-1],
@@ -237,7 +236,6 @@ module queue_manager #(
         .sram_voq_pd_valid_out(sram_voq_pd_valid),
         .sram_voq_pd_out(sram_voq_pd),
         .sram_voq_pd_rd_out(sram_voq_pd_rd),
-        .sram_voq_balance(sram_voq_balance),
         // start signal
         .running(sram_queue_manager_running)
     );
@@ -275,7 +273,6 @@ module queue_manager #(
         .PORT_WIDTH(PORT_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
-        .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
@@ -303,7 +300,6 @@ module queue_manager #(
         .sram_read_to_dram_credit_consumed(sram_read_to_dram_credit_consumed),
         .free_dram_buckets(free_dram_buckets),
         .alloc_dram_bucket(alloc_dram_bucket),
-        .sram_voq_balance(sram_voq_balance),
         // queue state
         .sram_voq_state(sram_voq_state),
         // start signal

@@ -80,7 +80,6 @@ module traffic_manager #(
     output [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit,
     output [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1],
-    output [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // start signal
     output reg running, // need reset
     // debug
@@ -414,7 +413,6 @@ module traffic_manager #(
         .sram_read_to_dram_credit(sram_read_to_dram_credit),
         .dram_read_to_tx_credit(dram_read_to_tx_credit),
         .dram_voq_balance(dram_voq_balance),
-        .sram_voq_balance(sram_voq_balance),
         // queue state switch
         .sram_voq_enter_congest_state(sram_voq_enter_congest_state),
         .sram_voq_remove_congest_state(sram_voq_remove_congest_state),

@@ -91,7 +91,7 @@ module port_tx_scheduler #(
     generate
         for (i = 0; i < PORT_NUM; i++) begin
             assign {port_in[i], cell_num_in[i]} = pd_in_reg[i][PORT_WIDTH + CELL_NUM_WIDTH-1:0];
-            assign start_prefetch_addr[i] = pd_in[i][PD_END-1:PORT_NUM+CELL_NUM_WIDTH];
+            assign start_prefetch_addr[i] = pd_in[i][PD_END-1:PORT_WIDTH+CELL_NUM_WIDTH];
         end
     endgenerate
 
@@ -131,6 +131,14 @@ module port_tx_scheduler #(
             if (port_tx_in) begin
                 if (cell_cnt[port_tx] == cell_num_in[port_tx] - 1) begin
                     cell_cnt[port_tx] <= #TCQ 0;
+                    if (pd_rd_in[port_tx]) begin
+                        if (pd_valid_in[port_tx]) begin
+                            next_prefetch_addr_reg[j] <= #TCQ start_prefetch_addr[j];
+                        end
+                        else begin
+                            next_prefetch_addr_reg[j] <= #TCQ 0;
+                        end
+                    end
                 end
                 else begin
                     next_prefetch_addr_reg[port_tx] <= #TCQ next_prefetch_addr;
@@ -158,6 +166,7 @@ module port_tx_scheduler #(
         if (~rst_n) begin
             for (j = 0; j < PORT_NUM; j++) begin
                 pd_valid_in_reg[j] <= #TCQ 0;
+                cell_cnt[j] <= #TCQ 0;
             end
         end
         else begin
@@ -166,12 +175,10 @@ module port_tx_scheduler #(
                     if (pd_valid_in[j]) begin
                         pd_valid_in_reg[j] <= #TCQ 1;
                         pd_in_reg[j] <= #TCQ pd_in[j];
-                        next_prefetch_addr_reg[j] <= #TCQ start_prefetch_addr[j];
                     end
                     else begin
                         pd_valid_in_reg[j] <= #TCQ 0;
                         pd_in_reg[j] <= #TCQ 0;
-                        next_prefetch_addr_reg[j] <= #TCQ 0;
                     end
                 end
             end

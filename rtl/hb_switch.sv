@@ -112,7 +112,7 @@ module hb_switch (
     end
 
     // 根据计数器进行延迟MMCM复位，等待全局时钟缓冲的时钟稳定
-    always @(posedge clk_100mhz_bufg or sys_rst_n) begin
+    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
         if (~sys_rst_n) begin
             rst_mmcm_n <= 1'b0;
         end
@@ -339,7 +339,6 @@ module hb_switch (
     wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit;
     wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit;
     wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1];
-    wire [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1];
     // dram temp
     wire DRAM_0_STAT_CATTRIP;
     wire [6:0] DRAM_0_STAT_TEMP;
@@ -439,7 +438,6 @@ module hb_switch (
         .sram_read_to_dram_credit(sram_read_to_dram_credit),
         .dram_read_to_tx_credit(dram_read_to_tx_credit),
         .dram_voq_balance(dram_voq_balance),
-        .sram_voq_balance(sram_voq_balance),
         // dram temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
@@ -514,14 +512,6 @@ module hb_switch (
                 .clk(clk_450mhz_bufg),
                 .probe0(start_traffic),
                 .probe1(dram_voq_balance[i])
-            );
-        end
-
-        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_balance_set
-            ila_sram_voq_balance ila_sram_voq_balance_i (
-                .clk(clk_450mhz_bufg),
-                .probe0(start_traffic),
-                .probe1(sram_voq_balance[i])
             );
         end
     endgenerate

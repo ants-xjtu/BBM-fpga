@@ -21,7 +21,6 @@ module sram_queue_manager #(
     output sram_voq_pd_valid_out [0:PORT_NUM-1],
     output [PD_WIDTH-1:0] sram_voq_pd_out [0:PORT_NUM-1],
     input sram_voq_pd_rd_out [0:PORT_NUM-1],
-    output [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_balance [0:PORT_NUM-1],
     // start signal
     output reg running // need reset
 );
@@ -111,8 +110,7 @@ module sram_queue_manager #(
                 .rdata(sram_voq_pd_out[i]),
                 .rdata_valid(sram_voq_pd_valid_out[i]),
                 .rdata_rd(sram_voq_pd_rd_out[i]),
-                .running(sram_voq_running[i]),
-                .d_cnt(sram_voq_balance[i])
+                .running(sram_voq_running[i])
             );
         end
     endgenerate

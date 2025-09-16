@@ -198,7 +198,6 @@ module switch_top_hybrid #(
         .sram_read_to_dram_credit(sram_read_to_dram_credit),
         .dram_read_to_tx_credit(dram_read_to_tx_credit),
         .dram_voq_balance(dram_voq_balance),
-        .sram_voq_balance(sram_voq_balance),
         // start signal
         .running(traffic_manager_running)
     );

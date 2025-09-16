@@ -30,6 +30,14 @@ module prefetch_buffer_enqueue #(
     output reg running // need reset
 );
     
+    wire sram_read_data_rd_in;
+    wire sram_read_meta_rd_in;
+    assign sram_read_to_tx_rd_in = sram_read_data_rd_in & sram_read_meta_rd_in;
+
+    wire dram_read_data_rd_in;
+    wire dram_read_meta_rd_in;
+    assign dram_read_to_tx_rd_in = dram_read_data_rd_in & dram_read_meta_rd_in;
+
     wire [CELL_DATA_WIDTH-1:0] sram_read_data_out;
     wire [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out;
     wire sram_read_data_valid;
@@ -81,7 +89,7 @@ module prefetch_buffer_enqueue #(
         .rst_n(rst_n),
         .wdata(sram_read_data_in),
         .wdata_valid(sram_read_to_tx_in),
-        .wdata_rd(sram_read_to_tx_rd_in),
+        .wdata_rd(sram_read_data_rd_in),
         .rdata(sram_read_data_out),
         .rdata_valid(sram_read_data_valid),
         .rdata_rd(sram_read_data_rd),
@@ -97,7 +105,7 @@ module prefetch_buffer_enqueue #(
         .rst_n(rst_n),
         .wdata(sram_read_meta_in),
         .wdata_valid(sram_read_to_tx_in),
-        .wdata_rd(sram_read_to_tx_rd_in),
+        .wdata_rd(sram_read_meta_rd_in),
         .rdata(sram_read_meta_out),
         .rdata_valid(sram_read_meta_valid),
         .rdata_rd(sram_read_meta_rd),
@@ -113,7 +121,7 @@ module prefetch_buffer_enqueue #(
         .rst_n(rst_n),
         .wdata(dram_read_data_in),
         .wdata_valid(dram_read_to_tx_in),
-        .wdata_rd(dram_read_to_tx_rd_in),
+        .wdata_rd(dram_read_data_rd_in),
         .rdata(dram_read_data_out),
         .rdata_valid(dram_read_data_valid),
         .rdata_rd(dram_read_data_rd),
@@ -129,7 +137,7 @@ module prefetch_buffer_enqueue #(
         .rst_n(rst_n),
         .wdata(dram_read_meta_in),
         .wdata_valid(dram_read_to_tx_in),
-        .wdata_rd(dram_read_to_tx_rd_in),
+        .wdata_rd(dram_read_meta_rd_in),
         .rdata(dram_read_meta_out),
         .rdata_valid(dram_read_meta_valid),
         .rdata_rd(dram_read_meta_rd),
