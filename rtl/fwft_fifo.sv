@@ -3,6 +3,7 @@
 module fwft_fifo #(
     parameter DATA_WIDTH = 8,
     parameter DEPTH = 8,
+    parameter string TYPE = "block",
     parameter TCQ = 1
 )(
     // clock and reset
@@ -17,101 +18,170 @@ module fwft_fifo #(
     input wdata_valid,
     output wdata_rd,
     // start signal
-    output reg running
+    output reg running,
     // debug ports
-    // output [$clog2(DEPTH):0] d_cnt
+    output [$clog2(DEPTH):0] d_cnt
     );
 
-    // 制定block ram存储，设置深度多一个
-    (* ram_style = "block" *) reg [DATA_WIDTH-1:0] ram [0:DEPTH] = '{default: 0};
+    if (TYPE == "block") begin
+        // 制定block ram存储，设置深度多一个
+        (* ram_style = "block" *) reg [DATA_WIDTH-1:0] ram [0:DEPTH] = '{default: 0};
 
-    reg [$clog2(DEPTH)-1:0] wr_ptr; // 指向队尾数据的下一个
-    reg [$clog2(DEPTH)-1:0] rd_ptr; // 指向队首数据
-    reg [$clog2(DEPTH):0] cnt; // 维护读写指针之间的距离
+        reg [$clog2(DEPTH)-1:0] wr_ptr; // 指向队尾数据的下一个
+        reg [$clog2(DEPTH)-1:0] rd_ptr; // 指向队首数据
+        reg [$clog2(DEPTH):0] cnt; // 维护读写指针之间的距离
 
-    // assign d_cnt = cnt;
-    assign wdata_rd = (running) && (cnt != DEPTH);
+        assign d_cnt = cnt;
+        assign wdata_rd = (running) && (cnt != DEPTH);
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            rdata_valid <= #TCQ 0;
-            wr_ptr <= #TCQ 0;
-            rd_ptr <= #TCQ 0;
-            cnt <= #TCQ 0;
-            running <= #TCQ 0;
-        end
-        else begin
-            running <= #TCQ 1;
-            // 读逻辑
-            if ((cnt == 1) && (~rdata_valid)) begin
-                // 执行FWFT逻辑
-                rdata_valid <= #TCQ 1;
-                rdata <= #TCQ ram[rd_ptr];
-                rd_ptr <= #TCQ rd_ptr + 1;
-                if (wdata_rd && wdata_valid) begin
-                    cnt <= #TCQ cnt;
-                end
-                else begin
-                    cnt <= #TCQ cnt - 1;
-                end
+        always @(posedge clk) begin
+            if (~rst_n) begin
+                rdata_valid <= #TCQ 0;
+                wr_ptr <= #TCQ 0;
+                rd_ptr <= #TCQ 0;
+                cnt <= #TCQ 0;
+                running <= #TCQ 0;
             end
             else begin
-                if (rdata_rd && rdata_valid) begin
-                    // 前一个读取成功，判断是否可以读取下一个
-                    if (cnt != 0) begin
-                        // 队列中仍有元素，自动读取下一个
-                        rdata <= #TCQ ram[rd_ptr];
-                        rd_ptr <= #TCQ rd_ptr + 1;
-                        rdata_valid <= #TCQ 1;
-                        if (wdata_rd && wdata_valid) begin
-                            // 读取的同时写入，cnt不改变
-                            cnt <= #TCQ cnt;
-                        end
-                        else begin
-                            // 只进行读取而无写入，cnt减一
-                            cnt <= #TCQ cnt - 1;
-                        end
+                running <= #TCQ 1;
+                // 读逻辑
+                if ((cnt == 1) && (~rdata_valid)) begin
+                    // 执行FWFT逻辑
+                    rdata_valid <= #TCQ 1;
+                    rdata <= #TCQ ram[rd_ptr];
+                    rd_ptr <= #TCQ rd_ptr + 1;
+                    if (wdata_rd && wdata_valid) begin
+                        cnt <= #TCQ cnt;
                     end
                     else begin
-                        // 队列无元素，无法读取下一个，拉低valid信号
-                        rdata_valid <= #TCQ 0;
-                        if (wdata_rd && wdata_valid) begin
-                            // 需要进行写入，cnt加一
-                            cnt <= #TCQ cnt + 1;
-                        end
-                        else begin
-                            // 不进行任何操作，cnt不变
-                            cnt <= #TCQ cnt;
-                        end
+                        cnt <= #TCQ cnt - 1;
                     end
-                end
-            end
-
-            // 写逻辑
-            if (wdata_rd && wdata_valid) begin
-                // 只要队列不满就往里面写
-                ram[wr_ptr] <= #TCQ wdata;
-                wr_ptr <= #TCQ wr_ptr + 1;
-                if ((cnt == 1) && (~rdata_valid)) begin
-                    // 同时执行写和队首读取，不改变cnt
-                    cnt <= #TCQ cnt;
                 end
                 else begin
                     if (rdata_rd && rdata_valid) begin
-                        // 写入的同时，上一个读取完成
+                        // 前一个读取成功，判断是否可以读取下一个
                         if (cnt != 0) begin
-                            // 队列有元素，自动读取下一个，cnt不改变
-                            cnt <= #TCQ cnt;
+                            // 队列中仍有元素，自动读取下一个
+                            rdata <= #TCQ ram[rd_ptr];
+                            rd_ptr <= #TCQ rd_ptr + 1;
+                            rdata_valid <= #TCQ 1;
+                            if (wdata_rd && wdata_valid) begin
+                                // 读取的同时写入，cnt不改变
+                                cnt <= #TCQ cnt;
+                            end
+                            else begin
+                                // 只进行读取而无写入，cnt减一
+                                cnt <= #TCQ cnt - 1;
+                            end
                         end
                         else begin
-                            // 队列无元素，只执行写入，cnt加一
+                            // 队列无元素，无法读取下一个，拉低valid信号
+                            rdata_valid <= #TCQ 0;
+                            if (wdata_rd && wdata_valid) begin
+                                // 需要进行写入，cnt加一
+                                cnt <= #TCQ cnt + 1;
+                            end
+                            else begin
+                                // 不进行任何操作，cnt不变
+                                cnt <= #TCQ cnt;
+                            end
+                        end
+                    end
+                end
+
+                // 写逻辑
+                if (wdata_rd && wdata_valid) begin
+                    // 只要队列不满就往里面写
+                    ram[wr_ptr] <= #TCQ wdata;
+                    wr_ptr <= #TCQ wr_ptr + 1;
+                    if ((cnt == 1) && (~rdata_valid)) begin
+                        // 同时执行写和队首读取，不改变cnt
+                        cnt <= #TCQ cnt;
+                    end
+                    else begin
+                        if (rdata_rd && rdata_valid) begin
+                            // 写入的同时，上一个读取完成
+                            if (cnt != 0) begin
+                                // 队列有元素，自动读取下一个，cnt不改变
+                                cnt <= #TCQ cnt;
+                            end
+                            else begin
+                                // 队列无元素，只执行写入，cnt加一
+                                cnt <= #TCQ cnt + 1;
+                            end
+                        end
+                        else begin
+                            // 无读取，cnt加一
                             cnt <= #TCQ cnt + 1;
                         end
                     end
-                    else begin
-                        // 无读取，cnt加一
-                        cnt <= #TCQ cnt + 1;
-                    end
+                end
+            end
+        end
+    end
+    else if (TYPE == "distributed") begin
+        // 声明分布式内存
+        (* ram_style = "distributed" *) reg [DATA_WIDTH-1:0] ram [0:DEPTH-1] = '{default: 0};
+        
+        // internal register
+        // need reset
+        reg [$clog2(DEPTH)-1:0] wr_ptr; // 指向队尾数据的下一个
+        reg [$clog2(DEPTH)-1:0] rd_ptr; // 指向队首数据
+        reg [$clog2(DEPTH):0] cnt; // 维护读写指针之间的距离
+
+        reg [$clog2(DEPTH):0] next_cnt;
+        wire wr_en = wdata_valid && wdata_rd;
+        wire rd_en = rdata_valid && rdata_rd;
+
+        // output
+        assign rdata = ram[rd_ptr];
+        assign rdata_valid = (cnt != 0);
+        assign wdata_rd = (cnt != DEPTH);
+
+        // debug
+        assign d_cnt = cnt;
+
+        always @(*) begin
+            case ({wr_en, rd_en})
+                2'b00: next_cnt = cnt;
+                2'b01: next_cnt = cnt - 1;
+                2'b10: next_cnt = cnt + 1;
+                2'b11: next_cnt = cnt;
+                default: next_cnt = cnt;
+            endcase
+        end
+
+        always @(posedge clk) begin
+            if (~rst_n) begin
+                running <= #TCQ 0;
+            end
+            else begin
+                running <= #TCQ 1;
+            end
+        end
+
+        always @(posedge clk) begin
+            if (~rst_n) begin
+                cnt <= #TCQ 0;
+            end
+            else begin
+                cnt <= #TCQ next_cnt;
+            end
+        end
+
+        always @(posedge clk) begin
+            if (~rst_n) begin
+                wr_ptr <= #TCQ 0;
+                rd_ptr <= #TCQ 0;
+            end
+            else begin
+                if (wr_en) begin
+                    wr_ptr <= #TCQ wr_ptr + 1;
+                    ram[wr_ptr] <= #TCQ wdata;
+                end
+
+                if (rd_en) begin
+                    rd_ptr <= #TCQ rd_ptr + 1;
                 end
             end
         end

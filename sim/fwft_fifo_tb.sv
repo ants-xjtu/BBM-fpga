@@ -6,6 +6,7 @@ module fwft_fifo_tb(
 
     parameter DATA_WIDTH = 8;
     parameter DEPTH = 8;
+    parameter TYPE = "distributed";
 
     // clock and reset
     reg clk;
@@ -20,14 +21,13 @@ module fwft_fifo_tb(
     reg rdata_rd;
     // debug
     wire [$clog2(DEPTH):0] d_cnt;
-    // stat
-    wire [$clog2(DEPTH):0] free_slots;
     // start signal
     wire running;
 
     fwft_fifo #(
         .DATA_WIDTH(DATA_WIDTH),
-        .DEPTH(DEPTH)
+        .DEPTH(DEPTH),
+        .TYPE(TYPE)
     ) UUT (
         .clk(clk),
         .rst_n(rst_n),
@@ -37,7 +37,6 @@ module fwft_fifo_tb(
         .rdata_rd(rdata_rd),
         .rdata(rdata),
         .rdata_valid(rdata_valid),
-        .free_slots(free_slots),
         .d_cnt(d_cnt),
         .running(running)
     );
