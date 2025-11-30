@@ -9,7 +9,7 @@ module dram_load_balance #(
     parameter BURST_LENGTH = 4,
     parameter REQ_TYPE_WIDTH = 1,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -29,9 +29,10 @@ module dram_load_balance #(
     output req_rd_in,
     // req to dram
     output reg [REQ_WIDTH-1:0] req_out [0:AXI_PORT_NUM-1],
+    output reg [BURST_LENGTH-1:0] burst_length [0:AXI_PORT_NUM-1],
     output reg req_valid_out [0:AXI_PORT_NUM-1],
     input req_rd_out [0:AXI_PORT_NUM-1],
-    // data read to port 
+    // data read to port
     output reg [CELL_DATA_WIDTH-1:0] rdata_out,
     output reg rdata_valid_out,
     input rdata_rd_out,
@@ -56,7 +57,7 @@ module dram_load_balance #(
     wire [TXN_DATA_WIDTH-1:0] rdata_in_reg [0:AXI_PORT_NUM-1];
     wire [REQ_WIDTH-1:0] req_in_reg;
 
-    wire [BURST_LENGTH-1:0] brust_len = (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
+    wire [BURST_LENGTH-1:0] burst_len = (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
 
     // skid buffer
     fwft_fifo #(
@@ -124,7 +125,8 @@ module dram_load_balance #(
         for (i = 0, j = 0; i < AXI_PORT_NUM && j < CELL_DATA_WIDTH; i++, j+=TXN_DATA_WIDTH) begin
             wdata_out[i] = wdata_in_reg[j +: TXN_DATA_WIDTH];
             rdata_out[j +: TXN_DATA_WIDTH] = rdata_in_reg[i];
-            req_out[i] = {req_in_reg[REQ_WIDTH-1:BURST_LENGTH+1], req_in_reg[BURST_LENGTH], brust_len};
+            req_out[i] = {req_in_reg[REQ_WIDTH-1:BURST_LENGTH+1], req_in_reg[BURST_LENGTH]};
+            burst_length[i] = burst_len;
         end
     end
 
@@ -167,54 +169,6 @@ module dram_load_balance #(
             end
         end
     end
-
-    // always @(posedge clk) begin
-    //     if (~rst_n) begin
-    //         wdata_in_reg_valid <= #TCQ 0;
-    //         req_in_reg_valid <= #TCQ 0;
-    //     end
-    //     else begin
-    //         if (wdata_rd_in) begin
-    //             if (wdata_valid_in) begin
-    //                 wdata_in_reg <= #TCQ wdata_in;
-    //                 wdata_in_reg_valid <= #TCQ 1;
-    //             end
-    //             else begin
-    //                 wdata_in_reg_valid <= #TCQ 0;
-    //             end
-    //         end
-    //         if (req_rd_in) begin
-    //             if (req_valid_in) begin
-    //                 req_in_reg <= #TCQ req_in;
-    //                 req_in_reg_valid <= #TCQ 1;
-    //             end
-    //             else begin
-    //                 req_in_reg_valid <= #TCQ 0;
-    //             end
-    //         end
-    //     end
-    // end
-
-    // always @(posedge clk) begin
-    //     if (~rst_n) begin
-    //         for (i = 0; i < AXI_PORT_NUM; i++) begin
-    //             rdata_in_reg_valid[i] <= #TCQ 0;
-    //         end
-    //     end
-    //     else begin
-    //         for (i = 0; i < AXI_PORT_NUM; i++) begin
-    //             if (rdata_rd_in[i]) begin
-    //                 if (rdata_valid_in[i]) begin
-    //                     rdata_in_reg_valid[i] <= #TCQ 1;
-    //                     rdata_in_reg[i] <= #TCQ rdata_in[i];
-    //                 end
-    //                 else begin
-    //                     rdata_in_reg_valid[i] <= #TCQ 0;
-    //                 end
-    //             end
-    //         end
-    //     end
-    // end
 
     always @(posedge clk) begin
         if (~rst_n) begin

@@ -2,10 +2,10 @@
 
 module sram_enqueue #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter SRAM_ADDR_WIDTH = 13,
+    parameter SRAM_ADDR_WIDTH = 12,
     parameter CELL_NUM_WIDTH = 5,
-    parameter PORT_WIDTH = 4,
-    parameter PORT_NUM = 16,
+    parameter PORT_WIDTH = 3,
+    parameter PORT_NUM = 8,
     parameter TCQ = 1
 )(
     input clk,
@@ -30,8 +30,7 @@ module sram_enqueue #(
     output reg sram_write_en,
     input [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
     // congestion manager
-    input [SRAM_ADDR_WIDTH:0] free_sram_cells,
-    input [SRAM_ADDR_WIDTH:0] sram_voq_len [0:PORT_NUM-1],
+    input admission_grant_map [0:PORT_NUM-1],
     // start signal
     output reg running
     );
@@ -53,8 +52,8 @@ module sram_enqueue #(
     reg [SRAM_ADDR_WIDTH-1:0] start_sram_buffer_reg = 0;
     reg [1:0] pd_judge_result;
 
-    localparam DROP = 2'b00;
-    localparam ADMIT = 2'b01;
+    localparam DROP = 1'b0;
+    localparam ADMIT = 1'b1;
 
     assign cell_write_to_sram = cell_in;
 
@@ -72,15 +71,16 @@ module sram_enqueue #(
             end
             PD_JUDGE: begin
                 sram_enqueue = 0;
-                if ((free_sram_cells >= cell_num_in_reg) && (sram_voq_len[port_in_reg] + cell_num_in_reg <= 3584)) begin
-                    pd_judge_result = ADMIT;
-                    sram_write_en = 1;
+                // DT
+                if (admission_grant_map[port_in_reg] == DROP) begin
+                    pd_judge_result = DROP;
+                    sram_write_en = 0;
                     pkt_drop = 0;
                 end
                 else begin
-                    pd_judge_result = DROP;
-                    sram_write_en = 0;
-                    pkt_drop = 0;       
+                    pd_judge_result = ADMIT;
+                    sram_write_en = 1;
+                    pkt_drop = 0;
                 end
             end
             PD_ENQ_SRAM: begin

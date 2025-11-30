@@ -46,18 +46,18 @@ module dram_load_balance_tb (
 
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] hbm_addr_in = 0;
     reg req_type_in = 0;
-    reg [BURST_LENGTH-1:0] brust_len_in = 7;
+    reg [BURST_LENGTH-1:0] burst_len_in = 7;
 
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] hbm_addr_out [0:AXI_PORT_NUM-1];
     reg req_type_out [0:AXI_PORT_NUM-1];
-    reg [BURST_LENGTH-1:0] brust_len_out [0:AXI_PORT_NUM-1];
+    reg [BURST_LENGTH-1:0] burst_len_out [0:AXI_PORT_NUM-1];
 
-    assign req_in = {hbm_addr_in, req_type_in, brust_len_in};
+    assign req_in = {hbm_addr_in, req_type_in, burst_len_in};
 
     integer i;
     always @(*) begin
         for (i = 0; i < AXI_PORT_NUM; i++) begin
-            {>>{hbm_addr_out[i], req_type_out[i], brust_len_out[i]}} = req_out[i];
+            {>>{hbm_addr_out[i], req_type_out[i], burst_len_out[i]}} = req_out[i];
         end
     end
 

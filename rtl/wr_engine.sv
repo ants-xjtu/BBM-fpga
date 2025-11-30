@@ -11,7 +11,7 @@ module wr_engine #(
     parameter STACK_WIDTH = 1, // number of HBM stacks
     parameter AXI_PORT_WIDTH = 4, // number of HBM pesudo channels
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter ENGINE_ID = 0, // identify axi ports
     parameter STACK_ID = 0, // identify stack
     parameter TCQ = 1
@@ -21,6 +21,7 @@ module wr_engine #(
     input rst_n, // low level effective
     // signal for upper level
     input [REQ_WIDTH-1:0] req, // request, bits [27:5] for address, bit 4 for req type (read/write), bit [3:0] for burst length
+    input [BURST_LENGTH-1:0] burst_length,
     input req_valid, // whether current request is valid
     output req_rdy, // whether upper level can send next request
     input [TXN_DATA_WIDTH-1:0] wdata, // write data, which is packed in a txn
@@ -70,17 +71,6 @@ module wr_engine #(
     output reg running
     );
 
-    // reset tree
-    // (* keep = "true" *) reg rst_req_n = 0;
-    // (* keep = "true" *) reg rst_seg_n = 0;
-    // (* keep = "true" *) reg rst_inte_n = 0;
-
-    // always @(posedge clk) begin
-    //     rst_req_n <= #TCQ rst_n;
-    //     rst_seg_n <= #TCQ rst_n;
-    //     rst_inte_n <= #TCQ rst_n; 
-    // end
-
     // write response signal
     assign wresp_id = axi_bid;
     assign wresp_valid = axi_bvalid;
@@ -118,6 +108,7 @@ module wr_engine #(
         .clk(clk),
         .rst_n(rst_n),
         .req_in(req),
+        .burst_length(burst_length),
         .valid_in(req_valid),
         .req_rdy(req_rdy),
         .axi_awaddr(axi_awaddr),

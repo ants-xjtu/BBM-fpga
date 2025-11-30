@@ -71,7 +71,7 @@ fpga: $(FPGA_TOP).bit
 
 project: $(FPGA_TOP).xpr
 
-vivado: project
+vivado: $(FPGA_TOP).xpr
 	vivado $(FPGA_TOP).xpr
 
 synthesis: $(FPGA_TOP).runs/synth_1/$(FPGA_TOP).dcp

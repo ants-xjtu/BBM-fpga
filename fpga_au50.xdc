@@ -56,5 +56,5 @@ set_property -dict {LOC BC18 IOSTANDARD LVDS} [get_ports clk_100mhz_n]
 create_clock -period 10 -name clk_100mhz [get_ports clk_100mhz_p] 
 
 # 设置假路径，不进行时序分析
-set_false_path -from [get_pins sys_rst_100_n_reg/C] -to [get_pins sys_rst_r1_450_n_reg/D]
-set_false_path -from [get_pins hbm_interface_i/hbm_i/inst/ONE_STACK.u_hbm_top/ONE_STACK_HBM.hbm_apb_mst_0/apb_switch_r_reg/C] -to [get_pins apb_complete_0_r1_reg/D]
+# set_false_path -from [get_pins sys_rst_100_n_reg/C] -to [get_pins sys_rst_r1_450_n_reg/D]
+# set_false_path -from [get_pins hbm_interface_i/hbm_i/inst/ONE_STACK.u_hbm_top/ONE_STACK_HBM.hbm_apb_mst_0/apb_switch_r_reg/C] -to [get_pins apb_complete_0_r1_reg/D]

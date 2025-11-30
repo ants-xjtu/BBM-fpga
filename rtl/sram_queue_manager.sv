@@ -21,19 +21,13 @@ module sram_queue_manager #(
     output sram_voq_pd_valid_out [0:PORT_NUM-1],
     output [PD_WIDTH-1:0] sram_voq_pd_out [0:PORT_NUM-1],
     input sram_voq_pd_rd_out [0:PORT_NUM-1],
+    // voq len
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1],
     // start signal
     output reg running // need reset
 );
-    
-    // reset tree
-    // (* keep = "true" *) reg rst_sram_voq_n [0:PORT_NUM-1] = '{default: 0};
 
     integer j;
-    // always @(posedge clk) begin
-    //     for (j = 0; j < PORT_NUM; j++) begin
-    //         rst_sram_voq_n[j] <= #TCQ rst_n;
-    //     end
-    // end
 
     // sram voq
     // need reset
@@ -71,10 +65,6 @@ module sram_queue_manager #(
             if (~rst_n) begin
                 sram_voq_pd_valid_in[j] <= #TCQ 0;
             end
-            // if (~rst_sram_voq_n[j]) begin
-            //     sram_voq_pd_valid_in[j] <= #TCQ 0;
-            //     internal_running[j] <= #TCQ 0;
-            // end
             else begin
                 if (sram_enqueue) begin
                     if (j == sram_enqueue_port) begin
@@ -110,6 +100,7 @@ module sram_queue_manager #(
                 .rdata(sram_voq_pd_out[i]),
                 .rdata_valid(sram_voq_pd_valid_out[i]),
                 .rdata_rd(sram_voq_pd_rd_out[i]),
+                .current_depth(pd_num[i]),
                 .running(sram_voq_running[i])
             );
         end

@@ -3,13 +3,12 @@
 module port_tx_dequeue #(
     parameter PD_WIDTH = 40,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16,
-    parameter WBUFFER_ADDR_WIDTH = 8,
-    parameter PREFETCH_ADDR_WIDTH = 10,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 5,
-    parameter PORT_WIDTH = 4,
-    parameter PACKED_CELL_NUM = 30,
+    parameter PORT_WIDTH = 3,
+    parameter PD_CELL_NUM = 3,
     parameter TCQ = 1
 )(
     // clk and reset
@@ -26,7 +25,6 @@ module port_tx_dequeue #(
     // sram read
     output reg sram_read_to_tx,
     output [PORT_WIDTH-1:0] sram_dequeue_tx_port,
-    output [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num,
     output [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer,
     output reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id = 0, // do not need reset
@@ -35,9 +33,7 @@ module port_tx_dequeue #(
     // dram read
     output reg dram_read_en,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
-    output [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     output [PORT_WIDTH-1:0] dram_dequeue_port,
-    output [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num,
     output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
     output reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id = 0, // do not need reset
     // prefetch buffer alloc port
@@ -56,9 +52,7 @@ module port_tx_dequeue #(
     localparam PD_LAST = 2'b11;
 
     localparam SRAM_PD_END = SRAM_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
-    localparam DRAM_PD_END = WBUFFER_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
-
-    localparam CELL_NUM_PER_PD = 3;
+    localparam DRAM_PD_END = DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
 
     // internal reg
     // need reset
@@ -75,26 +69,22 @@ module port_tx_dequeue #(
     wire location;
     wire [SRAM_ADDR_WIDTH-1:0] sram_start_addr;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr;
-    wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_start_addr;
 
     assign {location, port, cell_num} = pd_reg[CELL_NUM_WIDTH + PORT_WIDTH:0];
     assign sram_start_addr = pd_reg[SRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
-    assign {wbuffer_start_addr, dram_bucket_addr} = pd_reg[DRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
+    assign dram_bucket_addr = pd_reg[DRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
 
     // output logic
     assign sram_dequeue_tx_start_buffer = sram_start_addr;
-    assign sram_dequeue_tx_cell_num = cell_num;
     assign sram_dequeue_tx_port = port;
     assign sram_dequeue_tx_prefetch_buffer = next_prefetch_addr;
 
-    assign dram_dequeue_cell_num = cell_num;
     assign dram_dequeue_port = port;
     assign dram_dequeue_prefetch_buffer = next_prefetch_addr;
     assign dram_dequeue_bucket = dram_bucket_addr;
-    assign dram_dequeue_wbuffer = wbuffer_start_addr;
 
     wire [CELL_NUM_WIDTH-1:0] cell_num_out;
-    assign cell_num_out = (location == SRAM)? cell_num : CELL_NUM_PER_PD;
+    assign cell_num_out = (location == SRAM)? cell_num : PD_CELL_NUM;
 
     assign pd_out = {start_prefetch_buffer_reg, port, cell_num_out};
     assign pd_port = port;
@@ -217,11 +207,11 @@ module port_tx_dequeue #(
                         end
                     end
                     else begin
-                        if (packed_cell_cnt == PACKED_CELL_NUM - 1) begin
+                        if (packed_cell_cnt == cell_num - 1) begin
                             state <= #TCQ PD_LAST;
                             pd_rd <= #TCQ 1;
                         end
-                        else if (cell_cnt == CELL_NUM_PER_PD - 1) begin
+                        else if (cell_cnt == PD_CELL_NUM - 1) begin
                             state <= #TCQ PD_LAST;
                         end
                     end

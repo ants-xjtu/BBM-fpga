@@ -242,39 +242,38 @@ module hb_switch (
         .O(clk_450mhz_bufg)
     );
 
+    // user logic
     localparam PD_WIDTH = 40;
     localparam CELL_DATA_WIDTH = 4096;
     localparam SRAM_ADDR_WIDTH = 12;
     localparam CELL_NUM_WIDTH = 5;
-    localparam PORT_NUM = 16;
-    localparam PORT_WIDTH = 4;
+    localparam PORT_NUM = 8;
+    localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 64;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 18;
+    localparam WBUFFER_ADDR_WIDTH = 6;
+    localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
+    localparam REQ_TYPE_WIDTH = 1;
+    localparam PREFETCH_ADDR_WIDTH = 10;
+    localparam CELL_ID_WIDTH = 64;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
+    localparam RBUFFER_FIFO_DEPTH = 64;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
+    localparam DRAM_VOQ_FIFO_DEPTH = 65536;
+    localparam SRAM_VOQ_FIFO_DEPTH = 2048;
+    localparam PORT_TX_FIFO_DEPTH = 64;
+    localparam READ_DATA_FIFO_DEPTH = 64;
+    localparam PACKED_PD_NUM = 10;
+    localparam PD_CELL_NUM = 3;
+    localparam VOQ_DEPTH_WIDTH = 20;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
     localparam MAX_AXI_PORT_NUM = 16;
     localparam STACK_WIDTH = 1;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 16;
     localparam TXN_DATA_WIDTH = 512;
-    localparam WBUFFER_ADDR_WIDTH = 8;
-    localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    localparam REQ_TYPE_WIDTH = 1;
     localparam BURST_SIZE = 5;
     localparam BURST_LENGTH = 4;
-    localparam PREFETCH_ADDR_WIDTH = 10;
-    localparam CELL_ID_WIDTH = 64;
     localparam HBM_DATA_WIDTH =256;
-    localparam SRAM_READ_REQ_FIFO_DEPTH = 32;
-    localparam RBUFFER_FIFO_DEPTH = 32;
-    localparam DRAM_READ_REQ_FIFO_DEPTH = 256;
-    localparam DRAM_WRITE_REQ_FIFO_DEPTH = 256;
-    localparam WBUFFER_READ_REQ_FIFO_DEPTH = 256;
-    localparam DRAM_VOQ_FIFO_DEPTH = 65536;
-    localparam SRAM_VOQ_FIFO_DEPTH = 2048;
-    localparam PORT_TX_FIFO_DEPTH = 64;
-    localparam READ_DATA_FIFO_DEPTH = 32;
-    localparam PACKED_CELL_NUM = 30;
-    localparam CONGEST_HIGH_TH = 3072;
-    localparam CONGEST_LOW_TH = 512;
     localparam string PORT_RATE = "100G";
 
     // start
@@ -327,18 +326,10 @@ module hb_switch (
     wire [PD_NUM_WIDTH-1:0] sram_buffered_pd;
     wire [PD_NUM_WIDTH-1:0] dram_buffered_pd;
     wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
-    wire [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets;
-    wire [SRAM_ADDR_WIDTH:0] sram_voq_len [0:PORT_NUM-1];
-    wire sram_voq_enter_congest_state [0:PORT_NUM-1];
-    wire sram_voq_remove_congest_state [0:PORT_NUM-1];
-    wire [1:0] sram_voq_state [0:PORT_NUM-1];
-    // credit reg
-    wire [PREFETCH_ADDR_WIDTH:0] port_tx_credit [0:PORT_NUM-1];
-    wire [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit;
-    wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit;
-    wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit;
-    wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit;
-    wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance [0:PORT_NUM-1];
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len [0:PORT_NUM-1];
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1];
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1];
+    wire voq_state [0:PORT_NUM-1];
     // dram temp
     wire DRAM_0_STAT_CATTRIP;
     wire [6:0] DRAM_0_STAT_TEMP;
@@ -373,32 +364,30 @@ module hb_switch (
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
-        .AXI_PORT_NUM(AXI_PORT_NUM),
-        .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
-        .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
-        .STACK_WIDTH(STACK_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
-        .BURST_SIZE(BURST_SIZE),
-        .BURST_LENGTH(BURST_LENGTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
-        .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
-        .DRAM_WRITE_REQ_FIFO_DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),
-        .WBUFFER_READ_REQ_FIFO_DEPTH(WBUFFER_READ_REQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .CONGEST_HIGH_TH(CONGEST_HIGH_TH),
-        .CONGEST_LOW_TH(CONGEST_LOW_TH),
+        .PACKED_PD_NUM(PACKED_PD_NUM),
+        .PD_CELL_NUM(PD_CELL_NUM),
+        .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
+        .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
+        .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
+        .STACK_WIDTH(STACK_WIDTH),
+        .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+        .BURST_SIZE(BURST_SIZE),
+        .BURST_LENGTH(BURST_LENGTH),
+        .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .PORT_RATE(PORT_RATE)
     ) switch_top_hybrid_i (
         // clock and reset
@@ -426,18 +415,10 @@ module hb_switch (
         .sram_buffered_pd(sram_buffered_pd),
         .dram_buffered_pd(dram_buffered_pd),
         .free_sram_cells(free_sram_cells),
-        .free_dram_buckets(free_dram_buckets),
         .sram_voq_len(sram_voq_len),
-        .sram_voq_enter_congest_state(sram_voq_enter_congest_state),
-        .sram_voq_remove_congest_state(sram_voq_remove_congest_state),
-        .sram_voq_state(sram_voq_state),
-        // credit reg
-        .port_tx_credit(port_tx_credit),
-        .sram_to_dram_credit(sram_to_dram_credit),
-        .sram_read_to_tx_credit(sram_read_to_tx_credit),
-        .sram_read_to_dram_credit(sram_read_to_dram_credit),
-        .dram_read_to_tx_credit(dram_read_to_tx_credit),
-        .dram_voq_balance(dram_voq_balance),
+        .voq_len(voq_len),
+        .dram_voq_len(dram_voq_len),
+        .voq_state(voq_state),
         // dram temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
@@ -457,12 +438,7 @@ module hb_switch (
         .probe7(dropped_pd),
         .probe8(sram_buffered_pd),
         .probe9(dram_buffered_pd),
-        .probe10(free_sram_cells),
-        .probe11(free_dram_buckets),
-        .probe12(sram_to_dram_credit),
-        .probe13(sram_read_to_tx_credit),
-        .probe14(sram_read_to_dram_credit),
-        .probe15(dram_read_to_tx_credit)
+        .probe10(free_sram_cells)
     );
 
     genvar i;
@@ -475,43 +451,27 @@ module hb_switch (
             );
         end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_enter_congest_set
-            ila_sram_voq_enter_congest ila_sram_voq_enter_congest_i (
+        for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_len_set
+            ila_dram_voq_len ila_dram_voq_len_i (
                 .clk(clk_450mhz_bufg),
                 .probe0(start_traffic),
-                .probe1(sram_voq_enter_congest_state[i])
+                .probe1(dram_voq_len[i])
             );
         end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_remove_congest_set
-            ila_sram_voq_remove_congest ila_sram_voq_remove_congest_i (
+        for (i = 0; i < PORT_NUM; i++) begin: ila_voq_len_set
+            ila_voq_len ila_voq_len_i (
                 .clk(clk_450mhz_bufg),
                 .probe0(start_traffic),
-                .probe1(sram_voq_remove_congest_state[i])
+                .probe1(voq_len[i])
             );
         end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_state_set
-            ila_sram_voq_state ila_sram_voq_state_i (
+        for (i = 0; i < PORT_NUM; i++) begin: ila_voq_state_set
+            ila_voq_state ila_voq_state_i (
                 .clk(clk_450mhz_bufg),
                 .probe0(start_traffic),
-                .probe1(sram_voq_state[i])
-            );
-        end
-
-        for (i = 0; i < PORT_NUM; i++) begin: ila_port_tx_credit_set
-            ila_port_tx_credit ila_port_tx_credit_i (
-                .clk(clk_450mhz_bufg),
-                .probe0(start_traffic),
-                .probe1(port_tx_credit[i])
-            );
-        end
-
-        for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_balance_set
-            ila_dram_voq_balance ila_dram_voq_balance_i (
-                .clk(clk_450mhz_bufg),
-                .probe0(start_traffic),
-                .probe1(dram_voq_balance[i])
+                .probe1(voq_state[i])
             );
         end
     endgenerate

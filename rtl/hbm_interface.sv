@@ -1,6 +1,7 @@
 `timescale 1ns / 1ps
 
 module hbm_interface #(
+    parameter CELL_DATA_WIDTH = 4096,
     parameter TXN_DATA_WIDTH = 512, // data width in one txn
     parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
@@ -11,7 +12,7 @@ module hbm_interface #(
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -21,17 +22,15 @@ module hbm_interface #(
     input rst_n,
     input APB_0_PRESET_N,
     // port signal
-    input [REQ_WIDTH-1:0] req_in [0:AXI_PORT_NUM-1],
-    input req_valid [0:AXI_PORT_NUM-1],
-    output req_rdy [0:AXI_PORT_NUM-1],
-    input [TXN_DATA_WIDTH-1:0] wdata_in [0:AXI_PORT_NUM-1],
-    input wdata_valid [0:AXI_PORT_NUM-1],
-    output wdata_rdy [0:AXI_PORT_NUM-1],
-    output [TXN_DATA_WIDTH-1:0] rdata_out [0:AXI_PORT_NUM-1],
-    output rdata_valid [0:AXI_PORT_NUM-1],
-    input rdata_rdy [0:AXI_PORT_NUM-1],
-    output wresp_valid [0:AXI_PORT_NUM-1],
-    output [5:0] wresp_id [0:AXI_PORT_NUM-1],
+    input [REQ_WIDTH-1:0] req_in,
+    input req_valid_in,
+    output req_rdy_in,
+    input [TXN_DATA_WIDTH-1:0] wdata_in,
+    input wdata_valid_in,
+    output wdata_rdy_in,
+    output [TXN_DATA_WIDTH-1:0] rdata_out,
+    output rdata_valid_out,
+    input rdata_rdy_out,
     // temp
     output DRAM_0_STAT_CATTRIP,
     output [6:0] DRAM_0_STAT_TEMP,
@@ -90,99 +89,17 @@ module hbm_interface #(
     wire APB_0_PREADY;
     wire APB_0_PSLVERR;
 
-    // reset tree
-    // (* keep = "true" *) reg rst_axi_g0_n;
-    // (* keep = "true" *) reg rst_axi_g1_n;
-    // (* keep = "true" *) reg rst_axi_g2_n;
-    // (* keep = "true" *) reg rst_axi_g3_n;
-
-    // (* keep = "true" *) reg rst_axi_g0_p0_n;
-    // (* keep = "true" *) reg rst_axi_g0_p1_n;
-    // (* keep = "true" *) reg rst_axi_g0_p2_n;
-    // (* keep = "true" *) reg rst_axi_g0_p3_n;
-    // (* keep = "true" *) reg rst_axi_g1_p0_n;
-    // (* keep = "true" *) reg rst_axi_g1_p1_n;
-    // (* keep = "true" *) reg rst_axi_g1_p2_n;
-    // (* keep = "true" *) reg rst_axi_g1_p3_n;
-    // (* keep = "true" *) reg rst_axi_g2_p0_n;
-    // (* keep = "true" *) reg rst_axi_g2_p1_n;
-    // (* keep = "true" *) reg rst_axi_g2_p2_n;
-    // (* keep = "true" *) reg rst_axi_g2_p3_n;
-    // (* keep = "true" *) reg rst_axi_g3_p0_n;
-    // (* keep = "true" *) reg rst_axi_g3_p1_n;
-    // (* keep = "true" *) reg rst_axi_g3_p2_n;
-    // (* keep = "true" *) reg rst_axi_g3_p3_n;
-
-    // always @(posedge clk) begin
-    //     rst_axi_g0_n <= #TCQ rst_n;
-    //     rst_axi_g0_p0_n <= #TCQ rst_axi_g0_n;
-    //     rst_axi_g0_p1_n <= #TCQ rst_axi_g0_n;
-    //     rst_axi_g0_p2_n <= #TCQ rst_axi_g0_n;
-    //     rst_axi_g0_p3_n <= #TCQ rst_axi_g0_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_axi_g1_n <= #TCQ rst_n;
-    //     rst_axi_g1_p0_n <= #TCQ rst_axi_g1_n;
-    //     rst_axi_g1_p1_n <= #TCQ rst_axi_g1_n;
-    //     rst_axi_g1_p2_n <= #TCQ rst_axi_g1_n;
-    //     rst_axi_g1_p3_n <= #TCQ rst_axi_g1_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_axi_g2_n <= #TCQ rst_n;
-    //     rst_axi_g2_p0_n <= #TCQ rst_axi_g2_n;
-    //     rst_axi_g2_p1_n <= #TCQ rst_axi_g2_n;
-    //     rst_axi_g2_p2_n <= #TCQ rst_axi_g2_n;
-    //     rst_axi_g2_p3_n <= #TCQ rst_axi_g2_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_axi_g3_n <= #TCQ rst_n;
-    //     rst_axi_g3_p0_n <= #TCQ rst_axi_g3_n;
-    //     rst_axi_g3_p1_n <= #TCQ rst_axi_g3_n;
-    //     rst_axi_g3_p2_n <= #TCQ rst_axi_g3_n;
-    //     rst_axi_g3_p3_n <= #TCQ rst_axi_g3_n;
-    // end
-
-    // (* keep = "true" *) wire rst_wr_engine_n [0:MAX_AXI_PORT_NUM-1];
-    // (* keep = "true" *) reg rst_axi_n [0:MAX_AXI_PORT_NUM-1];
-
-    // assign rst_wr_engine_n[0] = rst_axi_g0_p0_n;
-    // assign rst_wr_engine_n[1] = rst_axi_g0_p1_n;
-    // assign rst_wr_engine_n[2] = rst_axi_g0_p2_n;
-    // assign rst_wr_engine_n[3] = rst_axi_g0_p3_n;
-    // assign rst_wr_engine_n[4] = rst_axi_g1_p0_n;
-    // assign rst_wr_engine_n[5] = rst_axi_g1_p1_n;
-    // assign rst_wr_engine_n[6] = rst_axi_g1_p2_n;
-    // assign rst_wr_engine_n[7] = rst_axi_g1_p3_n;
-    // assign rst_wr_engine_n[8] = rst_axi_g2_p0_n;
-    // assign rst_wr_engine_n[9] = rst_axi_g2_p1_n;
-    // assign rst_wr_engine_n[10] = rst_axi_g2_p2_n;
-    // assign rst_wr_engine_n[11] = rst_axi_g2_p3_n;
-    // assign rst_wr_engine_n[12] = rst_axi_g3_p0_n;
-    // assign rst_wr_engine_n[13] = rst_axi_g3_p1_n;
-    // assign rst_wr_engine_n[14] = rst_axi_g3_p2_n;
-    // assign rst_wr_engine_n[15] = rst_axi_g3_p3_n;
-
-    // always @(posedge clk) begin
-    //     rst_axi_n[0] <= #TCQ rst_axi_g0_p0_n;
-    //     rst_axi_n[1] <= #TCQ rst_axi_g0_p1_n;
-    //     rst_axi_n[2] <= #TCQ rst_axi_g0_p2_n;
-    //     rst_axi_n[3] <= #TCQ rst_axi_g0_p3_n;
-    //     rst_axi_n[4] <= #TCQ rst_axi_g1_p0_n;
-    //     rst_axi_n[5] <= #TCQ rst_axi_g1_p1_n;
-    //     rst_axi_n[6] <= #TCQ rst_axi_g1_p2_n;
-    //     rst_axi_n[7] <= #TCQ rst_axi_g1_p3_n;
-    //     rst_axi_n[8] <= #TCQ rst_axi_g2_p0_n;
-    //     rst_axi_n[9] <= #TCQ rst_axi_g2_p1_n;
-    //     rst_axi_n[10] <= #TCQ rst_axi_g2_p2_n;
-    //     rst_axi_n[11] <= #TCQ rst_axi_g2_p3_n;
-    //     rst_axi_n[12] <= #TCQ rst_axi_g3_p0_n;
-    //     rst_axi_n[13] <= #TCQ rst_axi_g3_p1_n;
-    //     rst_axi_n[14] <= #TCQ rst_axi_g3_p2_n;
-    //     rst_axi_n[15] <= #TCQ rst_axi_g3_p3_n; 
-    // end
+    // dram load balance
+    wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
+    wire wdata_valid [0:AXI_PORT_NUM-1];
+    wire wdata_rdy [0:AXI_PORT_NUM-1];
+    wire [REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
+    wire [BURST_LENGTH-1:0] burst_length [0:AXI_PORT_NUM-1];
+    wire req_valid [0:AXI_PORT_NUM-1];
+    wire req_rdy [0:AXI_PORT_NUM-1];
+    wire [TXN_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
+    wire rdata_valid [0:AXI_PORT_NUM-1];
+    wire rdata_rdy [0:AXI_PORT_NUM-1];
 
     assign d_axi_araddr = axi_araddr;
     assign d_axi_arready = axi_arready;
@@ -191,6 +108,7 @@ module hbm_interface #(
     wire wr_engine_running [0:AXI_PORT_NUM-1];
     wire apb_complete_0;
     reg internal_running;
+    wire dram_load_balance_running;
 
     // CDC reg
     reg apb_complete_0_r1;
@@ -212,7 +130,7 @@ module hbm_interface #(
         internal_running = 1;
         
         for (k = 0; k < AXI_PORT_NUM; k++) begin
-            if ((~apb_complete_0_r2) || (~wr_engine_running[k])) begin
+            if ((~apb_complete_0_r2) || (~wr_engine_running[k]) || ~dram_load_balance_running) begin
                 internal_running = 0;
                 break;
             end
@@ -227,6 +145,48 @@ module hbm_interface #(
             running <= #TCQ internal_running;
         end
     end
+
+    dram_load_balance #(
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
+        .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
+        .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
+        .BURST_LENGTH(BURST_LENGTH),
+        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
+        .TCQ(TCQ)
+    ) dram_load_balance_i(
+        // clock and reset
+        .clk(clk),
+        .rst_n(rst_n),
+        // data read from wbuffer
+        .wdata_in(wdata_in),
+        .wdata_valid_in(wdata_valid_in),
+        .wdata_rd_in(wdata_rdy_in),
+        // data write to dram
+        .wdata_out(wdata),
+        .wdata_valid_out(wdata_valid),
+        .wdata_rd_out(wdata_rdy),
+        // req from scheduler
+        .req_in(req_in),
+        .req_valid_in(req_valid_in),
+        .req_rd_in(req_rdy_in),
+        // req to dram
+        .req_out(req),
+        .burst_length(burst_length),
+        .req_valid_out(req_valid),
+        .req_rd_out(req_rdy),
+        // data read from dram
+        .rdata_in(rdata),
+        .rdata_valid_in(rdata_valid),
+        .rdata_rd_in(rdata_rdy),
+        // data read to port
+        .rdata_out(rdata_out),
+        .rdata_valid_out(rdata_valid_out),
+        .rdata_rd_out(rdata_rdy_out),
+        // start signal
+        .running(dram_load_balance_running)
+    );
 
     genvar i;
     genvar j;
@@ -248,16 +208,17 @@ module hbm_interface #(
             ) wr_engine_i (
                 .clk(clk),
                 .rst_n(rst_n),
-                .req(req_in[i]),
+                .req(req[i]),
+                .burst_length(burst_length[i]),
                 .req_valid(req_valid[i]),
                 .req_rdy(req_rdy[i]),
-                .wdata(wdata_in[i]),
+                .wdata(wdata[i]),
                 .wdata_valid(wdata_valid[i]),
-                .rdata(rdata_out[i]),
+                .rdata(rdata[i]),
                 .rdata_valid(rdata_valid[i]),
                 .rdata_rdy(rdata_rdy[i]),
-                .wresp_valid(wresp_valid[i]),
-                .wresp_id(wresp_id[i]),
+                .wresp_valid(), // unused
+                .wresp_id(), // unused
                 .axi_awaddr(axi_awaddr[i]),
                 .axi_awvalid(axi_awvalid[i]),
                 .axi_awready(axi_awready[i]),

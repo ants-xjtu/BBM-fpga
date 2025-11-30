@@ -1,15 +1,13 @@
 `timescale 1ns / 1ps
 
 module port_tx_credit_scheduler #(
-    parameter PORT_NUM = 16,
-    parameter PORT_WIDTH = 4,
+    parameter PORT_NUM = 8,
+    parameter PORT_WIDTH = 3,
     parameter PD_WIDTH = 40,
-    parameter WBUFFER_ADDR_WIDTH = 8,
-    parameter SRAM_READ_REQ_FIFO_DEPTH = 32,
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 256,
-    parameter PREFETCH_ADDR_WIDTH = 10,
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536,
-    parameter PACKED_CELL_NUM = 30,
+    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PREFETCH_ADDR_WIDTH = 9,
+    parameter CELL_NUM_WIDTH = 5,
+    parameter VOQ_DEPTH_WIDTH = 20,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -23,193 +21,195 @@ module port_tx_credit_scheduler #(
     input dram_voq_pd_valid_in [0:PORT_NUM-1],
     output reg dram_voq_pd_rd_in [0:PORT_NUM-1],
     // pd out
-    output reg [PD_WIDTH-1:0] port_tx_pd,
-    output reg port_tx_pd_valid,
+    output [PD_WIDTH-1:0] port_tx_pd,
+    output port_tx_pd_valid,
     input port_tx_pd_rd,
+    // voq state
+    input voq_state [0:PORT_NUM-1],
+    input [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     // credit
-    input [PREFETCH_ADDR_WIDTH:0] port_tx_credit [0:PORT_NUM-1],
-    input [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit,
-    input [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit,
-    output reg decrease_port_tx_credit [0:PORT_NUM-1],
-    output reg [PREFETCH_ADDR_WIDTH:0] port_tx_credit_consumed [0:PORT_NUM-1], 
-    output decrease_sram_read_to_tx_credit,
-    output [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit_consumed,
-    output decrease_dram_read_to_tx_credit,
-    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_consumed,
-    output reg decrease_dram_voq_balance [0:PORT_NUM-1],
-    output reg [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_consumed [0:PORT_NUM-1],
-    // queue state
-    input [1:0] sram_voq_state [0:PORT_NUM-1],
+    input increase_egress_queue_credit [0:PORT_NUM-1],
     // start signal
     output reg running, // need reset
     // debug
     output [1:0] d_voq
 );
 
-    localparam SRAM = 2'b00;
-    localparam CONGEST = 2'b01;
-    localparam DRAM = 2'b10;
+    localparam MAX_OQ_SIZE = (1 << PREFETCH_ADDR_WIDTH) / PORT_NUM;
+
+    localparam STABLE = 1'b0;
+    localparam CONGEST = 1'b1;
+
+    // credit
+    reg [PREFETCH_ADDR_WIDTH:0] egress_queue_balance [0:PORT_NUM-1];
+
+    // credit manager
+    reg decrease_egress_queue_credit [0:PORT_NUM-1];
+
+    // credit grant
+    reg port_credit_grant [0:PORT_NUM-1];
+    reg port_can_be_scheduled [0:PORT_NUM-1]; // whether ready to schedule
+    reg [CELL_NUM_WIDTH-1:0] sram_pd_cell_num [0:PORT_NUM-1];
+    reg [CELL_NUM_WIDTH-1:0] dram_pd_cell_num [0:PORT_NUM-1];
 
     // internal reg
     // need reset
-    reg sram_voq_pd_valid_in_reg [0:PORT_NUM-1];
-    reg dram_voq_pd_valid_in_reg [0:PORT_NUM-1];
-    reg [PORT_WIDTH:0] last_gnt;
-    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit_request;
-    reg [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_request;
-    reg [PREFETCH_ADDR_WIDTH:0] sram_port_tx_credit_request;
-    reg [PREFETCH_ADDR_WIDTH:0] dram_port_tx_credit_request;
+    reg voq_pd_valid_in_reg [0:PORT_NUM-1];
+    reg [PORT_WIDTH-1:0] last_gnt;
+    reg [PORT_WIDTH-1:0] current_turn;
+    reg last_tx_done;
+    
     // do not need reset
-    reg [PD_WIDTH-1:0] sram_voq_pd_in_reg [0:PORT_NUM-1] = '{default: 0};
-    reg [PD_WIDTH-1:0] dram_voq_pd_in_reg [0:PORT_NUM-1] = '{default: 0};
+    reg [PD_WIDTH-1:0] voq_pd_in_reg [0:PORT_NUM-1] = '{default: 0};
     
     reg [PORT_WIDTH:0] next_gnt;
     reg [1:0] voq;
-
-    // debug
-    assign d_voq = voq;
-
-    assign sram_read_to_tx_credit_consumed = 3;
-    assign dram_read_to_tx_credit_consumed = PACKED_CELL_NUM;
-    assign decrease_sram_read_to_tx_credit = port_tx_pd_valid && port_tx_pd_rd && (voq == SRAM);
-    assign decrease_dram_read_to_tx_credit = port_tx_pd_valid && port_tx_pd_rd && (voq == DRAM);
+    reg port_fetch_next_pd [0:PORT_NUM-1];
 
     integer i;
     
+    // credit management
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                egress_queue_balance[i] <= #TCQ MAX_OQ_SIZE;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (increase_egress_queue_credit[i] && ~decrease_egress_queue_credit[i]) begin
+                    egress_queue_balance[i] <= #TCQ egress_queue_balance[i] + 1;
+                end
+                else if (~increase_egress_queue_credit[i] && decrease_egress_queue_credit[i]) begin
+                    if (voq_state[i] == STABLE && dram_voq_len[i] == 0) begin
+                        egress_queue_balance[i] <= #TCQ egress_queue_balance[i] - sram_pd_cell_num[i];
+                    end
+                    else begin
+                        egress_queue_balance[i] <= #TCQ egress_queue_balance[i] - dram_pd_cell_num[i];
+                    end
+                end
+            end
+        end
+    end
+
+    // whether port can be scheduled
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (voq == SRAM) begin
-                port_tx_credit_consumed[i] = 3;
+            sram_pd_cell_num[i] = sram_voq_pd_in[i][CELL_NUM_WIDTH-1:0];
+            dram_pd_cell_num[i] = dram_voq_pd_in[i][CELL_NUM_WIDTH-1:0];
+        end
+    end
+
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (voq_state[i] == STABLE && dram_voq_len[i] == 0) begin
+                port_credit_grant[i] = (sram_pd_cell_num[i] <= egress_queue_balance[i]);
+                port_can_be_scheduled[i] = sram_voq_pd_valid_in[i] & port_credit_grant[i];
             end
             else begin
-                port_tx_credit_consumed[i] = PACKED_CELL_NUM;
-            end
-            if (next_gnt == i) begin
-                decrease_port_tx_credit[i] = port_tx_pd_valid && port_tx_pd_rd;
-            end
-            else begin
-                decrease_port_tx_credit[i] = 0;
+                port_credit_grant[i] = (dram_pd_cell_num[i] <= egress_queue_balance[i]);
+                port_can_be_scheduled[i] = dram_voq_pd_valid_in[i] & port_credit_grant[i];
             end
         end
     end
 
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (next_gnt == i) begin
-                if (voq == DRAM) begin
-                    decrease_dram_voq_balance[i] = port_tx_pd_valid && port_tx_pd_rd;
-                    dram_voq_balance_consumed[i] = PACKED_CELL_NUM;
-                end
-                else begin
-                    decrease_dram_voq_balance[i] = 0;
-                    dram_voq_balance_consumed[i] = 0;
-                end
-            end
-            else begin
-                decrease_dram_voq_balance[i] = 0;
-                dram_voq_balance_consumed[i] = 0;
-            end
-        end
-    end
-
-    always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            if (sram_voq_state[i] == CONGEST) begin
-                sram_voq_pd_rd_in[i] = 1;
-            end
-            else begin
-                if (sram_voq_pd_valid_in_reg[i]) begin
-                    sram_voq_pd_rd_in[i] = port_tx_pd_rd && (next_gnt == i) && (voq == SRAM);
-                end
-                else begin
-                    sram_voq_pd_rd_in[i] = 1;
-                end
-            end
-            
-            if (dram_voq_pd_valid_in_reg[i]) begin
-                dram_voq_pd_rd_in[i] = port_tx_pd_rd && (next_gnt == i) && (voq == DRAM);
-            end
-            else begin
-                dram_voq_pd_rd_in[i] = 1;
-            end
+            decrease_egress_queue_credit[i] = port_can_be_scheduled[i] && port_fetch_next_pd[i];
         end
     end
 
     reg found;
     integer turn;
+
+    // output
+    assign port_tx_pd = voq_pd_in_reg[turn];
+    assign port_tx_pd_valid = found;
+
     always @(*) begin
         found = 0;
         next_gnt = PORT_NUM;
-        port_tx_pd_valid = 0;
-        port_tx_pd = 0;
         voq = 0;
 
         for (i = 0; i < PORT_NUM; i++) begin
-            turn = (last_gnt + 1 + i) % PORT_NUM;
-            if (sram_voq_state[turn] == SRAM) begin
-                // sched from sram
-                if (sram_voq_pd_valid_in_reg[turn] &&
-                    (port_tx_credit[turn] >= sram_port_tx_credit_request) &&
-                    (sram_read_to_tx_credit >= sram_read_to_tx_credit_request) &&
-                    ~found) begin
+            // Round Rubin
+            if (last_tx_done) begin
+                turn = (last_gnt + 1 + i) % PORT_NUM;
+                if (voq_pd_valid_in_reg[turn]) begin
                     found = 1;
                     next_gnt = turn;
-                    port_tx_pd_valid = 1;
-                    port_tx_pd = sram_voq_pd_in_reg[turn];
-                    voq = SRAM;
                 end
             end
             else begin
-                // sched from dram
-                if (dram_voq_pd_valid_in_reg[turn] &&
-                    (port_tx_credit[turn] >= dram_port_tx_credit_request) &&
-                    (dram_read_to_tx_credit >= dram_read_to_tx_credit_request) &&
-                    ~found) begin
-                    found = 1;
-                    next_gnt = turn;
-                    port_tx_pd_valid = 1;
-                    port_tx_pd = dram_voq_pd_in_reg[turn];
-                    voq = DRAM;
-                end
+                found = 1;
+                next_gnt = current_turn;
             end
         end
     end
 
+    // back pressure
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (~voq_pd_valid_in_reg[i]) begin
+                port_fetch_next_pd[i] = 1;
+            end
+            else begin
+                port_fetch_next_pd[i] = (next_gnt == i) && port_tx_pd_rd;
+            end
+        end
+    end
+
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (voq_state[i] == STABLE && dram_voq_len[i] == 0) begin
+                sram_voq_pd_rd_in[i] = port_fetch_next_pd[i];
+                dram_voq_pd_rd_in[i] = 0;
+            end
+            else begin
+                sram_voq_pd_rd_in[i] = 0;
+                dram_voq_pd_rd_in[i] = port_fetch_next_pd[i];
+            end
+        end
+    end
+
+    // fetch next pd
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                sram_voq_pd_valid_in_reg[i] <= #TCQ 0;
-                dram_voq_pd_valid_in_reg[i] <= #TCQ 0;
+                voq_pd_valid_in_reg[i] <= #TCQ 0;
             end
-            sram_read_to_tx_credit_request <= #TCQ 3;
-            dram_read_to_tx_credit_request <= #TCQ PACKED_CELL_NUM;
-            sram_port_tx_credit_request <= #TCQ 3;
-            dram_port_tx_credit_request <= #TCQ PACKED_CELL_NUM;
             last_gnt <= #TCQ PORT_NUM - 1;
+            current_turn <= #TCQ 0;
             running <= #TCQ 0;
+            last_tx_done <= #TCQ 1;
         end
         else begin
             running <= #TCQ 1;
-            if (port_tx_pd_valid && port_tx_pd_rd) begin
-                last_gnt <= #TCQ next_gnt;
+            if (port_tx_pd_valid) begin
+                current_turn <= #TCQ turn;
+                if (port_tx_pd_rd) begin
+                    last_gnt <= #TCQ next_gnt;
+                    last_tx_done <= #TCQ 0;
+                end
+                else begin
+                    last_tx_done <= #TCQ 1;
+                end
             end
-            for (i = 0; i < PORT_NUM; i++) begin
-                if (sram_voq_pd_valid_in[i] && sram_voq_pd_rd_in[i]) begin
-                    sram_voq_pd_valid_in_reg[i] <= #TCQ 1;
-                    sram_voq_pd_in_reg[i] <= #TCQ sram_voq_pd_in[i];
-                end
-                else if (~sram_voq_pd_valid_in[i] && sram_voq_pd_rd_in[i]) begin
-                    sram_voq_pd_valid_in_reg[i] <= #TCQ 0;
-                    sram_voq_pd_in_reg[i] <= #TCQ 0;
-                end
 
-                if (dram_voq_pd_valid_in[i] && dram_voq_pd_rd_in[i]) begin
-                    dram_voq_pd_valid_in_reg[i] <= #TCQ 1;
-                    dram_voq_pd_in_reg[i] <= #TCQ dram_voq_pd_in[i];
-                end
-                else if (~dram_voq_pd_valid_in[i] && dram_voq_pd_rd_in[i]) begin
-                    dram_voq_pd_valid_in_reg[i] <= #TCQ 0;
-                    dram_voq_pd_in_reg[i] <= #TCQ 0;
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (port_fetch_next_pd[i]) begin
+                    if (port_can_be_scheduled[i]) begin
+                        voq_pd_valid_in_reg[i] <= #TCQ 0;
+                        if (voq_state[i] == STABLE && dram_voq_len[i] == 0) begin
+                            voq_pd_in_reg[i] <= #TCQ sram_voq_pd_in[i];
+                        end
+                        else begin
+                            voq_pd_in_reg[i] <= #TCQ dram_voq_pd_in[i];
+                        end
+                    end
+                    else begin
+                        voq_pd_valid_in_reg[i] <= #TCQ 0;
+                    end
                 end
             end
         end

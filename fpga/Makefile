@@ -94,12 +94,10 @@ IP_TCL_FILES += ip/wbuffer_data_mem.tcl
 IP_TCL_FILES += ip/vio_0.tcl
 IP_TCL_FILES += ip/ila_hbm.tcl
 IP_TCL_FILES += ip/ila_congest.tcl
-IP_TCL_FILES += ip/ila_dram_voq_balance.tcl
-IP_TCL_FILES += ip/ila_port_tx_credit.tcl
-IP_TCL_FILES += ip/ila_sram_voq_enter_congest.tcl
-IP_TCL_FILES += ip/ila_sram_voq_remove_congest.tcl
+IP_TCL_FILES += ip/ila_dram_voq_len.tcl
 IP_TCL_FILES += ip/ila_sram_voq_len.tcl
-IP_TCL_FILES += ip/ila_sram_voq_state.tcl
+IP_TCL_FILES += ip/ila_voq_state.tcl
+IP_TCL_FILES += ip/ila_voq_len.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
 
 # Simulation

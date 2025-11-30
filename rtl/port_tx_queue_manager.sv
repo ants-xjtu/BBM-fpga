@@ -22,16 +22,8 @@ module port_tx_queue_manager #(
     output reg running // need reset
 );
     
-    // reset tree
-    // (* keep = "true" *) reg rst_port_tx_queue_n [0:PORT_NUM-1];
-    
     integer j;
-    // always @(posedge clk) begin
-    //     for (j = 0; j < PORT_NUM; j++) begin
-    //         rst_port_tx_queue_n[j] <= #TCQ rst_n;
-    //     end
-    // end
- 
+    
     // internal reg
     // need reset
     reg pd_valid_in_reg [0:PORT_NUM-1];

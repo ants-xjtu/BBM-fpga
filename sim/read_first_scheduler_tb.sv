@@ -39,9 +39,6 @@ module read_first_scheduler_tb(
     reg wbuffer_read_rd;
     reg read_meta_wbuffer_rd;
     reg read_meta_dram_rd;
-    // map
-    reg  [WBUFFER_SIZE-1:0] wbuffer_valid_map;
-    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] wbuffer_id_map [0:WBUFFER_SIZE-1];
     // start signal
     wire running;
 
@@ -102,9 +99,6 @@ module read_first_scheduler_tb(
         .wbuffer_read_rd(wbuffer_read_rd),
         .read_meta_wbuffer_rd(read_meta_wbuffer_rd),
         .read_meta_dram_rd(read_meta_dram_rd),
-        // map
-        .wbuffer_valid_map(wbuffer_valid_map),
-        .wbuffer_id_map(wbuffer_id_map),
         // start signal
         .running(running)
     );
@@ -131,11 +125,6 @@ module read_first_scheduler_tb(
         read_meta_wbuffer_rd = 0;
         read_meta_dram_rd = 0;
 
-        for (i = 0; i < WBUFFER_SIZE; i++) begin
-            wbuffer_valid_map[i] = 0;
-            wbuffer_id_map[i] = 0;
-        end
-
         read_req_dram_bucket = 0;
         write_req_dram_bucket = 0;
         read_cnt = 0;
@@ -155,47 +144,35 @@ module read_first_scheduler_tb(
         #10
         write_req_dram_bucket = 100;
         write_cnt = 0;
-        wbuffer_valid_map[0] = 1;
-        wbuffer_id_map[0] = write_req_dram_bucket; // 100
 
         write_req_wbuffer_addr = 0;
         write_req_valid = 1;
 
         #10
         write_cnt += 1; // 1
-        wbuffer_valid_map[1] = 1;
-        wbuffer_id_map[1] = write_req_dram_bucket; // 100
 
         write_req_wbuffer_addr += 1; // 1
         write_req_valid = 1;
 
         #10
         write_cnt += 1; // 2
-        wbuffer_valid_map[0] = 0;
-        wbuffer_valid_map[2] = 1;
-        wbuffer_id_map[2] = write_req_dram_bucket; // 100
         
         write_req_wbuffer_addr += 1; // 2
         write_req_valid = 1;
 
         #10
         write_cnt += 1; // 3
-        wbuffer_valid_map[1] = 0;
-        wbuffer_valid_map[3] = 1;
-        wbuffer_id_map[3] = write_req_dram_bucket; // 100
 
         write_req_wbuffer_addr += 1; // 3
         write_req_valid = 1;
         
         #10
-        wbuffer_valid_map[2] = 0;
         write_req_valid = 0;
 
         // test consecutive reads
         #10
         read_req_dram_bucket = 100;
         read_cnt = 0;
-        wbuffer_valid_map[3] = 0;
         read_req_valid = 1;
         read_req_wbuffer_addr = 0;
 
@@ -226,23 +203,16 @@ module read_first_scheduler_tb(
         write_cnt = 0;
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 4
-        wbuffer_valid_map[4] = 1;
-        wbuffer_id_map[4] = write_req_dram_bucket; // 101
 
         #10
         write_cnt += 1; // 1
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 5
-        wbuffer_valid_map[5] = 1;
-        wbuffer_id_map[5] = write_req_dram_bucket;
 
         #10
         write_cnt += 1; // 2
-        wbuffer_valid_map[4] = 0;
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 6
-        wbuffer_valid_map[6] = 1;
-        wbuffer_id_map[6] = write_req_dram_bucket;
 
         read_cnt = 0;
         read_req_dram_bucket += 1; // 101
@@ -253,11 +223,8 @@ module read_first_scheduler_tb(
 
         #10
         write_cnt += 1; // 3
-        wbuffer_valid_map[5] = 0;
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 7
-        wbuffer_valid_map[7] = 1;
-        wbuffer_id_map[7] = write_req_dram_bucket;
 
         read_cnt += 1; // 1
         read_req_valid = 1;
@@ -267,7 +234,6 @@ module read_first_scheduler_tb(
 
         #10
         write_req_valid = 0;
-        wbuffer_valid_map[6] = 0;
 
         #20
         read_cnt += 1; // 2
@@ -278,7 +244,6 @@ module read_first_scheduler_tb(
 
         #10
         read_cnt += 1; // 3
-        wbuffer_valid_map[7] = 0;
         read_req_valid = 1;
         read_req_wbuffer_addr += 1; // 7
         read_req_prefetch_addr += 1; // 7
@@ -288,104 +253,104 @@ module read_first_scheduler_tb(
         read_req_valid = 0;
 
         // test read hit and write invalid
-        #10
-        write_cnt = 0;
-        write_req_dram_bucket += 1; // 102
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 8
-        wbuffer_valid_map[8] = 1;
-        wbuffer_id_map[8] = write_req_dram_bucket; // 102
+        // #10
+        // write_cnt = 0;
+        // write_req_dram_bucket += 1; // 102
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 8
+        // wbuffer_valid_map[8] = 1;
+        // wbuffer_id_map[8] = write_req_dram_bucket; // 102
 
-        #10
-        write_cnt += 1; // 1
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 9
-        wbuffer_valid_map[9] = 1;
-        wbuffer_id_map[9] = write_req_dram_bucket; // 102
+        // #10
+        // write_cnt += 1; // 1
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 9
+        // wbuffer_valid_map[9] = 1;
+        // wbuffer_id_map[9] = write_req_dram_bucket; // 102
 
-        #10
-        write_cnt += 1; // 2
-        wbuffer_valid_map[8] = 0;
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 10
-        wbuffer_valid_map[10] = 1;
-        wbuffer_id_map[10] = write_req_dram_bucket; // 102
+        // #10
+        // write_cnt += 1; // 2
+        // wbuffer_valid_map[8] = 0;
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 10
+        // wbuffer_valid_map[10] = 1;
+        // wbuffer_id_map[10] = write_req_dram_bucket; // 102
 
-        #10
-        write_cnt += 1; // 3
-        wbuffer_valid_map[9] = 0;
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 11
-        wbuffer_valid_map[11] = 1;
-        wbuffer_id_map[11] = write_req_dram_bucket; // 102
+        // #10
+        // write_cnt += 1; // 3
+        // wbuffer_valid_map[9] = 0;
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 11
+        // wbuffer_valid_map[11] = 1;
+        // wbuffer_id_map[11] = write_req_dram_bucket; // 102
 
-        #10
-        write_cnt = 0;
-        write_req_dram_bucket = 103;
-        wbuffer_valid_map[10] = 0;
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 12
-        wbuffer_valid_map[12] = 1;
-        wbuffer_id_map[12] = write_req_dram_bucket;
+        // #10
+        // write_cnt = 0;
+        // write_req_dram_bucket = 103;
+        // wbuffer_valid_map[10] = 0;
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 12
+        // wbuffer_valid_map[12] = 1;
+        // wbuffer_id_map[12] = write_req_dram_bucket;
 
-        read_cnt = 0;
-        read_req_dram_bucket = 103;
-        read_req_valid = 1;
-        read_req_wbuffer_addr = 12;
-        read_req_prefetch_addr += 1; // 8
-        read_req_cell_id += 1; // 8
+        // read_cnt = 0;
+        // read_req_dram_bucket = 103;
+        // read_req_valid = 1;
+        // read_req_wbuffer_addr = 12;
+        // read_req_prefetch_addr += 1; // 8
+        // read_req_cell_id += 1; // 8
 
-        #10
-        write_cnt += 1; // 1
-        wbuffer_valid_map[11] = 0;
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 13
-        wbuffer_valid_map[13] = 1;
-        wbuffer_id_map[13] = write_req_dram_bucket; // 103
+        // #10
+        // write_cnt += 1; // 1
+        // wbuffer_valid_map[11] = 0;
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 13
+        // wbuffer_valid_map[13] = 1;
+        // wbuffer_id_map[13] = write_req_dram_bucket; // 103
 
-        read_cnt += 1; // 1
-        read_req_valid = 1;
-        read_req_wbuffer_addr += 1; // 13
-        read_req_prefetch_addr += 1; // 9
-        read_req_cell_id += 1; // 9
+        // read_cnt += 1; // 1
+        // read_req_valid = 1;
+        // read_req_wbuffer_addr += 1; // 13
+        // read_req_prefetch_addr += 1; // 9
+        // read_req_cell_id += 1; // 9
 
-        #10
-        wbuffer_valid_map[12] = 0;
-        wbuffer_valid_map[14] = 1;
-        wbuffer_id_map[14] = write_req_dram_bucket; // 103
+        // #10
+        // wbuffer_valid_map[12] = 0;
+        // wbuffer_valid_map[14] = 1;
+        // wbuffer_id_map[14] = write_req_dram_bucket; // 103
 
-        read_cnt += 1; // 2
-        read_req_valid = 1;
-        read_req_wbuffer_addr += 1; // 14
-        read_req_prefetch_addr += 1; // 10
-        read_req_cell_id += 1; // 10
+        // read_cnt += 1; // 2
+        // read_req_valid = 1;
+        // read_req_wbuffer_addr += 1; // 14
+        // read_req_prefetch_addr += 1; // 10
+        // read_req_cell_id += 1; // 10
 
-        #10
-        wbuffer_valid_map[13] = 0;
+        // #10
+        // wbuffer_valid_map[13] = 0;
         
-        read_cnt += 1; // 3
-        read_req_valid = 1;
-        read_req_wbuffer_addr += 1; // 15
-        read_req_prefetch_addr += 1; // 11
-        read_req_cell_id += 1; // 11
+        // read_cnt += 1; // 3
+        // read_req_valid = 1;
+        // read_req_wbuffer_addr += 1; // 15
+        // read_req_prefetch_addr += 1; // 11
+        // read_req_cell_id += 1; // 11
 
-        write_cnt += 1; // 2
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 14
-        wbuffer_valid_map[15] = 1;
-        wbuffer_id_map[15] = write_req_dram_bucket;
+        // write_cnt += 1; // 2
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 14
+        // wbuffer_valid_map[15] = 1;
+        // wbuffer_id_map[15] = write_req_dram_bucket;
 
-        #10
-        write_cnt += 1; // 3
-        wbuffer_valid_map[14] = 0;
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 15
+        // #10
+        // write_cnt += 1; // 3
+        // wbuffer_valid_map[14] = 0;
+        // write_req_valid = 1;
+        // write_req_wbuffer_addr += 1; // 15
 
-        read_req_valid = 0;
+        // read_req_valid = 0;
 
-        #10
-        wbuffer_valid_map[15] = 0;
-        write_req_valid = 0;
+        // #10
+        // wbuffer_valid_map[15] = 0;
+        // write_req_valid = 0;
 
         // test write back pressure
         #10
@@ -393,9 +358,6 @@ module read_first_scheduler_tb(
         write_req_dram_bucket += 1; // 104
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 16
-        
-        wbuffer_valid_map[16] = 1;
-        wbuffer_id_map[16] = write_req_dram_bucket; // 104
         
         #10
         write_cnt += 1; // 1
@@ -405,20 +367,15 @@ module read_first_scheduler_tb(
 
         #10
         write_cnt += 1; // 2
-        wbuffer_valid_map[16] = 0;
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 18
         req_out_rd = 0;
-        wbuffer_valid_map[18] = 1;
-        wbuffer_id_map[18] = write_req_dram_bucket; // 104
 
         #10
         write_cnt += 1; // 3
         write_req_valid = 1;
         write_req_wbuffer_addr += 1; // 19
         
-        wbuffer_valid_map[19] = 1;
-        wbuffer_id_map[19] = write_req_dram_bucket;
         req_out_rd = 1;
 
         #10
@@ -481,7 +438,6 @@ module read_first_scheduler_tb(
 
         #10
         read_req_valid = 0;
-        wbuffer_valid_map[18] = 0;
         req_out_rd = 0;
         wbuffer_read_rd = 0;
         read_meta_wbuffer_rd = 0;
@@ -496,7 +452,6 @@ module read_first_scheduler_tb(
         read_meta_wbuffer_rd = 1;
 
         #10
-        wbuffer_valid_map[19] = 0;
         read_meta_dram_rd = 1;
 
         #1000;

@@ -10,8 +10,8 @@ module fwft_fifo #(
     input clk,
     input rst_n,
     // read ports
-    output reg [DATA_WIDTH-1:0] rdata = 0,
-    output reg rdata_valid,
+    output [DATA_WIDTH-1:0] rdata,
+    output rdata_valid,
     input rdata_rd,
     // write ports
     input [DATA_WIDTH-1:0] wdata,
@@ -19,8 +19,8 @@ module fwft_fifo #(
     output wdata_rd,
     // start signal
     output reg running,
-    // debug ports
-    output [$clog2(DEPTH):0] d_cnt
+    // stat
+    output [$clog2(DEPTH):0] current_depth
     );
 
     if (TYPE == "block") begin
@@ -30,13 +30,17 @@ module fwft_fifo #(
         reg [$clog2(DEPTH)-1:0] wr_ptr; // 指向队尾数据的下一个
         reg [$clog2(DEPTH)-1:0] rd_ptr; // 指向队首数据
         reg [$clog2(DEPTH):0] cnt; // 维护读写指针之间的距离
+        reg [DATA_WIDTH-1:0] rdata_reg;
+        reg rdata_valid_reg;
 
-        assign d_cnt = cnt;
+        assign current_depth = cnt;
         assign wdata_rd = (running) && (cnt != DEPTH);
+        assign rdata = rdata_reg;
+        assign rdata_valid = rdata_valid_reg;
 
         always @(posedge clk) begin
             if (~rst_n) begin
-                rdata_valid <= #TCQ 0;
+                rdata_valid_reg <= #TCQ 0;
                 wr_ptr <= #TCQ 0;
                 rd_ptr <= #TCQ 0;
                 cnt <= #TCQ 0;
@@ -47,8 +51,8 @@ module fwft_fifo #(
                 // 读逻辑
                 if ((cnt == 1) && (~rdata_valid)) begin
                     // 执行FWFT逻辑
-                    rdata_valid <= #TCQ 1;
-                    rdata <= #TCQ ram[rd_ptr];
+                    rdata_valid_reg <= #TCQ 1;
+                    rdata_reg <= #TCQ ram[rd_ptr];
                     rd_ptr <= #TCQ rd_ptr + 1;
                     if (wdata_rd && wdata_valid) begin
                         cnt <= #TCQ cnt;
@@ -62,9 +66,9 @@ module fwft_fifo #(
                         // 前一个读取成功，判断是否可以读取下一个
                         if (cnt != 0) begin
                             // 队列中仍有元素，自动读取下一个
-                            rdata <= #TCQ ram[rd_ptr];
+                            rdata_reg <= #TCQ ram[rd_ptr];
                             rd_ptr <= #TCQ rd_ptr + 1;
-                            rdata_valid <= #TCQ 1;
+                            rdata_valid_reg <= #TCQ 1;
                             if (wdata_rd && wdata_valid) begin
                                 // 读取的同时写入，cnt不改变
                                 cnt <= #TCQ cnt;
@@ -76,7 +80,7 @@ module fwft_fifo #(
                         end
                         else begin
                             // 队列无元素，无法读取下一个，拉低valid信号
-                            rdata_valid <= #TCQ 0;
+                            rdata_valid_reg <= #TCQ 0;
                             if (wdata_rd && wdata_valid) begin
                                 // 需要进行写入，cnt加一
                                 cnt <= #TCQ cnt + 1;
@@ -139,7 +143,7 @@ module fwft_fifo #(
         assign wdata_rd = (cnt != DEPTH);
 
         // debug
-        assign d_cnt = cnt;
+        assign current_depth = cnt;
 
         always @(*) begin
             case ({wr_en, rd_en})

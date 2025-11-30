@@ -4,16 +4,15 @@ module prefetch_buffer_manager #(
     parameter PD_WIDTH = 40,
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16,
-    parameter WBUFFER_ADDR_WIDTH = 8,
-    parameter PREFETCH_ADDR_WIDTH = 10,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
     parameter PORT_TX_FIFO_DEPTH = 64,
-    parameter PORT_NUM = 4,
-    parameter PORT_WIDTH = 4,
+    parameter PORT_NUM = 8,
+    parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
-    parameter READ_DATA_FIFO_DEPTH = 32,
-    parameter PACKED_CELL_NUM = 30,
+    parameter READ_DATA_FIFO_DEPTH = 64,
+    parameter PD_CELL_NUM = 3,
     parameter string PORT_RATE = "100G",
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
@@ -41,7 +40,6 @@ module prefetch_buffer_manager #(
     // sram read
     output sram_read_to_tx,
     output [PORT_WIDTH-1:0] sram_dequeue_tx_port,
-    output [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num,
     output [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer,
     output [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id,
@@ -50,11 +48,12 @@ module prefetch_buffer_manager #(
     // dram read
     output dram_read_en,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
-    output [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     output [PORT_WIDTH-1:0] dram_dequeue_port,
-    output [CELL_NUM_WIDTH-1:0] dram_dequeue_cell_num,
     output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
     output [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
+    // credit
+    output increase_cell_tx_fifo_credit,
+    output reg increase_egress_buffer_credit [0:PORT_NUM-1],
     // start signal
     output reg running, // need reset
     // debug
@@ -66,53 +65,6 @@ module prefetch_buffer_manager #(
     );
 
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH; // number of cells in prefetch buffer
-
-    // reset tree
-    // (* keep = "true" *) reg rst_port_tx_dequeue_r1_n = 0;
-    // (* keep = "true" *) reg rst_port_tx_dequeue_r2_n = 0;
-
-    // (* keep = "true" *) reg rst_prefetch_buffer_enqueue_r1_n = 0;
-    // (* keep = "true" *) reg rst_prefetch_buffer_enqueue_r2_n = 0;
-
-    // (* keep = "true" *) reg rst_port_tx_scheduler_r1_n = 0;
-    // (* keep = "true" *) reg rst_port_tx_scheduler_r2_n = 0;
-
-    // (* keep = "true" *) reg rst_prefetch_buffer_r1_n = 0;
-    // (* keep = "true" *) reg rst_prefetch_buffer_r2_n = 0;
-
-    // (* keep = "true" *) reg rst_port_tx_queue_manager_n = 0;
-
-    // (* keep = "true" *) reg rst_int_r1_n = 0;
-    // (* keep = "true" *) reg rst_int_r2_n = 0;
-
-    // always @(posedge clk) begin
-    //     rst_port_tx_dequeue_r1_n <= #TCQ rst_n;
-    //     rst_port_tx_dequeue_r2_n <= #TCQ rst_port_tx_dequeue_r1_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_prefetch_buffer_enqueue_r1_n <= #TCQ rst_n;
-    //     rst_prefetch_buffer_enqueue_r2_n <= #TCQ rst_prefetch_buffer_enqueue_r1_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_port_tx_scheduler_r1_n <= #TCQ rst_n;
-    //     rst_port_tx_scheduler_r2_n <= #TCQ rst_port_tx_scheduler_r1_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_prefetch_buffer_r1_n <= #TCQ rst_n;
-    //     rst_prefetch_buffer_r2_n <= #TCQ rst_prefetch_buffer_r1_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_port_tx_queue_manager_n <= #TCQ rst_n;
-    // end
-
-    // always @(posedge clk) begin
-    //     rst_int_r1_n <= #TCQ rst_n;
-    //     rst_int_r2_n <= #TCQ rst_int_r1_n;
-    // end
 
     // internal reg
     // need reset
@@ -151,16 +103,26 @@ module prefetch_buffer_manager #(
     wire cell_tx_en;
     wire [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr;
 
+    integer i;
+
+    // credit
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (i == port_tx) begin
+                increase_egress_buffer_credit[i] = cell_tx;
+            end
+            else begin
+                increase_egress_buffer_credit[i] = 0;
+            end
+        end
+    end
+
     // cell read reg
     always @(posedge clk) begin
         if (~rst_n) begin
             cell_read_en_r1 <= #TCQ 0;
             cell_read_en_r2 <= #TCQ 0;
         end
-        // if (~rst_int_r2_n) begin
-        //     cell_read_en_r1 <= #TCQ 0;
-        //     cell_read_en_r2 <= #TCQ 0;
-        // end
         else begin
             cell_read_en_r2 <= #TCQ cell_read_en_r1;
             if (cell_tx_en && cell_rdy_map[cell_read_addr]) begin
@@ -179,9 +141,6 @@ module prefetch_buffer_manager #(
         if (~rst_n) begin
             cell_rdy_map <= #TCQ 0;
         end
-        // if (~rst_int_r2_n) begin
-        //     cell_rdy_map <= #TCQ 0;
-        // end
         else begin
             if (cell_read_en_r1) begin
                 cell_rdy_map[cell_read_addr_r1] <= #TCQ 0;
@@ -196,9 +155,6 @@ module prefetch_buffer_manager #(
         if (~rst_n) begin
             port_tx_in <= #TCQ 0;
         end
-        // if (~rst_int_r2_n) begin
-        //     port_tx_in <= #TCQ 0;
-        // end
         else begin
             next_allocated_prefetch_addr_r1 <= #TCQ next_allocated_prefetch_addr;
             port_tx_in <= #TCQ cell_read_en_r2;
@@ -242,12 +198,11 @@ module prefetch_buffer_manager #(
         .PD_WIDTH(PD_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .PD_CELL_NUM(PD_CELL_NUM),
         .TCQ(TCQ)
     ) port_tx_dequeue_i (
         // clock and reset
@@ -264,7 +219,6 @@ module prefetch_buffer_manager #(
         // sram read
         .sram_read_to_tx(sram_read_to_tx),
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
-        .sram_dequeue_tx_cell_num(sram_dequeue_tx_cell_num),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
         .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
@@ -273,9 +227,7 @@ module prefetch_buffer_manager #(
         // dram read
         .dram_read_en(dram_read_en),
         .dram_dequeue_bucket(dram_dequeue_bucket),
-        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue_port(dram_dequeue_port),
-        .dram_dequeue_cell_num(dram_dequeue_cell_num),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         // prefetch buffer alloc port
@@ -310,6 +262,8 @@ module prefetch_buffer_manager #(
         .read_meta_out(cell_write_meta),
         .read_to_tx_out(cell_write_en),
         .read_to_tx_rd_out(1'b1),
+        // credit
+        .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         // start signal
         .running(prefetch_buffer_enqueue_running)
     );

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 module dram_bucket_ref_cnt #(
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
     parameter CELL_NUM_WIDTH = 5,
     parameter PACKED_CELL_NUM = 30,
     parameter TCQ = 1
