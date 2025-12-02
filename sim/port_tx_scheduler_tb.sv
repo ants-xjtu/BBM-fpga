@@ -9,7 +9,7 @@ module port_tx_scheduler_tb (
     parameter PORT_NUM = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter PREFETCH_ADDR_WIDTH = 10;
-    parameter string PORT_RATE = "400G";
+    parameter string PORT_RATE = "200G";
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH;
 
     // clock and reset
@@ -161,7 +161,7 @@ module port_tx_scheduler_tb (
             // cell read
             begin
                 next_prefetch_addr = 3;
-                #70;
+                #110;
                 port_tx_in = 1;
                 next_prefetch_addr += 1;
                 #10;
@@ -169,48 +169,60 @@ module port_tx_scheduler_tb (
                 next_prefetch_addr += 1;
                 #10;
                 port_tx_in = 0;
-                #20;
-                repeat (8) begin
+                #60;
+                repeat (4) begin
                     port_tx_in = 1;
                     next_prefetch_addr += 1; 
                     #10;
                 end
                 port_tx_in = 0;
-                #20;
+                #40;
+                repeat (4) begin
+                    port_tx_in = 1;
+                    next_prefetch_addr += 1; 
+                    #10;
+                end
+                port_tx_in = 0;
+                #40;
                 port_tx_in = 1;
                 next_prefetch_addr += 1; 
+                #10;
+                port_tx_in = 0;
+                #10;
+                port_tx_in = 1;
+                next_prefetch_addr += 1;
                 #10;
                 port_tx_in = 1;
                 next_prefetch_addr += 1; 
                 #10;
                 port_tx_in = 0;
 
-                next_prefetch_addr = 12;
-                repeat (6) begin
+                #40;
+                next_prefetch_addr = 21;
+                repeat (5) begin
                     port_tx_in = 1;
                     next_prefetch_addr += 1;
                     #10;
                     port_tx_in = 0;
-                    #30;
+                    #70;
                 end
 
                 port_tx_in = 0;
-                #40;
                 port_tx_in = 1; // 1
                 next_prefetch_addr += 1;
                 #10;
                 port_tx_in = 0;
-                #30;
+                #70;
                 port_tx_in = 1; // 2
                 next_prefetch_addr += 1;
                 #10;
                 port_tx_in = 0;
-                #30;
+                #70;
                 port_tx_in = 1; // 3
                 next_prefetch_addr += 1;
                 #10;
                 port_tx_in = 0;
-                #30;
+                #70;
                 port_tx_in = 1; // 1
                 next_prefetch_addr += 1;
                 #10;

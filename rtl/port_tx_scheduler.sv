@@ -10,6 +10,14 @@ module port_tx_scheduler #(
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
+    // debug
+    output [PORT_WIDTH-1:0] d_port_tx_r1,
+    output [PORT_WIDTH-1:0] d_port_tx_r2,
+    output [PORT_WIDTH-1:0] d_port_tx_r3,
+    output [PORT_WIDTH-1:0] d_port_tx_r4,
+    output [PORT_WIDTH-1:0] d_tdm_turn,
+    output [CELL_NUM_WIDTH-1:0] d_cell_cnt [0:PORT_NUM-1],
+    output [CELL_NUM_WIDTH-1:0] d_cell_num [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -24,19 +32,11 @@ module port_tx_scheduler #(
     output cell_tx_en,
     output [PREFETCH_ADDR_WIDTH-1:0] cell_read_prefetch_addr,
     // pd out
-    output pd_tx,
-    output cell_tx,
-    output [PORT_WIDTH-1:0] port_tx,
+    output reg pd_tx,
+    output reg cell_tx,
+    output reg [PORT_WIDTH-1:0] port_tx,
     // start signal
-    output reg running, // need reset
-    // debug
-    output [PORT_WIDTH-1:0] d_port_tx_r1,
-    output [PORT_WIDTH-1:0] d_port_tx_r2,
-    output [PORT_WIDTH-1:0] d_port_tx_r3,
-    output [PORT_WIDTH-1:0] d_port_tx_r4,
-    output [PORT_WIDTH-1:0] d_tdm_turn,
-    output [CELL_NUM_WIDTH-1:0] d_cell_cnt [0:PORT_NUM-1],
-    output [CELL_NUM_WIDTH-1:0] d_cell_num [0:PORT_NUM-1]
+    output reg running // need reset
 );
     
     // internal reg
@@ -99,11 +99,20 @@ module port_tx_scheduler #(
     assign d_port_tx_r2 = port_tx_r2;
     assign d_port_tx_r3 = port_tx_r3;
     assign d_port_tx_r4 = port_tx_r4;
-
-    assign port_tx = port_tx_r4;
-    assign pd_tx = (port_tx >= PORT_NUM) ? 1'b0 : (pd_rd_in[port_tx] && pd_valid_in_reg[port_tx]);
-
     assign d_cell_cnt = cell_cnt;
+
+    // cell tx out
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            pd_tx <= #TCQ 0;
+            cell_tx <= #TCQ 0;
+        end
+        else begin
+            pd_tx <= #TCQ (port_tx_r4 >= PORT_NUM) ? 1'b0 : (pd_rd_in[port_tx_r4] && pd_valid_in_reg[port_tx_r4]);
+            cell_tx <= #TCQ port_tx_in;
+            port_tx <= #TCQ port_tx_r4;
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -120,7 +129,7 @@ module port_tx_scheduler #(
     assign cell_tx_en = (port_tx_r1 >= PORT_NUM) ? 1'b0 : pd_valid_in_reg[port_tx_r1];
 
     integer j;
-    // update cell cnt and next prefetch addr
+    // update cell cnt
     always @(posedge clk) begin
         if (~rst_n) begin
             for (j = 0; j < PORT_NUM; j++) begin
@@ -129,26 +138,31 @@ module port_tx_scheduler #(
         end
         else begin
             if (port_tx_in) begin
-                if (cell_cnt[port_tx] == cell_num_in[port_tx] - 1) begin
-                    cell_cnt[port_tx] <= #TCQ 0;
-                    if (pd_rd_in[port_tx]) begin
-                        if (pd_valid_in[port_tx]) begin
-                            next_prefetch_addr_reg[j] <= #TCQ start_prefetch_addr[j];
-                        end
-                        else begin
-                            next_prefetch_addr_reg[j] <= #TCQ 0;
-                        end
-                    end
+                if (cell_cnt[port_tx_r4] == cell_num_in[port_tx_r4] - 1) begin
+                    cell_cnt[port_tx_r4] <= #TCQ 0;
                 end
                 else begin
-                    next_prefetch_addr_reg[port_tx] <= #TCQ next_prefetch_addr;
-                    cell_cnt[port_tx] <= #TCQ cell_cnt[port_tx] + 1;
+                    cell_cnt[port_tx_r4] <= #TCQ cell_cnt[port_tx_r4] + 1;
                 end
             end
         end
     end
 
-    assign cell_tx = port_tx_in;
+    // update next prefetch addr
+    always @(posedge clk) begin
+        if (~rst_n) begin
+        end
+        else begin
+            for (j = 0; j < PORT_NUM; j++) begin
+                if (pd_rd_in[j] && pd_valid_in[j]) begin
+                    next_prefetch_addr_reg[j] <= #TCQ start_prefetch_addr[j];
+                end
+                else if (port_tx_r4 == j && port_tx_in) begin
+                    next_prefetch_addr_reg[j] <= #TCQ next_prefetch_addr;
+                end
+            end
+        end
+    end
 
     // back pressure
     always @(*) begin
@@ -157,7 +171,7 @@ module port_tx_scheduler #(
                 pd_rd_in[j] = 1;
             end
             else begin
-                pd_rd_in[j] = cell_tx && (port_tx == j) && (cell_cnt[j] == cell_num_in[j] - 1);
+                pd_rd_in[j] = port_tx_in && (port_tx_r4 == j) && (cell_cnt[j] == cell_num_in[j] - 1);
             end
         end
     end
@@ -166,7 +180,6 @@ module port_tx_scheduler #(
         if (~rst_n) begin
             for (j = 0; j < PORT_NUM; j++) begin
                 pd_valid_in_reg[j] <= #TCQ 0;
-                cell_cnt[j] <= #TCQ 0;
             end
         end
         else begin

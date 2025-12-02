@@ -19,10 +19,8 @@ module fwft_fifo_tb(
     wire [DATA_WIDTH-1:0] rdata;
     wire rdata_valid;
     reg rdata_rd;
-    // debug
-    wire [$clog2(DEPTH):0] d_cnt;
-    // start signal
-    wire running;
+    // stat
+    wire [$clog2(DEPTH):0] current_depth;
 
     fwft_fifo #(
         .DATA_WIDTH(DATA_WIDTH),
@@ -37,8 +35,7 @@ module fwft_fifo_tb(
         .rdata_rd(rdata_rd),
         .rdata(rdata),
         .rdata_valid(rdata_valid),
-        .d_cnt(d_cnt),
-        .running(running)
+        .current_depth(current_depth)
     );
 
     always begin

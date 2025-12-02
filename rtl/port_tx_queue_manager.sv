@@ -18,6 +18,8 @@ module port_tx_queue_manager #(
     output [PD_WIDTH-1:0] pd_out [0:PORT_NUM-1],
     output pd_valid_out [0:PORT_NUM-1],
     input pd_rd_out [0:PORT_NUM-1],
+    // stat
+    output [$clog2(PORT_TX_FIFO_DEPTH):0] prefetch_pd_num [0:PORT_NUM-1],
     // start signal
     output reg running // need reset
 );
@@ -80,7 +82,8 @@ module port_tx_queue_manager #(
                 .wdata_rd(pd_rd_in[i]),
                 .rdata(pd_out[i]),
                 .rdata_valid(pd_valid_out[i]),
-                .rdata_rd(pd_rd_out[i])
+                .rdata_rd(pd_rd_out[i]),
+                .current_depth(prefetch_pd_num[i])
             );
         end
     endgenerate

@@ -4,10 +4,10 @@ module prefetch_buffer_enqueue_tb (
 
 );
 
-    parameter CELL_DATA_WIDTH = 4096;
-    parameter PREFETCH_ADDR_WIDTH = 10;
-    parameter CELL_ID_WIDTH = 64;
-    parameter READ_DATA_FIFO_DEPTH = 16;
+    parameter CELL_DATA_WIDTH = 8;
+    parameter PREFETCH_ADDR_WIDTH = 8;
+    parameter CELL_ID_WIDTH = 8;
+    parameter READ_DATA_FIFO_DEPTH = 8;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
 
     // clock and reset
@@ -28,6 +28,8 @@ module prefetch_buffer_enqueue_tb (
     wire [SRAM_READ_META_WIDTH-1:0] read_meta_out;
     wire read_to_tx_out;
     reg read_to_tx_rd_out;
+    // credit
+    wire increase_cell_tx_fifo_credit;
     // start signal
     wire running;
     
@@ -65,6 +67,8 @@ module prefetch_buffer_enqueue_tb (
         .read_meta_out(read_meta_out),
         .read_to_tx_out(read_to_tx_out),
         .read_to_tx_rd_out(read_to_tx_rd_out),
+        // credit
+        .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         // start signal
         .running(running)
     );
@@ -98,7 +102,7 @@ module prefetch_buffer_enqueue_tb (
             begin
                 sram_read_meta_prefetch_addr = 0;
                 sram_read_meta_cell_id = 0;
-                repeat (12) begin
+                repeat (6) begin
                     sram_read_to_tx_in = 1;
                     sram_read_data_in += 1;
                     sram_read_meta_cell_id += 1;
@@ -109,9 +113,9 @@ module prefetch_buffer_enqueue_tb (
 
                 #150;
 
-                sram_read_meta_prefetch_addr = 24;
-                sram_read_meta_cell_id = 24;
-                repeat (24) begin
+                sram_read_meta_prefetch_addr = 12;
+                sram_read_meta_cell_id = 12;
+                repeat (12) begin
                     sram_read_data_in += 1;
                     sram_read_to_tx_in = 1;
                     sram_read_meta_cell_id += 1;
@@ -123,11 +127,11 @@ module prefetch_buffer_enqueue_tb (
 
             // dram read data
             begin
-                #300;
+                #240;
                 
-                dram_read_meta_prefetch_addr = 12;
-                dram_read_meta_cell_id = 12;
-                repeat (12) begin
+                dram_read_meta_prefetch_addr = 6;
+                dram_read_meta_cell_id = 6;
+                repeat (6) begin
                     dram_read_data_in += 1;
                     dram_read_to_tx_in = 1;
                     dram_read_meta_prefetch_addr += 1;
@@ -135,9 +139,9 @@ module prefetch_buffer_enqueue_tb (
                     #10;
                 end
 
-                dram_read_meta_prefetch_addr = 48;
-                dram_read_meta_cell_id = 48;
-                repeat (24) begin
+                dram_read_meta_prefetch_addr = 24;
+                dram_read_meta_cell_id = 24;
+                repeat (12) begin
                     dram_read_data_in += 1;
                     dram_read_to_tx_in = 1;
                     dram_read_meta_prefetch_addr += 1;

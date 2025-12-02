@@ -17,6 +17,12 @@ module prefetch_buffer_manager #(
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 )(
+    // debug
+    output d_cell_write_en,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_cell_write_addr,
+    output d_cell_read_en,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_cell_read_addr,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_cell_next_read_addr,
     // clock and reset
     input clk,
     input rst_n,
@@ -54,14 +60,10 @@ module prefetch_buffer_manager #(
     // credit
     output increase_cell_tx_fifo_credit,
     output reg increase_egress_buffer_credit [0:PORT_NUM-1],
+    // stat
+    output [$clog2(PORT_TX_FIFO_DEPTH):0] prefetch_pd_num [0:PORT_NUM-1],
     // start signal
-    output reg running, // need reset
-    // debug
-    output d_port_tx_dequeue_running,
-    output d_prefetch_buffer_enqueue_running,
-    output d_prefetch_buffer_running,
-    output d_port_tx_queue_manager_running,
-    output d_port_tx_scheduler_running
+    output reg running // need reset
     );
 
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH; // number of cells in prefetch buffer
@@ -91,7 +93,6 @@ module prefetch_buffer_manager #(
 
     // prefetch buffer free
     wire [PREFETCH_ADDR_WIDTH-1:0] next_allocated_prefetch_addr;
-    wire free_prefetch;
 
     // cell write to prefetch buffer
     wire [CELL_DATA_WIDTH-1:0] cell_write_data;
@@ -167,7 +168,6 @@ module prefetch_buffer_manager #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            
         end
         else begin
             if (cell_write_en_reg) begin
@@ -208,11 +208,12 @@ module prefetch_buffer_manager #(
     wire port_tx_queue_manager_running;
     wire port_tx_scheduler_running;
 
-    assign d_port_tx_dequeue_running = port_tx_dequeue_running;
-    assign d_prefetch_buffer_enqueue_running = prefetch_buffer_enqueue_running;
-    assign d_prefetch_buffer_running = prefetch_buffer_running;
-    assign d_port_tx_queue_manager_running = port_tx_queue_manager_running;
-    assign d_port_tx_scheduler_running = port_tx_scheduler_running;
+    // debug
+    assign d_cell_write_en = cell_write_en_reg;
+    assign d_cell_write_addr = cell_write_addr_reg;
+    assign d_cell_read_en = cell_tx_en;
+    assign d_cell_read_addr = cell_read_addr;
+    assign d_cell_next_read_addr = next_allocated_prefetch_addr;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -231,8 +232,6 @@ module prefetch_buffer_manager #(
     wire [PD_WIDTH-1:0] pd_tx_dequeued [0:PORT_NUM-1];
     wire pd_tx_dequeue [0:PORT_NUM-1];
     wire pd_tx_dequeue_rd [0:PORT_NUM-1];
-
-    assign free_prefetch = cell_read_en_r1;
 
     port_tx_dequeue #(
         .PD_WIDTH(PD_WIDTH),
@@ -326,6 +325,8 @@ module prefetch_buffer_manager #(
         .pd_out(pd_tx_dequeued),
         .pd_valid_out(pd_tx_dequeue),
         .pd_rd_out(pd_tx_dequeue_rd),
+        // stat
+        .prefetch_pd_num(prefetch_pd_num),
         // start signal
         .running(port_tx_queue_manager_running)
     );
@@ -376,7 +377,7 @@ module prefetch_buffer_manager #(
         .next_free_addr(next_free_prefetch_addr),
         .alloc_en(alloc_prefetch),
         .return_addr(cell_read_addr_r2),
-        .free_en(free_prefetch),
+        .free_en(cell_read_en_r2),
         .next_allocated_addr(next_allocated_prefetch_addr),
         // start signal
         .running(prefetch_buffer_running)
