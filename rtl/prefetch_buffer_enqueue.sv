@@ -65,10 +65,6 @@ module prefetch_buffer_enqueue #(
     assign increase_cell_tx_fifo_credit = sram_read_data_rd;
 
     // start signal
-    wire sram_read_data_running;
-    wire sram_read_meta_running;
-    wire dram_read_data_running;
-    wire dram_read_meta_running;
     wire sram_cell_arbitrator_running;
 
     always @(posedge clk) begin
@@ -76,11 +72,7 @@ module prefetch_buffer_enqueue #(
             running <= #TCQ 0;
         end
         else begin
-            running <= #TCQ sram_read_data_running &
-                sram_read_meta_running &
-                dram_read_data_running &
-                dram_read_meta_running &
-                sram_cell_arbitrator_running;
+            running <= #TCQ sram_cell_arbitrator_running;
         end
     end
 
@@ -96,8 +88,7 @@ module prefetch_buffer_enqueue #(
         .wdata_rd(sram_read_data_rd_in),
         .rdata(sram_read_data_out),
         .rdata_valid(sram_read_data_valid),
-        .rdata_rd(sram_read_data_rd),
-        .running(sram_read_data_running)
+        .rdata_rd(sram_read_data_rd)
     );
 
     fwft_fifo #(
@@ -112,8 +103,7 @@ module prefetch_buffer_enqueue #(
         .wdata_rd(sram_read_meta_rd_in),
         .rdata(sram_read_meta_out),
         .rdata_valid(sram_read_meta_valid),
-        .rdata_rd(sram_read_meta_rd),
-        .running(sram_read_meta_running)
+        .rdata_rd(sram_read_meta_rd)
     );
 
     fwft_fifo #(
@@ -128,8 +118,7 @@ module prefetch_buffer_enqueue #(
         .wdata_rd(dram_read_data_rd_in),
         .rdata(dram_read_data_out),
         .rdata_valid(dram_read_data_valid),
-        .rdata_rd(dram_read_data_rd),
-        .running(dram_read_data_running)
+        .rdata_rd(dram_read_data_rd)
     );
 
     fwft_fifo #(
@@ -144,8 +133,7 @@ module prefetch_buffer_enqueue #(
         .wdata_rd(dram_read_meta_rd_in),
         .rdata(dram_read_meta_out),
         .rdata_valid(dram_read_meta_valid),
-        .rdata_rd(dram_read_meta_rd),
-        .running(dram_read_meta_running)
+        .rdata_rd(dram_read_meta_rd)
     );
 
     sram_cell_arbitrator #(

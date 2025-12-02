@@ -65,8 +65,7 @@ module dram_packet_buffer #(
     output d_dram_dequeue_running,
     output d_dram_control_running,
     output d_dram_bucket_list_running,
-    output d_dram_bucket_ref_cnt_running,
-    output d_dram_load_balance_running
+    output d_dram_bucket_ref_cnt_running
 );
 
     // dram bucket
@@ -100,7 +99,6 @@ module dram_packet_buffer #(
     wire dram_control_running;
     wire dram_bucket_list_running;
     wire dram_bucket_ref_cnt_running;
-    wire dram_load_balance_running;
 
     // debug
     assign d_dram_enqueue_running = dram_enqueue_running;
@@ -108,7 +106,6 @@ module dram_packet_buffer #(
     assign d_dram_control_running = dram_control_running;
     assign d_dram_bucket_list_running = dram_bucket_list_running;
     assign d_dram_bucket_ref_cnt_running = dram_bucket_ref_cnt_running;
-    assign d_dram_load_balance_running = dram_load_balance_running;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -119,8 +116,7 @@ module dram_packet_buffer #(
                 dram_dequeue_running &
                 dram_control_running &
                 dram_bucket_list_running &
-                dram_bucket_ref_cnt_running &
-                dram_load_balance_running;
+                dram_bucket_ref_cnt_running;
         end
     end
 

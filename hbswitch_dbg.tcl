@@ -28,26 +28,22 @@ puts "Setting 'start_traffic' as the trigger for all ILAs."
 # 2. Configure the trigger condition for each ILA
 foreach ila_instance $ilas {
     # Find the probe for 'start_traffic'. Use a wildcard to be robust.
-    set trigger_probe [get_hw_probes *start_traffic* -of_objects $ila_instance]
-
-    if {[llength $trigger_probe] == 0} {
-        puts "Warning: Could not find probe '*start_traffic*' for ILA $ila_instance. Skipping this ILA."
-        continue
-    }
-    
-    # Set the trigger condition to fire when start_traffic is '1' (rising edge or high level)
-    # This assumes start_traffic is a single bit signal.
-    set_property TRIGGER_COMPARE_VALUE eq1'b1 $trigger_probe
-    set_property CONTROL.TRIGGER_CONDITION AND $trigger_probe
+    set probe [get_hw_probes *start_traffic* -of_objects $ila_instance]
+    puts "$probe"
+    set_property COMPARE_VALUE.0 neq1'b0 $probe
 }
 
 # 3. Arm all ILAs at the same time
 puts "Arming all ILAs..."
 run_hw_ila $ilas
 
+set vio [lindex [get_hw_vios] 0]
+set_property OUTPUT_VALUE 1 [get_hw_probes user_rst_n -of_objects $vio]
+commit_hw_vio $vio
+
 # 4. Wait for any of the ILAs to be triggered
 puts "Waiting for trigger event (start_traffic = 1)..."
-wait_for_hw_ila $ilas
+wait_on_hw_ila $ilas
 
 puts "Trigger condition met! All ILAs have captured data."
 

@@ -2,9 +2,10 @@
 
 module switch_traffic_generator #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter PORT_WIDTH = 4,
-    parameter PORT_NUM = 16,
+    parameter PORT_WIDTH = 3,
+    parameter PORT_NUM = 8,
     parameter CELL_NUM_WIDTH = 5,
+    parameter PD_CELL_NUM,
     parameter PRBS_WIDTH = 23,
     parameter POLY_TAP0 = 18,
     parameter POLY_TAP1 = 23

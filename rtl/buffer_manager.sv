@@ -223,6 +223,7 @@ module buffer_manager #(
     dram_packet_buffer #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),

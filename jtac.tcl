@@ -1,0 +1,4 @@
+open_hw_manager
+connect_hw_server
+open_hw_target
+get_hw_targets

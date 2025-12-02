@@ -114,20 +114,24 @@ module dram_control_unit #(
     wire rreq_valid;
 
     // read data fifo
-    wire read_data_fifo_dram_rdata_rd;
+    reg read_data_fifo_dram_rdata_rd;
     wire read_data_fifo_dram_rdata_valid;
+    wire [CELL_DATA_WIDTH-1:0] read_data_fifo_dram_rdata;
     
     // read meta fifo
     wire read_meta_fifo_dram_wdata_valid;
     wire read_meta_fifo_dram_rdata_valid;
-    wire read_meta_fifo_dram_rdata_rd;
+    reg read_meta_fifo_dram_rdata_rd;
+    wire [CELL_DATA_WIDTH-1:0] read_meta_fifo_dram_rdata;
+
+    // read data out
+    reg [DRAM_READ_META_WIDTH-1:0] read_meta_reg;
+    reg [CELL_DATA_WIDTH-1:0] read_data_reg;
+    reg read_data_valid_reg;
+    reg read_meta_valid_reg;
+    wire read_data_rd;
 
     // start signal
-    wire dram_write_running;
-    wire dram_read_running;
-    wire wbuffer_read_running;
-    wire read_data_dram_running;
-    wire read_meta_dram_running;
     wire scheduler_running;
     wire wbuffer_running;
 
@@ -137,11 +141,6 @@ module dram_control_unit #(
         end
         else begin
             running <= #TCQ wbuffer_running &
-                dram_write_running & 
-                dram_read_running & 
-                wbuffer_read_running & 
-                read_data_dram_running &
-                read_meta_dram_running &
                 scheduler_running;
         end
     end 
@@ -183,9 +182,54 @@ module dram_control_unit #(
     assign read_meta_fifo_dram_wdata_valid = req_valid & (~req_type) & req_rd;
 
     // rdata out
-    assign rdata_out_valid = read_data_fifo_dram_rdata_valid & read_meta_fifo_dram_rdata_valid;
-    assign read_meta_fifo_dram_rdata_rd = rdata_out_rd & rdata_out_valid;
-    assign read_data_fifo_dram_rdata_rd = rdata_out_rd & rdata_out_valid;
+    assign rdata_out_valid = read_data_valid_reg & read_meta_valid_reg;
+    assign read_data_rd = rdata_out_rd & rdata_out_valid;
+    assign rdata_out = read_data_reg;
+    assign read_meta_out = read_meta_reg;
+    
+    always @(*) begin
+        if (~read_data_valid_reg) begin
+            read_data_fifo_dram_rdata_rd = 1;
+        end
+        else begin
+            read_data_fifo_dram_rdata_rd = read_data_rd;
+        end
+
+        if (~read_meta_valid_reg) begin
+            read_meta_fifo_dram_rdata_rd = 1;
+        end
+        else begin
+            read_data_fifo_dram_rdata_rd = read_data_rd;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            read_meta_valid_reg <= #TCQ 0;
+            read_data_valid_reg <= #TCQ 0;
+        end
+        else begin
+            if (read_data_fifo_dram_rdata_rd) begin
+                if (read_data_fifo_dram_rdata_valid) begin
+                    read_data_valid_reg <= #TCQ 1;
+                    read_data_reg <= #TCQ read_data_fifo_dram_rdata;
+                end
+                else begin
+                    read_data_valid_reg <= #TCQ 1;
+                end
+            end
+
+            if (read_meta_fifo_dram_rdata_rd) begin
+                if (read_meta_fifo_dram_rdata_valid) begin
+                    read_meta_valid_reg <= #TCQ 1;
+                    read_meta_reg <= #TCQ read_meta_fifo_dram_rdata;
+                end
+                else begin
+                    read_data_valid_reg <= #TCQ 1;
+                end
+            end
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -236,8 +280,7 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(wbuffer_read_req_fifo_rdata_rd),
         .rdata(wbuffer_read_req_fifo_rdata),
-        .rdata_valid(wbuffer_read_req_fifo_rdata_valid),
-        .running(wbuffer_read_running)
+        .rdata_valid(wbuffer_read_req_fifo_rdata_valid)
     );
 
     fwft_fifo #(
@@ -252,8 +295,7 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(wreq_rd),
         .rdata(wreq),
-        .rdata_valid(wreq_valid),
-        .running(dram_write_running)
+        .rdata_valid(wreq_valid)
     );
 
     fwft_fifo #(
@@ -268,8 +310,7 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(rreq_rd),
         .rdata(rreq),
-        .rdata_valid(rreq_valid),
-        .running(dram_read_running)
+        .rdata_valid(rreq_valid)
     );
 
     read_first_scheduler #(
@@ -316,9 +357,8 @@ module dram_control_unit #(
         .wdata(rdata_in),
         .wdata_rd(rdata_in_rd),
         .rdata_rd(read_data_fifo_dram_rdata_rd),
-        .rdata(rdata_out),
-        .rdata_valid(read_data_fifo_dram_rdata_valid),
-        .running(read_data_dram_running)
+        .rdata(read_data_fifo_dram_rdata),
+        .rdata_valid(read_data_fifo_dram_rdata_valid)
     );
 
     fwft_fifo #(
@@ -332,9 +372,8 @@ module dram_control_unit #(
         .wdata(req_read_meta),
         .wdata_rd(),
         .rdata_rd(read_meta_fifo_dram_rdata_rd),
-        .rdata(read_meta_out),
-        .rdata_valid(read_meta_fifo_dram_rdata_valid),
-        .running(read_meta_dram_running)
+        .rdata(read_meta_fifo_dram_rdata),
+        .rdata_valid(read_meta_fifo_dram_rdata_valid)
     );
 
 endmodule

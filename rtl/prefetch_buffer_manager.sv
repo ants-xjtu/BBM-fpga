@@ -71,10 +71,14 @@ module prefetch_buffer_manager #(
     reg port_tx_in;
     reg cell_read_en_r1;
     reg cell_read_en_r2;
-    reg [PREFETCH_BUFFER_SIZE-1:0] cell_rdy_map;
+    reg cell_write_en_reg;
+    reg cell_read_valid;
+    (* ram_style = "distributed" *) reg cell_rdy_map [0:PREFETCH_BUFFER_SIZE-1];
     // do not need reset
-    reg [PREFETCH_ADDR_WIDTH-1:0] next_allocated_prefetch_addr_r1 = 0;
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r1 = 0;
+    reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r2 = 0;
+    reg [PREFETCH_ADDR_WIDTH-1:0] cell_write_addr_reg = 0;
+    reg [CELL_DATA_WIDTH-1:0] cell_write_data_reg = 0;
 
     // port tx pd dequeue
     wire [PD_WIDTH-1:0] pd_tx_enqueued;
@@ -117,21 +121,32 @@ module prefetch_buffer_manager #(
         end
     end
 
-    // cell read reg
     always @(posedge clk) begin
         if (~rst_n) begin
             cell_read_en_r1 <= #TCQ 0;
-            cell_read_en_r2 <= #TCQ 0;
         end
         else begin
-            cell_read_en_r2 <= #TCQ cell_read_en_r1;
-            if (cell_tx_en && cell_rdy_map[cell_read_addr]) begin
+            if (cell_tx_en) begin
                 cell_read_en_r1 <= #TCQ 1;
                 cell_read_addr_r1 <= #TCQ cell_read_addr;
             end
             else begin
-                cell_read_en_r1 <= #TCQ 0;
-                cell_read_addr_r1 <= #TCQ 0;                 
+                cell_read_en_r1 <= #TCQ 0;               
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            cell_read_en_r2 <= #TCQ 0;
+        end
+        else begin
+            if (cell_read_en_r1 && cell_rdy_map[cell_read_addr_r1]) begin
+                cell_read_en_r2 <= #TCQ 1;
+                cell_read_addr_r2 <= #TCQ cell_read_addr_r1;
+            end
+            else begin
+                cell_read_en_r2 <= #TCQ 0;
             end
         end
     end
@@ -139,14 +154,40 @@ module prefetch_buffer_manager #(
     // cell rdy map update
     always @(posedge clk) begin
         if (~rst_n) begin
-            cell_rdy_map <= #TCQ 0;
+            for (i = 0; i < PREFETCH_BUFFER_SIZE; i++) begin
+                cell_rdy_map[i] <= #TCQ 0;
+            end
         end
         else begin
-            if (cell_read_en_r1) begin
-                cell_rdy_map[cell_read_addr_r1] <= #TCQ 0;
+            if (cell_read_en_r2) begin
+                cell_rdy_map[cell_read_addr_r2] <= #TCQ 0;
             end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            
+        end
+        else begin
+            if (cell_write_en_reg) begin
+                cell_rdy_map[cell_write_addr_reg] <= #TCQ 1;
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            cell_write_en_reg <= #TCQ 0;
+        end
+        else begin
+            cell_write_data_reg <= #TCQ cell_write_data;
             if (cell_write_en) begin
-                cell_rdy_map[cell_write_addr] <= #TCQ 1;
+                cell_write_en_reg <= #TCQ 1;
+                cell_write_addr_reg <= #TCQ cell_write_addr;
+            end
+            else begin
+                cell_write_en_reg <= #TCQ 0;
             end
         end
     end
@@ -156,7 +197,6 @@ module prefetch_buffer_manager #(
             port_tx_in <= #TCQ 0;
         end
         else begin
-            next_allocated_prefetch_addr_r1 <= #TCQ next_allocated_prefetch_addr;
             port_tx_in <= #TCQ cell_read_en_r2;
         end
     end
@@ -308,7 +348,7 @@ module prefetch_buffer_manager #(
         .pd_rd_in(pd_tx_dequeue_rd),
         // cell in
         .port_tx_in(port_tx_in),
-        .next_prefetch_addr(next_allocated_prefetch_addr_r1),
+        .next_prefetch_addr(next_allocated_prefetch_addr),
         // cell read
         .cell_tx_en(cell_tx_en),
         .cell_read_prefetch_addr(cell_read_addr),
@@ -327,15 +367,15 @@ module prefetch_buffer_manager #(
     ) prefetch_buffer_i (
         .clk(clk),
         .rst_n(rst_n),
-        .rd_en(cell_read_en_r1),
-        .r_addr(cell_read_addr_r1),
+        .rd_en(cell_read_en_r2),
+        .r_addr(cell_read_addr_r2),
         .r_data(cell_read_data),
-        .wr_en(cell_write_en),
-        .w_addr(cell_write_addr),
-        .w_data(cell_read_data),
+        .wr_en(cell_write_en_reg),
+        .w_addr(cell_write_addr_reg),
+        .w_data(cell_write_data),
         .next_free_addr(next_free_prefetch_addr),
         .alloc_en(alloc_prefetch),
-        .return_addr(cell_read_addr_r1),
+        .return_addr(cell_read_addr_r2),
         .free_en(free_prefetch),
         .next_allocated_addr(next_allocated_prefetch_addr),
         // start signal

@@ -49,15 +49,12 @@ module dram_enqueue #(
     wire pd_meta_valid;
     wire pd_meta_rd;
 
-    // start signal
-    wire pd_enqueue_running;
-
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= #TCQ 0;
         end
         else begin
-            running <= #TCQ pd_enqueue_running;
+            running <= #TCQ 1;
         end
     end
 
@@ -124,9 +121,7 @@ module dram_enqueue #(
         // write port
         .wdata({next_dram_bucket_addr_reg, dram_enqueue_port_reg, dram_cell_num}),
         .wdata_valid((cnt == PACKED_CELL_NUM - 1) && wr_en),
-        .wdata_rd(),
-        // running
-        .running(pd_enqueue_running)
+        .wdata_rd()
     );
 
 endmodule

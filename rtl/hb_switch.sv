@@ -3,21 +3,49 @@
 module hb_switch (
     input  wire         clk_100mhz_p,
     input  wire         clk_100mhz_n,
-    // input               sys_rst_n,
+    // input               global_rst_n,
     output              hbm_cattrip_output
 );
 
     // MMCM模块分频参数
     localparam MMCM_DIVCLK_DIVIDE = 1;
-    localparam MMCM_CLKFBOUT_MULT_F = 9;
-    localparam MMCM_CLKOUT0_DIVIDE_F = 2;
-    localparam MMCM_CLKIN1_PERIOD = 10;
+    localparam MMCM_CLKFBOUT_MULT_F = 10; // 1000
+    localparam MMCM_CLKIN1_PERIOD = 10; // 100
+
+    localparam MMCM_CLKOUT0_DIVIDE_F = 8; // 125  
+    localparam MMCM_CLKOUT1_DIVIDE_F = 5; // 200
+    localparam MMCM_CLKOUT2_DIVIDE_F = 4.444444; // 225
+    localparam MMCM_CLKOUT3_DIVIDE_F = 4; // 250
+    localparam MMCM_CLKOUT4_DIVIDE_F = 3.333333; // 300
+    localparam MMCM_CLKOUT5_DIVIDE_F = 2.5; // 400
+    localparam MMCM_CLKOUT6_DIVIDE_F = 2.222222; //450
 
     (* keep = "TRUE" *) wire clk_100mhz_ibufds; // 100Mhz时钟差分时钟输出单端时钟
     (* keep = "TRUE" *) wire clk_100mhz_bufg; // 100Mhz全局时钟输出，MMCM输入，系统全局复位信号同步于这个时钟
 
     (* keep = "TRUE" *) wire clk_450mhz; // MMCM输出分频后的信号，将100Mhz -> 450Mhz
     (* keep = "TRUE" *) wire clk_450mhz_bufg; // 经过全局缓冲分配的内部时钟，所有内部系统同步于这个时钟
+
+    (* keep = "TRUE" *) wire clk_400mhz; 
+    (* keep = "TRUE" *) wire clk_400mhz_bufg; 
+
+    (* keep = "TRUE" *) wire clk_300mhz; 
+    (* keep = "TRUE" *) wire clk_300mhz_bufg; 
+
+    (* keep = "TRUE" *) wire clk_250mhz;
+    (* keep = "TRUE" *) wire clk_250mhz_bufg;
+
+    (* keep = "TRUE" *) wire clk_225mhz;
+    (* keep = "TRUE" *) wire clk_225mhz_bufg; 
+
+    (* keep = "TRUE" *) wire clk_200mhz; 
+    (* keep = "TRUE" *) wire clk_200mhz_bufg; 
+
+    (* keep = "TRUE" *) wire clk_125mhz; 
+    (* keep = "TRUE" *) wire clk_125mhz_bufg;
+
+    wire sys_clk;
+    assign sys_clk = clk_400mhz_bufg; // 系统时钟400mhz
 
     // 差分时钟缓冲，将差分时钟输入转换为单端时钟
     IBUFDS #(
@@ -46,13 +74,13 @@ module hb_switch (
     wire APB_0_PCLK;
     assign APB_0_PCLK = clk_100mhz_bufg;
 
-    // 外部复位信号
-    wire sys_rst_n;
-    assign sys_rst_n = 1;
+    // 全局复位信号
+    wire global_rst_n;
+    assign global_rst_n = 1;
 
     wire mmcm_locked; // MMCM锁定信号
 
-    // 外部异步复位信号，低电平有效，连接外部按键或者通过VIO接入
+    // 用户控制的异步复位信号，低电平有效，连接外部按键或者通过VIO接入
     // 这个复位信号不能控制MMCM，否则会造成ILA异常
     wire user_rst_n; 
 
@@ -63,8 +91,8 @@ module hb_switch (
     );
 
     // 外部复位信号进行同步
-    (* ASYNC_REG = "TRUE" *) reg sys_rst_r1_100_n;
-    (* ASYNC_REG = "TRUE" *) reg sys_rst_r2_100_n;
+    (* ASYNC_REG = "TRUE" *) reg global_rst_r1_n;
+    (* ASYNC_REG = "TRUE" *) reg global_rst_r2_n;
     // 全局复位信号计数器，延迟复位
     reg [3:0] cnt_rst;
     // MMCM复位信号
@@ -72,34 +100,34 @@ module hb_switch (
     // 同步100Mhz时钟的外部复位信号，控制延迟复位计数器
     wire sys_rst_100_n;
     // 双触发器转换外部输入复位信号，100Mhz对齐
-    (* ASYNC_REG = "TRUE" *) reg user_rst_r1_100_n;
-    (* ASYNC_REG = "TRUE" *) reg user_rst_r2_100_n;
+    (* ASYNC_REG = "TRUE" *) reg user_rst_r1_n;
+    (* ASYNC_REG = "TRUE" *) reg user_rst_r2_n;
     // 双触发器CDC，450Mhz对齐
-    (* ASYNC_REG = "TRUE" *) reg sys_rst_r1_450_n = 0;
-    (* ASYNC_REG = "TRUE" *) reg sys_rst_r2_450_n = 0;
+    (* ASYNC_REG = "TRUE" *) reg sys_rst_r1_n;
+    (* ASYNC_REG = "TRUE" *) reg sys_rst_r2_n;
 
     // apb reset
     wire APB_0_PRESET_N;
     assign APB_0_PRESET_N = sys_rst_100_n;
 
-    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
-        if (~sys_rst_n) begin
-            sys_rst_r1_100_n <= 1'b0;
-            sys_rst_r2_100_n <= 1'b0;
+    always @(posedge clk_100mhz_bufg or negedge global_rst_n) begin
+        if (~global_rst_n) begin
+            global_rst_r1_n <= 1'b0;
+            global_rst_r2_n <= 1'b0;
         end
         else begin
-            sys_rst_r1_100_n <= 1'b1;
-            sys_rst_r2_100_n <= sys_rst_r1_100_n;
+            global_rst_r1_n <= 1'b1;
+            global_rst_r2_n <= global_rst_r1_n;
         end
     end
 
-    // 设置计数器进行延迟复位
-    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
-        if (~sys_rst_n) begin
+    // 设置计数器进行延迟复位MMCM
+    always @(posedge clk_100mhz_bufg or negedge global_rst_n) begin
+        if (~global_rst_n) begin
             cnt_rst <= 0;
         end
         else begin
-            if (~sys_rst_100_n) begin
+            if (~global_rst_n) begin
                 cnt_rst <= 0;
             end
             else if (cnt_rst < 4'hA) begin
@@ -112,8 +140,8 @@ module hb_switch (
     end
 
     // 根据计数器进行延迟MMCM复位，等待全局时钟缓冲的时钟稳定
-    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
-        if (~sys_rst_n) begin
+    always @(posedge clk_100mhz_bufg or negedge global_rst_n) begin
+        if (~global_rst_n) begin
             rst_mmcm_n <= 1'b0;
         end
         else begin
@@ -127,46 +155,46 @@ module hb_switch (
     end
 
     // 双触发器同步外部复位信号，100Mhz时钟对齐
-    always @(posedge clk_100mhz_bufg or negedge sys_rst_n) begin
-        if (~sys_rst_n) begin
-            user_rst_r1_100_n <= 1'b0;
-            user_rst_r2_100_n <= 1'b0;
+    always @(posedge clk_100mhz_bufg or negedge global_rst_n) begin
+        if (~global_rst_n) begin
+            user_rst_r1_n <= 1'b0;
+            user_rst_r2_n <= 1'b0;
         end
         else begin
-            user_rst_r1_100_n <= user_rst_n;
-            user_rst_r2_100_n <= user_rst_r1_100_n;
+            user_rst_r1_n <= user_rst_n;
+            user_rst_r2_n <= user_rst_r1_n;
         end
     end
 
     // VIO reset
     wire user_rst_100_n;
-    assign user_rst_100_n = user_rst_r2_100_n;
+    assign user_rst_100_n = user_rst_r2_n;
 
     // internal reset
     wire internal_rst_n;
     assign internal_rst_n = user_rst_100_n & mmcm_locked;
 
     // 将系统复位信号同步至450Mhz
-    always @(posedge clk_450mhz_bufg or negedge internal_rst_n) begin
+    always @(posedge sys_clk or negedge internal_rst_n) begin
         if (~internal_rst_n) begin
-            sys_rst_r1_450_n <= 1'b0;
-            sys_rst_r2_450_n <= 1'b0;
+            sys_rst_r1_n <= 1'b0;
+            sys_rst_r2_n <= 1'b0;
         end
         else begin
-            sys_rst_r1_450_n <= 1'b1;
-            sys_rst_r2_450_n <= sys_rst_r1_450_n;
+            sys_rst_r1_n <= 1'b1;
+            sys_rst_r2_n <= sys_rst_r1_n;
         end
     end
 
     // 生成内部系统可用的复位信号，该信号释放同步于450Mhz
-    wire sys_rst_450_n;
-    assign sys_rst_450_n = sys_rst_r2_450_n;
+    wire sys_rst_n;
+    assign sys_rst_n = sys_rst_r2_n;
 
-    wire sys_rst_450_n_bufg;
+    wire sys_rst_n_bufg;
     // 全局分发复位信号
-    BUFG rst_bufg (
-        .I(sys_rst_450_n),
-        .O(sys_rst_450_n_bufg)
+    BUFG sys_rst_bufg (
+        .I(sys_rst_n),
+        .O(sys_rst_n_bufg)
     );
 
     // MMCM分频模块
@@ -179,34 +207,34 @@ module hb_switch (
         .CLKFBOUT_MULT_F      (MMCM_CLKFBOUT_MULT_F), // 9, 100Mhz x 9 / 1 = 900Mhz
         .CLKFBOUT_PHASE       (0.000), // 反馈时钟无相位偏移
         .CLKFBOUT_USE_FINE_PS ("FALSE"), // 反馈时钟无需相位调整
-        .CLKOUT0_DIVIDE_F     (MMCM_CLKOUT0_DIVIDE_F), // 2, 900Mhz / 2 = 450Mhz
+        .CLKOUT0_DIVIDE_F     (MMCM_CLKOUT0_DIVIDE_F), // 125
         .CLKOUT0_PHASE        (0.000), // CLKOUT0 无相位偏移
         .CLKOUT0_DUTY_CYCLE   (0.500), // 占空比 50%
         .CLKOUT0_USE_FINE_PS  ("FALSE"), // CLKOUT0 无需相位调整
-        .CLKOUT1_DIVIDE       (MMCM_CLKOUT0_DIVIDE_F), // 2
-        .CLKOUT2_DIVIDE       (MMCM_CLKOUT0_DIVIDE_F), // 2
-        .CLKOUT3_DIVIDE       (MMCM_CLKOUT0_DIVIDE_F), // 2
-        .CLKOUT4_DIVIDE       (MMCM_CLKOUT0_DIVIDE_F), // 2
-        .CLKOUT5_DIVIDE       (MMCM_CLKOUT0_DIVIDE_F), // 2
-        .CLKOUT6_DIVIDE       (MMCM_CLKOUT0_DIVIDE_F), // 2
+        .CLKOUT1_DIVIDE       (MMCM_CLKOUT1_DIVIDE_F), // 200
+        .CLKOUT2_DIVIDE       (MMCM_CLKOUT2_DIVIDE_F), // 225
+        .CLKOUT3_DIVIDE       (MMCM_CLKOUT3_DIVIDE_F), // 250
+        .CLKOUT4_DIVIDE       (MMCM_CLKOUT4_DIVIDE_F), // 300
+        .CLKOUT5_DIVIDE       (MMCM_CLKOUT5_DIVIDE_F), // 400
+        .CLKOUT6_DIVIDE       (MMCM_CLKOUT6_DIVIDE_F), // 450
         .CLKIN1_PERIOD        (MMCM_CLKIN1_PERIOD), // 10, 10ns = 100Mhz
         .REF_JITTER1          (0.010)) // 1% 抖动
     u_mmcm_0 (
         // Output clock
         .CLKFBOUT            (), // 反馈时钟，不连接说明使用内部反馈
         .CLKFBOUTB           (), // 反馈时钟取反，不使用
-        .CLKOUT0             (clk_450mhz), // 时钟输出0
+        .CLKOUT0             (clk_125mhz), // 时钟输出0
 
         .CLKOUT0B            (), // 时钟输出0的取反，不使用
-        .CLKOUT1             (),
+        .CLKOUT1             (clk_200mhz),
         .CLKOUT1B            (),
-        .CLKOUT2             (),
+        .CLKOUT2             (clk_250mhz),
         .CLKOUT2B            (),
-        .CLKOUT3             (),
+        .CLKOUT3             (clk_225mhz),
         .CLKOUT3B            (),
-        .CLKOUT4             (),
-        .CLKOUT5             (),
-        .CLKOUT6             (),
+        .CLKOUT4             (clk_300mhz),
+        .CLKOUT5             (clk_400mhz),
+        .CLKOUT6             (clk_450mhz),
         // Input clock control
         .CLKFBIN             (), //mmcm_fb 反馈时钟输入，不连接表示使用内部反馈
         .CLKIN1              (clk_100mhz_bufg), // 主输入时钟，来自BUFG
@@ -242,13 +270,43 @@ module hb_switch (
         .O(clk_450mhz_bufg)
     );
 
+    BUFG clk_400mhz_bufg_i (
+        .I(clk_400mhz),
+        .O(clk_400mhz_bufg)
+    );
+
+    BUFG clk_300mhz_bufg_i (
+        .I(clk_300mhz),
+        .O(clk_300mhz_bufg)
+    );
+
+    BUFG clk_250mhz_bufg_i (
+        .I(clk_250mhz),
+        .O(clk_250mhz_bufg)
+    );
+
+    BUFG clk_225mhz_bufg_i (
+        .I(clk_225mhz),
+        .O(clk_225mhz_bufg)
+    );
+
+    BUFG clk_200mhz_bufg_i (
+        .I(clk_200mhz),
+        .O(clk_200mhz_bufg)
+    );
+
+    BUFG clk_125mhz_bufg_i (
+        .I(clk_125mhz),
+        .O(clk_125mhz_bufg)
+    );
+
     // user logic
     localparam PD_WIDTH = 40;
     localparam CELL_DATA_WIDTH = 4096;
     localparam SRAM_ADDR_WIDTH = 12;
     localparam CELL_NUM_WIDTH = 5;
-    localparam PORT_NUM = 8;
-    localparam PORT_WIDTH = 3;
+    localparam PORT_NUM = 16;
+    localparam PORT_WIDTH = 4;
     localparam PD_NUM_WIDTH = 64;
     localparam DRAM_BUCKET_ADDR_WIDTH = 18;
     localparam WBUFFER_ADDR_WIDTH = 6;
@@ -282,8 +340,8 @@ module hb_switch (
     reg stop_traffic = 1;
     reg [7:0] start_cnt = 16'h00;
 
-    always @(posedge clk_450mhz_bufg) begin
-        if (~sys_rst_450_n) begin
+    always @(posedge sys_clk) begin
+        if (~sys_rst_n_bufg) begin
             start_cnt <= 0;
             start_traffic <= 0;
             stop_traffic <= 1;
@@ -338,11 +396,12 @@ module hb_switch (
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH)
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM)
     ) switch_traffic_generator_i (
         // clock and reset
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n_bufg),
+        .clk(sys_clk),
+        .rst_n(sys_rst_n_bufg),
         // start and stop
         .start_traffic(start_traffic),
         .stop_traffic(stop_traffic),
@@ -394,8 +453,8 @@ module hb_switch (
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         .APB_0_PCLK(APB_0_PCLK),
         .APB_0_PRESET_N(APB_0_PRESET_N),
-        .clk(clk_450mhz_bufg),
-        .rst_n(sys_rst_450_n_bufg),
+        .clk(sys_clk),
+        .rst_n(sys_rst_n_bufg),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
@@ -427,7 +486,8 @@ module hb_switch (
     );
 
     ila_congest ila_congest_i (
-        .clk(clk_450mhz_bufg),
+        .clk(sys_clk),
+        .trig_in(start_traffic),
         .probe0(start_traffic),
         .probe1(port_in),
         .probe2(pd_tx),
@@ -445,7 +505,8 @@ module hb_switch (
     generate
         for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_len_set
             ila_sram_voq_len ila_sram_voq_len_i (
-                .clk(clk_450mhz_bufg),
+                .clk(sys_clk),
+                .trig_in(start_traffic),
                 .probe0(start_traffic),
                 .probe1(sram_voq_len[i])
             );
@@ -453,7 +514,8 @@ module hb_switch (
 
         for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_len_set
             ila_dram_voq_len ila_dram_voq_len_i (
-                .clk(clk_450mhz_bufg),
+                .clk(sys_clk),
+                .trig_in(start_traffic),
                 .probe0(start_traffic),
                 .probe1(dram_voq_len[i])
             );
@@ -461,7 +523,8 @@ module hb_switch (
 
         for (i = 0; i < PORT_NUM; i++) begin: ila_voq_len_set
             ila_voq_len ila_voq_len_i (
-                .clk(clk_450mhz_bufg),
+                .clk(sys_clk),
+                .trig_in(start_traffic),
                 .probe0(start_traffic),
                 .probe1(voq_len[i])
             );
@@ -469,7 +532,8 @@ module hb_switch (
 
         for (i = 0; i < PORT_NUM; i++) begin: ila_voq_state_set
             ila_voq_state ila_voq_state_i (
-                .clk(clk_450mhz_bufg),
+                .clk(sys_clk),
+                .trig_in(start_traffic),
                 .probe0(start_traffic),
                 .probe1(voq_state[i])
             );

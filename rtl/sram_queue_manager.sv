@@ -37,26 +37,12 @@ module sram_queue_manager #(
     
     wire sram_voq_pd_rd_in [0:PORT_NUM-1];
 
-    // start signal
-    reg internal_running;
-    wire sram_voq_running [0:PORT_NUM-1];
-
-    always @(*) begin
-        internal_running = 1;
-        for (j = 0; j < PORT_NUM; j++) begin
-            if (~sram_voq_running[j]) begin
-                internal_running = 0;
-                break;
-            end
-        end
-    end
-
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= #TCQ 0;
         end
         else begin
-            running <= #TCQ internal_running;
+            running <= #TCQ 1;
         end
     end
 
@@ -100,8 +86,7 @@ module sram_queue_manager #(
                 .rdata(sram_voq_pd_out[i]),
                 .rdata_valid(sram_voq_pd_valid_out[i]),
                 .rdata_rd(sram_voq_pd_rd_out[i]),
-                .current_depth(pd_num[i]),
-                .running(sram_voq_running[i])
+                .current_depth(pd_num[i])
             );
         end
     endgenerate

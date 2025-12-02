@@ -35,27 +35,13 @@ module dram_queue_manager #(
     
     wire dram_voq_pd_rd_in [0:PORT_NUM-1];
 
-    // start signal
-    reg internal_running;
-    wire dram_voq_running [0:PORT_NUM-1];
-
-    always @(*) begin
-        internal_running = 1;
-        for (j = 0; j < PORT_NUM; j++) begin
-            if (~dram_voq_running[j]) begin
-                internal_running = 0;
-                break;
-            end
-        end
-    end
-
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= #TCQ 0;
         end 
         else begin
-            running <= #TCQ internal_running;
-        end       
+            running <= #TCQ 1;
+        end
     end
 
     always @(posedge clk) begin
@@ -97,8 +83,7 @@ module dram_queue_manager #(
                 .wdata_rd(dram_voq_pd_rd_in[i]),
                 .rdata(dram_voq_pd_out[i]),
                 .rdata_valid(dram_voq_pd_valid_out[i]),
-                .rdata_rd(dram_voq_pd_rd_out[i]),
-                .running(dram_voq_running[i])
+                .rdata_rd(dram_voq_pd_rd_out[i])
             );
         end
     endgenerate

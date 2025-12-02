@@ -50,7 +50,6 @@ module queue_manager #(
 );
 
     // start signal
-    wire queue_info_manager_running;
     wire sram_queue_manager_running;
     wire dram_queue_manager_running;
     wire sram_to_dram_credit_scheduler_running;
@@ -77,9 +76,7 @@ module queue_manager #(
             running <= #TCQ 0;
         end
         else begin
-            running <= #TCQ queue_info_manager_running &
-                sram_queue_manager_running &
-                dram_queue_manager_running &
+            running <= #TCQ sram_queue_manager_running &
                 dram_queue_manager_running &
                 sram_to_dram_credit_scheduler_running &
                 port_tx_credit_scheduler_running;

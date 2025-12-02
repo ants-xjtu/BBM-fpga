@@ -17,8 +17,6 @@ module fwft_fifo #(
     input [DATA_WIDTH-1:0] wdata,
     input wdata_valid,
     output wdata_rd,
-    // start signal
-    output reg running,
     // stat
     output [$clog2(DEPTH):0] current_depth
     );
@@ -34,7 +32,7 @@ module fwft_fifo #(
         reg rdata_valid_reg;
 
         assign current_depth = cnt;
-        assign wdata_rd = (running) && (cnt != DEPTH);
+        assign wdata_rd = (cnt != DEPTH);
         assign rdata = rdata_reg;
         assign rdata_valid = rdata_valid_reg;
 
@@ -44,10 +42,8 @@ module fwft_fifo #(
                 wr_ptr <= #TCQ 0;
                 rd_ptr <= #TCQ 0;
                 cnt <= #TCQ 0;
-                running <= #TCQ 0;
             end
             else begin
-                running <= #TCQ 1;
                 // 读逻辑
                 if ((cnt == 1) && (~rdata_valid)) begin
                     // 执行FWFT逻辑
@@ -153,15 +149,6 @@ module fwft_fifo #(
                 2'b11: next_cnt = cnt;
                 default: next_cnt = cnt;
             endcase
-        end
-
-        always @(posedge clk) begin
-            if (~rst_n) begin
-                running <= #TCQ 0;
-            end
-            else begin
-                running <= #TCQ 1;
-            end
         end
 
         always @(posedge clk) begin
