@@ -5,7 +5,7 @@ module sram_enqueue_tb #(
 );
 
     parameter CELL_DATA_WIDTH = 4096;
-    parameter SRAM_ADDR_WIDTH = 13;
+    parameter SRAM_ADDR_WIDTH = 12;
     parameter CELL_NUM_WIDTH = 5;
     parameter PORT_WIDTH = 4;
     parameter PORT_NUM = 4;

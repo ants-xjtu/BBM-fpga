@@ -99,12 +99,12 @@ module congestion_manager #(
     // admission control
     localparam DROP = 1'b0;
     localparam ADMIT = 1'b1;
-    localparam DROP_ALPHA = 2;
+    localparam DROP_ALPHA = 1;
 
     // evict control
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
-    localparam EVICT_APLHA = 1;
+    localparam EVICT_APLHA = 1 >> 2;
     localparam STOP_EVICT_TH = 1 << 16;
 
     // DT
