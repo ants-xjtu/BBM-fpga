@@ -4,8 +4,8 @@ module sram_enqueue_tb #(
 
 );
 
-    parameter CELL_DATA_WIDTH = 4096;
-    parameter SRAM_ADDR_WIDTH = 12;
+    parameter CELL_DATA_WIDTH = 8;
+    parameter SRAM_ADDR_WIDTH = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter PORT_WIDTH = 4;
     parameter PORT_NUM = 4;
@@ -33,9 +33,9 @@ module sram_enqueue_tb #(
     wire sram_write_en;
     reg [SRAM_ADDR_WIDTH-1:0] sram_write_addr;
     // congestion manager
-    reg [SRAM_ADDR_WIDTH:0] free_sram_cells;
-    reg [SRAM_ADDR_WIDTH:0] sram_voq_len [0:PORT_NUM-1];
+    reg admission_grant_map [0:PORT_NUM-1];
     // start signal
+    wire running;
 
     sram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -67,12 +67,45 @@ module sram_enqueue_tb #(
         .sram_write_en(sram_write_en),
         .sram_write_addr(sram_write_addr),
         // congestion manager
-        .free_sram_cells(free_sram_cells),
-        .sram_voq_len(sram_voq_len),
+        .admission_grant_map(admission_grant_map),
         // start signal
         .running(running)
     );
     
+    reg sram_read_en;
+    reg sram_dequeue;
+    reg [PORT_WIDTH-1:0] sram_dequeue_port;
+    reg sram_read_to_dram;
+
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len [0:PORT_NUM-1];
+    wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
+
+    congestion_manager #(
+        .PORT_NUM(PORT_NUM),
+        .PORT_WIDTH(PORT_WIDTH),
+        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH)
+    ) congestion_manager_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        // sram enqueue
+        .sram_enqueue(sram_dequeue),
+        .sram_write_en(sram_write_en),
+        .sram_enqueue_port(sram_enqueue_port),
+        // sram dequeue
+        .sram_dequeue(sram_dequeue),
+        .sram_read_en(sram_read_en),
+        .sram_dequeue_port(sram_dequeue_port),
+        .sram_read_to_dram(sram_read_to_dram),
+        // congestion control
+        .sram_voq_len(sram_voq_len),
+        .free_sram_cells(free_sram_cells),
+        // admission control
+        .admission_request(pkt_valid && next_pkt),
+        .admission_cell_num(cell_num_in),
+        .admission_port(port_in),
+        .admission_grant_map(admission_grant_map)
+    );
+
     always begin
         clk = 1;
         #5;
@@ -80,6 +113,19 @@ module sram_enqueue_tb #(
         #5;
     end
 
+    // memory sim
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            sram_write_addr <= 0;
+        end
+        else begin
+            if (sram_write_en) begin
+                sram_write_addr <= sram_write_addr + 1;
+            end
+        end
+    end
+
+    
     initial begin
         $dumpfile("sram_enqueue_tb.vcd");
         $dumpvars(0, sram_enqueue_tb);
@@ -91,10 +137,6 @@ module sram_enqueue_tb #(
         cell_in = {CELL_DATA_WIDTH/2{2'b01}};
         pkt_valid = 0;
         cell_valid_in = 0;
-        free_sram_cells = 12;
-        for (i = 0; i < PORT_NUM; i++) begin
-            sram_voq_len[i] = 0;
-        end
         sram_write_addr = 0;
 
         #11
@@ -114,72 +156,67 @@ module sram_enqueue_tb #(
                 port_in = 2;
                 #30;
                 port_in = 3;
-                #30;
-                port_in = 0;
                 #30
                 port_in = 1;
-                #30
-                port_in = 2;
-                #30
-                port_in = 3;
-                #30
-                pkt_valid = 0;
-                cell_valid_in = 0;
             end
 
-            // sram write
+            // sram read
             begin
-                #20;
-                sram_write_addr += 1; // 1
-                free_sram_cells -= 1; // 11
-                #10
-                sram_write_addr += 1; // 2
-                free_sram_cells -= 1; // 10
-                #10
-                sram_write_addr += 1; // 3
-                free_sram_cells -= 1; // 9
-                #10
-                sram_write_addr += 1; // 4
-                free_sram_cells -= 1; // 8
-                #10
-                sram_write_addr += 1; // 5
-                free_sram_cells -= 1; // 7
-                #10
-                sram_write_addr += 1; // 6
-                free_sram_cells -= 1; // 6
-                #10
-                sram_write_addr += 1; // 7
-                free_sram_cells -= 1; // 5
-                #10
-                sram_write_addr += 1; // 8
-                free_sram_cells -= 1; // 4
-                #10
-                sram_write_addr += 1; // 9
-                free_sram_cells -= 1; // 3
-                #10
-                sram_write_addr += 1; // 10
-                free_sram_cells -= 1; // 2
-                #10
-                sram_write_addr += 1; // 11
-                free_sram_cells -= 1; // 1
-                #10
-                sram_write_addr += 1; // 12
-                free_sram_cells -= 1; // 0
-                #10
-                free_sram_cells += 1; // 1
-                #10
-                free_sram_cells += 1; // 2
-                #10
-                free_sram_cells += 1; // 3
-                #10
-                sram_write_addr += 1; // 12
-                free_sram_cells -= 1; // 2
-                #10
-                sram_write_addr += 1; // 13
-                free_sram_cells -= 1; // 1
-                #10
-                sram_write_addr += 1; // 14
-                free_sram_cells -= 1; // 0
+                #80;
+                sram_read_en = 1;
+                sram_dequeue_port = 0;
+                sram_read_to_dram = 0;
+                #30;
+                sram_read_en = 1;
+                sram_dequeue_port = 3;
+                sram_read_to_dram = 0;
+                #30;
+                sram_read_en = 1;
+                sram_dequeue_port = 2;
+                sram_read_to_dram = 0;
+                #30;
+                sram_read_en = 1;
+                sram_dequeue_port = 1;
+                sram_read_to_dram = 1;
+                #30;
+
+                repeat (5) begin
+                    sram_read_en = 1;
+                    sram_dequeue_port = 1;
+                    sram_read_to_dram = 1;
+                    #30;
+                    sram_read_en = 0;
+                    #30;
+                end
+
+                #150;
+                sram_read_en = 1;
+                sram_read_to_dram = 0;
+                sram_dequeue_port = 1;
+                #30;
+                sram_read_en = 0;
+            end
+
+            // sram dequeue
+            begin
+                #100;
+                repeat (4) begin
+                    sram_dequeue = 1;
+                    #10;
+                    sram_dequeue = 0;
+                    #20;
+                end
+                repeat (5) begin
+                    sram_dequeue = 1;
+                    #10;
+                    sram_dequeue = 0;
+                    #50;
+                end
+
+                #150
+                sram_dequeue = 1;
+                #10;
+                sram_dequeue = 0;
             end
         join
     end
