@@ -75,7 +75,7 @@ module sram_enqueue_tb #(
     reg sram_read_en;
     reg sram_dequeue;
     reg [PORT_WIDTH-1:0] sram_dequeue_port;
-    reg sram_read_to_dram;
+    reg sram_dequeue_to_dram;
 
     wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len [0:PORT_NUM-1];
     wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
@@ -95,7 +95,7 @@ module sram_enqueue_tb #(
         .sram_dequeue(sram_dequeue),
         .sram_read_en(sram_read_en),
         .sram_dequeue_port(sram_dequeue_port),
-        .sram_read_to_dram(sram_read_to_dram),
+        .sram_dequeue_to_dram(sram_dequeue_to_dram),
         // congestion control
         .sram_voq_len(sram_voq_len),
         .free_sram_cells(free_sram_cells),
@@ -124,7 +124,17 @@ module sram_enqueue_tb #(
             end
         end
     end
-
+ 
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            cell_in <= {CELL_DATA_WIDTH/2{2'b01}};
+        end
+        else begin
+            if (cell_valid_in && cell_rd) begin
+                cell_in <= cell_in + 1;
+            end
+        end
+    end
     
     initial begin
         $dumpfile("sram_enqueue_tb.vcd");
@@ -134,7 +144,6 @@ module sram_enqueue_tb #(
     integer i = 0;
     initial begin
         rst_n = 0;
-        cell_in = {CELL_DATA_WIDTH/2{2'b01}};
         pkt_valid = 0;
         cell_valid_in = 0;
         sram_write_addr = 0;
@@ -165,25 +174,25 @@ module sram_enqueue_tb #(
                 #80;
                 sram_read_en = 1;
                 sram_dequeue_port = 0;
-                sram_read_to_dram = 0;
+                sram_dequeue_to_dram = 0;
                 #30;
                 sram_read_en = 1;
                 sram_dequeue_port = 3;
-                sram_read_to_dram = 0;
+                sram_dequeue_to_dram = 0;
                 #30;
                 sram_read_en = 1;
                 sram_dequeue_port = 2;
-                sram_read_to_dram = 0;
+                sram_dequeue_to_dram = 0;
                 #30;
                 sram_read_en = 1;
                 sram_dequeue_port = 1;
-                sram_read_to_dram = 1;
+                sram_dequeue_to_dram = 1;
                 #30;
 
                 repeat (5) begin
                     sram_read_en = 1;
                     sram_dequeue_port = 1;
-                    sram_read_to_dram = 1;
+                    sram_dequeue_to_dram = 1;
                     #30;
                     sram_read_en = 0;
                     #30;
@@ -191,7 +200,7 @@ module sram_enqueue_tb #(
 
                 #150;
                 sram_read_en = 1;
-                sram_read_to_dram = 0;
+                sram_dequeue_to_dram = 0;
                 sram_dequeue_port = 1;
                 #30;
                 sram_read_en = 0;

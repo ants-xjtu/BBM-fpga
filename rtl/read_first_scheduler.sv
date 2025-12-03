@@ -76,6 +76,22 @@ module read_first_scheduler #(
     assign last_write_cell = (req_type == WRITE) && (cnt == BATCH_SIZE-1);
     assign read_meta_out = {rreq_dram_bucket_addr, rreq_meta};
 
+    always @(*) begin
+        if (~rreq_reg_valid) begin
+            read_req_rd = 1;
+        end
+        else begin
+            read_req_rd = (req_type == READ) && req_out_rd;
+        end
+
+        if (~wreq_reg_valid) begin
+            write_req_rd = 1;
+        end
+        else begin
+            write_req_rd = (req_type == WRITE) && req_out_rd;
+        end
+    end
+
     // sched next req
     always @(*) begin
         sched_req_type = 0;
@@ -90,10 +106,6 @@ module read_first_scheduler #(
                 sched_req_type = WRITE;
                 req_valid = 1;
             end
-            else begin
-                sched_req_type = 0;
-                req_valid = 0;
-            end
         end
         else begin
             sched_req_type = last_sched_req_type;
@@ -106,8 +118,9 @@ module read_first_scheduler #(
         if (~rst_n) begin
             wreq_reg_valid <= #TCQ 0;
             rreq_reg_valid <= #TCQ 0;
-            last_tx_done <= #TCQ 0;
+            last_tx_done <= #TCQ 1;
             last_sched_req_type <= #TCQ 0;
+            cnt <= #TCQ 0;
             running <= #TCQ 0;
         end
         else begin

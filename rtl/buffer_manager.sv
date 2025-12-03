@@ -16,9 +16,11 @@ module buffer_manager #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter RBUFFER_FIFO_DEPTH = 64,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
+    parameter READ_DATA_FIFO_DEPTH = 64,
     parameter VOQ_DEPTH_WIDTH = 20,
     parameter PD_CELL_NUM = 3,
     parameter PACKED_PD_NUM = 10,
+    parameter STOP_EVICT_TH = 64, // num of cells
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
@@ -120,6 +122,7 @@ module buffer_manager #(
     wire sram_read_to_dram_rd;
     wire [PORT_NUM-1:0] sram_read_port;
     wire sram_read_en;
+    wire sram_dequeue_to_dram;
 
     // congestion manager
     wire pkt_drop;
@@ -164,6 +167,8 @@ module buffer_manager #(
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) sram_packet_buffer_i (
         // clock and reset
@@ -204,6 +209,7 @@ module buffer_manager #(
         .sram_read_to_dram_rd_in(sram_read_to_dram_rd_in),
         .sram_dequeue_out(sram_dequeue),
         .sram_dequeue_port_out(sram_dequeue_port),
+        .sram_dequeue_to_dram_out(sram_dequeue_to_dram),
         // sram read data
         .sram_read_to_tx_out(sram_read_to_tx_out),
         .sram_read_to_dram_out(sram_read_to_dram),
@@ -288,6 +294,7 @@ module buffer_manager #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
+        .STOP_EVICT_TH(STOP_EVICT_TH),
         .TCQ(TCQ)
     ) congestion_manager_i (
         // clock and reset
@@ -319,6 +326,7 @@ module buffer_manager #(
         .sram_dequeue(sram_dequeue),
         .sram_read_en(sram_read_en),
         .sram_dequeue_port(sram_dequeue_port),
+        .sram_dequeue_to_dram(sram_dequeue_to_dram),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_write_en(sram_read_to_dram),

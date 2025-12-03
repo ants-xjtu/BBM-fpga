@@ -9,7 +9,7 @@ module congestion_manager #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
     parameter VOQ_DEPTH_WIDTH = 20,
     parameter PACKED_PD_NUM = 10,
-    parameter STOP_EVICT_TH = 1 << 16,
+    parameter STOP_EVICT_TH = 64, // num of cells
     parameter TCQ = 1
 ) (
     input clk,
@@ -36,7 +36,7 @@ module congestion_manager #(
     input sram_dequeue,
     input sram_read_en,
     input [PORT_WIDTH-1:0] sram_dequeue_port,
-    input sram_read_to_dram,
+    input sram_dequeue_to_dram,
     // dram enqueue
     input dram_enqueue,
     input dram_write_en,
@@ -279,7 +279,7 @@ module congestion_manager #(
         else begin
             if (sram_write_en) begin
                 if (sram_read_en) begin
-                    if (~sram_read_to_dram) begin
+                    if (~sram_dequeue_to_dram) begin
                         // need dequeue voq
                         // both sram enqueue and dequeue
                         if (sram_enqueue_port != sram_dequeue_port) begin
@@ -307,7 +307,7 @@ module congestion_manager #(
                 end
             end
             else begin
-                if (sram_read_en && ~sram_read_to_dram) begin
+                if (sram_read_en && ~sram_dequeue_to_dram) begin
                     // dequeue from sram to port
                     voq_len_reg[sram_dequeue_port] <= #TCQ voq_len_reg[sram_dequeue_port] - 1;
                 end

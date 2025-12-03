@@ -24,7 +24,7 @@ module dram_control_unit #(
     input [CELL_DATA_WIDTH-1:0] wdata_in,
     input wr_en,
     input [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr,
-    output reg dram_enqueue,
+    output dram_enqueue,
     // read request
     input rd_en,
     input [CELL_ID_WIDTH-1:0] rd_cell_id,
@@ -199,7 +199,7 @@ module dram_control_unit #(
             read_meta_fifo_dram_rdata_rd = 1;
         end
         else begin
-            read_data_fifo_dram_rdata_rd = read_data_rd;
+            read_meta_fifo_dram_rdata_rd = read_data_rd;
         end
     end
 
@@ -215,7 +215,7 @@ module dram_control_unit #(
                     read_data_reg <= #TCQ read_data_fifo_dram_rdata;
                 end
                 else begin
-                    read_data_valid_reg <= #TCQ 1;
+                    read_data_valid_reg <= #TCQ 0;
                 end
             end
 
@@ -225,7 +225,7 @@ module dram_control_unit #(
                     read_meta_reg <= #TCQ read_meta_fifo_dram_rdata;
                 end
                 else begin
-                    read_data_valid_reg <= #TCQ 1;
+                    read_meta_valid_reg <= #TCQ 0;
                 end
             end
         end

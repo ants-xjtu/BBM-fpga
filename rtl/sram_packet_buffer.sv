@@ -10,6 +10,8 @@ module sram_packet_buffer #(
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
     parameter PACKED_CELL_NUM = 30,
+    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter READ_DATA_FIFO_DEPTH = 64,
     localparam READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 ) (
@@ -51,6 +53,7 @@ module sram_packet_buffer #(
     output sram_read_to_dram_rd_in,
     output sram_dequeue_out,
     output [PORT_WIDTH-1:0] sram_dequeue_port_out,
+    output sram_dequeue_to_dram_out,
     // sram read data
     output sram_read_to_tx_out,
     output sram_read_to_dram_out,
@@ -97,6 +100,7 @@ module sram_packet_buffer #(
     assign sram_read_port = sram_dequeue_port_out;
     assign sram_read_en = sram_read_to_dram | sram_read_to_tx;
     assign sram_dequeue_out = sram_dequeue;
+    assign sram_dequeue_to_dram_out = sram_read_to_dram;
 
     // start signal
     wire sram_enqueue_running;
@@ -177,7 +181,6 @@ module sram_packet_buffer #(
     );
 
     sram_dequeue #(
-        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
@@ -186,6 +189,8 @@ module sram_packet_buffer #(
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) sram_dequeue_i (
         // clock and reset

@@ -1,7 +1,6 @@
 `timescale 1ns / 1ps
 
 module sram_dequeue #(
-    parameter CELL_DATA_WIDTH = 4096,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
@@ -14,6 +13,13 @@ module sram_dequeue #(
     parameter READ_DATA_FIFO_DEPTH = 64,
     parameter TCQ = 1
 ) (
+    // debug
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_balance,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_cell_tx_fifo_balance,
+    output [CELL_NUM_WIDTH-1:0] d_wbuffer_credit_req,
+    output [CELL_NUM_WIDTH-1:0] d_cell_tx_credit_req,
+    output d_decrease_wbuffer_credit,
+    output d_decrease_cell_tx_credit,
     // clock and reset
     input clk,
     input rst_n,
@@ -34,7 +40,6 @@ module sram_dequeue #(
     // sram read req
     output sram_dequeue,
     output [PORT_WIDTH-1:0] sram_dequeue_port_out,
-    output [CELL_NUM_WIDTH-1:0] sram_dequeue_cell_num_out,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_prefetch_buffer_out,
     output [CELL_ID_WIDTH-1:0] sram_dequeue_cell_id_out,
     output sram_read_to_dram_out,
@@ -64,6 +69,7 @@ module sram_dequeue #(
         end
         else begin
             if (sram_read_to_tx_in) begin
+                sram_read_to_tx_valid_reg <= #TCQ 1;
                 sram_read_to_tx_port_reg <= #TCQ sram_dequeue_tx_port_in;
                 sram_read_to_tx_prefetch_buffer_reg <= #TCQ sram_dequeue_tx_prefetch_buffer_in;
                 sram_read_to_tx_cell_id_reg <= #TCQ sram_dequeue_tx_cell_id_in;
@@ -145,6 +151,13 @@ module sram_dequeue #(
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) sram_dequeue_scheduler_i (
+        // debug
+        .d_wbuffer_balance(d_wbuffer_balance),
+        .d_wbuffer_credit_req(d_wbuffer_credit_req),
+        .d_cell_tx_fifo_balance(d_cell_tx_fifo_balance),
+        .d_cell_tx_credit_req(d_cell_tx_credit_req),
+        .d_decrease_wbuffer_credit(d_decrease_wbuffer_credit),
+        .d_decrease_cell_tx_credit(d_decrease_cell_tx_credit),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

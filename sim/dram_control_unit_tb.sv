@@ -4,22 +4,20 @@ module dram_control_unit_tb (
 
     );
 
-    parameter CELL_DATA_WIDTH = 512;
-    parameter HBM_DATA_WIDTH = 256;
-    parameter WBUFFER_ADDR_WIDTH = 4;
-    parameter PREFETCH_ADDR_WIDTH = 10;
+    parameter CELL_DATA_WIDTH = 8;
+    parameter CELL_NUM_WIDTH = 5;
+    parameter WBUFFER_ADDR_WIDTH = 3;
+    parameter PREFETCH_ADDR_WIDTH = 8;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16;
-    parameter CELL_ID_WIDTH = 64;
+    parameter DRAM_BUCKET_ADDR_WIDTH = 8;
+    parameter CELL_ID_WIDTH = 8;
     parameter REQ_TYPE_WIDTH = 1;
     parameter BURST_LENGTH = 4;
-    parameter BATCH_SIZE = 1;
+    parameter BATCH_SIZE = 4;
     parameter RBUFFER_FIFO_DEPTH = 8;
     parameter DRAM_READ_REQ_FIFO_DEPTH = 8;
-    parameter DRAM_WRITE_REQ_FIFO_DEPTH = 8;
-    parameter WBUFFER_READ_REQ_FIFO_DEPTH = 8;
 
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH;
     
@@ -30,15 +28,12 @@ module dram_control_unit_tb (
     reg [CELL_DATA_WIDTH-1:0] wdata_in;
     reg wr_en;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr;
-    wire [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
-    wire wreq_in_rd;
+    wire dram_enqueue;
     // read request
     reg rd_en;
     reg [CELL_ID_WIDTH-1:0] rd_cell_id;
     reg [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr;
-    reg [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr;
-    wire rreq_in_rd;
     // data read to tx
     wire [CELL_DATA_WIDTH-1:0] rdata_out;
     wire [DRAM_READ_META_WIDTH-1:0] read_meta_out;
@@ -57,8 +52,7 @@ module dram_control_unit_tb (
     wire req_valid;
     reg req_rd;
     // sram to dram credit
-    wire increase_sram_to_dram_credit;
-    wire increase_dram_read_to_tx_credit;
+    wire increase_wbuffer_credit;
     // start signal
     wire running;
 
@@ -80,14 +74,13 @@ module dram_control_unit_tb (
     // wire d_dram_cell_arbitrator_running;
     // wire d_internal_running;
 
+    // request out
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
     wire req_type;
-    wire [BURST_LENGTH-1:0] req_burst_len;
 
-    assign req_addr = req_out[REQ_WIDTH-1:BURST_LENGTH+1];
-    assign req_type = req_out[BURST_LENGTH];
-    assign req_burst_len = req_out[BURST_LENGTH-1:0];
+    assign {req_addr, req_type} = req_out;
 
+    // dram addr
     reg [4:0] write_cnt;
     reg [4:0] read_cnt;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] wr_dram_bucket;
@@ -98,7 +91,7 @@ module dram_control_unit_tb (
 
    dram_control_unit #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-        .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
@@ -108,9 +101,7 @@ module dram_control_unit_tb (
         .BURST_LENGTH(BURST_LENGTH),
         .BATCH_SIZE(BATCH_SIZE),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
-        .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
-        .DRAM_WRITE_REQ_FIFO_DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),
-        .WBUFFER_READ_REQ_FIFO_DEPTH(WBUFFER_READ_REQ_FIFO_DEPTH)
+        .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH)
     ) UUT (
         // clock and reset
         .clk(clk),
@@ -119,15 +110,12 @@ module dram_control_unit_tb (
         .wdata_in(wdata_in),
         .wr_en(wr_en),
         .wr_dram_addr(wr_dram_addr),
-        .next_wbuffer_addr(next_wbuffer_addr),
-        .wreq_in_rd(wreq_in_rd),
+        .dram_enqueue(dram_enqueue),
         // read request
         .rd_en(rd_en),
         .rd_cell_id(rd_cell_id),
         .rd_prefetch_addr(rd_prefetch_addr),
-        .rd_wbuffer_addr(rd_wbuffer_addr),
         .rd_dram_addr(rd_dram_addr),
-        .rreq_in_rd(rreq_in_rd),
         // data read to tx
         .rdata_out(rdata_out),
         .read_meta_out(read_meta_out),
@@ -146,8 +134,7 @@ module dram_control_unit_tb (
         .req_valid(req_valid),
         .req_rd(req_rd),
         // sram to dram credit
-        .increase_sram_to_dram_credit(increase_sram_to_dram_credit),
-        .increase_dram_read_to_tx_credit(increase_dram_read_to_tx_credit),
+        .increase_wbuffer_credit(increase_wbuffer_credit),
         // start signal
         .running(running)
         // debug
@@ -201,92 +188,95 @@ module dram_control_unit_tb (
         rdata_out_rd = 1;
 
         #160
+        // one write
         wr_en = 1;
         write_cnt = 0;
-        wr_dram_bucket = 100;
+        wr_dram_bucket = 10; // 10
         wdata_in = 0;
 
         #10
-        wr_dram_bucket += 1; // 101
-        wdata_in += 100; // 100
+        // wr_dram_bucket += 1; // 11
+        wdata_in += 10; // 10
+        write_cnt += 1;
 
         #10
-        wr_dram_bucket += 1; // 102
-        wdata_in += 100; // 200
+        // wr_dram_bucket += 1; // 12
+        wdata_in += 10; // 20
+        write_cnt += 1;
 
         #10
-        wr_dram_bucket += 1; // 103
-        wdata_in += 100; // 300
+        // wr_dram_bucket += 1; // 13
+        wdata_in += 10; // 30
+        write_cnt += 1;
 
         #10
         wr_en = 0;
 
         #10
+        // test one read
         rd_en = 1;
         rd_cell_id = 0;
         rd_prefetch_addr = 0;
         read_cnt = 0;
-        rd_dram_bucket = 100;
-        rd_wbuffer_addr = 0;
+        rd_dram_bucket = 10;
 
         #10
         rd_cell_id += 1; // 1
         rd_prefetch_addr += 1; // 1
-        rd_dram_bucket += 1; // 101
-        rd_wbuffer_addr += 1; // 1
+        // rd_dram_bucket += 1; // 11
+        read_cnt += 1;
 
         #10
         rd_cell_id += 1; // 2
         rd_prefetch_addr += 1; // 2
-        rd_dram_bucket += 1; // 102
-        rd_wbuffer_addr += 1; // 2
+        // rd_dram_bucket += 1; // 12
+        read_cnt += 1;
 
         #10
         rd_cell_id += 1; // 3
         rd_prefetch_addr += 1; // 3
-        rd_dram_bucket += 1; // 103
-        rd_wbuffer_addr += 1; // 3
+        // rd_dram_bucket += 1; // 13
+        read_cnt += 1;
 
         #10
         rd_en = 0;
 
         #10
+        // both read and write
         wr_en = 1;
-        wr_dram_bucket += 1; // 104
-        wdata_in += 100; // 400
+        wr_dram_bucket = 40; // 14
+        wdata_in += 10; // 40
+        write_cnt = 0;
 
         rd_en = 1;
         rd_cell_id += 1; // 4
         rd_prefetch_addr += 1; // 4
-        rd_dram_bucket += 1; // 104
-        rd_wbuffer_addr += 1; // 4
+        rd_dram_bucket = 80; // 14
+        read_cnt = 0;
 
         #10
-        wr_dram_bucket += 1; // 105
-        wdata_in += 100; // 500
+        wdata_in += 10; // 50
+        write_cnt += 1;
 
         rd_cell_id += 1; // 5
         rd_prefetch_addr += 1; // 5
-        rd_dram_bucket += 1; // 105
-        rd_wbuffer_addr += 1; // 5
+        read_cnt += 1;
 
         #10
-        wr_dram_bucket += 1; // 106
-        wdata_in += 100; // 600
+        wdata_in += 10; // 60
+        write_cnt += 1;
 
         rd_cell_id += 1; // 6
         rd_prefetch_addr += 1; // 6
-        rd_dram_bucket += 1; // 106
-        rd_wbuffer_addr += 1; // 6
+        read_cnt += 1;
 
         #10
-        wr_dram_bucket += 1; // 107
-        wdata_in += 100; // 700
+        write_cnt += 1;
+        wdata_in += 10; // 70
 
         rd_cell_id += 1; // 7
         rd_prefetch_addr += 1; // 7
-        rd_dram_bucket += 1; // 107
-        rd_wbuffer_addr += 1; // 7
+        read_cnt += 1;
 
         #10
         rd_en = 0;
@@ -304,29 +294,54 @@ module dram_control_unit_tb (
         rdata_in = 0;
 
         #10
-        rdata_in += 100; // 100
+        rdata_in += 10; // 100
 
         #10
-        rdata_in += 100; // 200
+        rdata_in += 10; // 200
 
         #10
-        rdata_in += 100; // 300
+        rdata_in += 10; // 300
 
         #10
         rdata_in_valid = 0;
 
         #10;
         req_rd = 0;
-        repeat (16) begin
+        repeat (2) begin
             wr_en = 1;
-            wr_dram_bucket += 1; 
-            wdata_in += 100; 
-            
+            wr_dram_bucket += 10;
+            wdata_in += 10; // 40
+            write_cnt = 0;
+
             rd_en = 1;
-            rd_cell_id += 1;
-            rd_prefetch_addr += 1;
-            rd_dram_bucket += 1;
-            rd_wbuffer_addr += 1;
+            rd_cell_id += 1; // 4
+            rd_prefetch_addr += 1; // 4
+            rd_dram_bucket += 10;
+            read_cnt = 0;
+
+            #10
+            wdata_in += 10; // 50
+            write_cnt += 1;
+
+            rd_cell_id += 1; // 5
+            rd_prefetch_addr += 1; // 5
+            read_cnt += 1;
+
+            #10
+            wdata_in += 10; // 60
+            write_cnt += 1;
+
+            rd_cell_id += 1; // 6
+            rd_prefetch_addr += 1; // 6
+            read_cnt += 1;
+
+            #10
+            wdata_in += 10; // 70
+            write_cnt += 1;
+
+            rd_cell_id += 1; // 7
+            rd_prefetch_addr += 1; // 7
+            read_cnt += 1;
 
             #10;
         end
