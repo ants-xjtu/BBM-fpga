@@ -6,7 +6,7 @@ module fwft_fifo_tb(
 
     parameter DATA_WIDTH = 8;
     parameter DEPTH = 8;
-    parameter TYPE = "distributed";
+    parameter TYPE = "block";
 
     // clock and reset
     reg clk;

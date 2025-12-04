@@ -30,8 +30,9 @@ module fwft_fifo #(
         reg [$clog2(DEPTH):0] cnt; // 维护读写指针之间的距离
         reg [DATA_WIDTH-1:0] rdata_reg;
         reg rdata_valid_reg;
-
-        assign current_depth = cnt;
+        reg [$clog2(DEPTH):0] depth_reg;
+        
+        assign current_depth = depth_reg;
         assign wdata_rd = (cnt != DEPTH);
         assign rdata = rdata_reg;
         assign rdata_valid = rdata_valid_reg;
@@ -42,19 +43,22 @@ module fwft_fifo #(
                 wr_ptr <= #TCQ 0;
                 rd_ptr <= #TCQ 0;
                 cnt <= #TCQ 0;
+                depth_reg <= #TCQ 0;
             end
             else begin
                 // 读逻辑
                 if ((cnt == 1) && (~rdata_valid)) begin
-                    // 执行FWFT逻辑
+                    // 执行FWFT逻辑，自动输出第一个元素
                     rdata_valid_reg <= #TCQ 1;
                     rdata_reg <= #TCQ ram[rd_ptr];
                     rd_ptr <= #TCQ rd_ptr + 1;
                     if (wdata_rd && wdata_valid) begin
                         cnt <= #TCQ cnt;
+                        depth_reg <= #TCQ 1; // 第一个输出时深度+1
                     end
                     else begin
                         cnt <= #TCQ cnt - 1;
+                        depth_reg <= #TCQ 2;
                     end
                 end
                 else begin
@@ -68,10 +72,12 @@ module fwft_fifo #(
                             if (wdata_rd && wdata_valid) begin
                                 // 读取的同时写入，cnt不改变
                                 cnt <= #TCQ cnt;
+                                depth_reg <= #TCQ depth_reg;
                             end
                             else begin
                                 // 只进行读取而无写入，cnt减一
                                 cnt <= #TCQ cnt - 1;
+                                depth_reg <= #TCQ depth_reg - 1;
                             end
                         end
                         else begin
@@ -80,10 +86,12 @@ module fwft_fifo #(
                             if (wdata_rd && wdata_valid) begin
                                 // 需要进行写入，cnt加一
                                 cnt <= #TCQ cnt + 1;
+                                depth_reg <= #TCQ depth_reg + 1;
                             end
                             else begin
                                 // 不进行任何操作，cnt不变
                                 cnt <= #TCQ cnt;
+                                depth_reg <= #TCQ depth_reg;
                             end
                         end
                     end
@@ -97,6 +105,7 @@ module fwft_fifo #(
                     if ((cnt == 1) && (~rdata_valid)) begin
                         // 同时执行写和队首读取，不改变cnt
                         cnt <= #TCQ cnt;
+                        depth_reg <= #TCQ 2;
                     end
                     else begin
                         if (rdata_rd && rdata_valid) begin
@@ -109,10 +118,12 @@ module fwft_fifo #(
                                 // 队列无元素，只执行写入，cnt加一
                                 cnt <= #TCQ cnt + 1;
                             end
+                            depth_reg <= #TCQ depth_reg + 1;
                         end
                         else begin
                             // 无读取，cnt加一
                             cnt <= #TCQ cnt + 1;
+                            depth_reg <= #TCQ depth_reg + 1;
                         end
                     end
                 end
