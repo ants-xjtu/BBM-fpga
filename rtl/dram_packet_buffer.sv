@@ -53,8 +53,6 @@ module dram_packet_buffer #(
     input [CELL_DATA_WIDTH-1:0] rdata_in,
     input rdata_valid_in,
     output rdata_rd_in,
-    // congestion manager
-    output free_dram_bucket,
     // credits
     output increase_wbuffer_credit,
     output reg increase_dram_voq_credit [0:PORT_NUM-1],
@@ -126,10 +124,10 @@ module dram_packet_buffer #(
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             if (i == dram_dequeue_port_out && dram_dequeue) begin
-                increase_dram_voq_credit[dram_dequeue_port_out] = 1;
+                increase_dram_voq_credit[i] = 1;
             end
             else begin
-                increase_dram_voq_credit[dram_dequeue_port_out] = 0;
+                increase_dram_voq_credit[i] = 0;
             end
         end
     end

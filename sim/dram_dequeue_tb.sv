@@ -23,6 +23,7 @@ module dram_dequeue_tb (
     reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
     reg [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     wire dram_dequeue;
+    wire [PORT_WIDTH-1:0] dram_dequeue_port_out;
     // dram read req
     wire rd_en;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr;
@@ -51,6 +52,7 @@ module dram_dequeue_tb (
         .dram_dequeue_cell_id(dram_dequeue_cell_id),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue(dram_dequeue),
+        .dram_dequeue_port_out(dram_dequeue_port_out),
         // dram read req
         .rd_en(rd_en),
         .rd_dram_addr(rd_dram_addr),

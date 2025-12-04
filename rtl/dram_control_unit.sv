@@ -237,13 +237,15 @@ module dram_control_unit #(
             last_write_cell_reg <= #TCQ 0;
         end
         else begin
-            if (wbuffer_read_en) begin
-                wdata_valid <= #TCQ 1;
-                last_write_cell_reg <= #TCQ wbuffer_read_last_cell;
-            end
-            else begin
-                wdata_valid <= #TCQ 0;
-                last_write_cell_reg <= #TCQ 0;
+            if (wdata_rd) begin
+                if (wbuffer_read_en) begin
+                    wdata_valid <= #TCQ 1;
+                    last_write_cell_reg <= #TCQ wbuffer_read_last_cell;
+                end
+                else begin
+                    wdata_valid <= #TCQ 0;
+                    last_write_cell_reg <= #TCQ 0;
+                end
             end
         end
     end
