@@ -24,6 +24,8 @@ module traffic_manager #(
     parameter PACKED_PD_NUM = 10,
     parameter PD_CELL_NUM = 3,
     parameter VOQ_DEPTH_WIDTH = 20,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14,
+    parameter STOP_EVICT_TH = 64,
     parameter string PORT_RATE = "100G",
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
@@ -79,6 +81,8 @@ module traffic_manager #(
     output d_sram_voq_pd_valid [0:PORT_NUM-1],
     output d_sram_voq_pd_rd [0:PORT_NUM-1]
 );
+
+    localparam PACKED_CELL_NUM = PACKED_PD_NUM * PD_CELL_NUM;
 
     // sram enqueue
     wire sram_enqueue;
@@ -193,6 +197,8 @@ module traffic_manager #(
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_PD_NUM(PACKED_PD_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .STOP_EVICT_TH(STOP_EVICT_TH),
         .TCQ(TCQ)
     ) buffer_manager_i (
         // clock and reset
@@ -285,7 +291,9 @@ module traffic_manager #(
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
+        .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .TCQ(TCQ)
     ) queue_manager_i (
         // clock and reset

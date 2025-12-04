@@ -54,11 +54,11 @@ module fwft_fifo #(
                     rd_ptr <= #TCQ rd_ptr + 1;
                     if (wdata_rd && wdata_valid) begin
                         cnt <= #TCQ cnt;
-                        depth_reg <= #TCQ 1; // 第一个输出时深度+1
+                        depth_reg <= #TCQ 2; // 第一个输出时深度+1
                     end
                     else begin
                         cnt <= #TCQ cnt - 1;
-                        depth_reg <= #TCQ 2;
+                        depth_reg <= #TCQ 1;
                     end
                 end
                 else begin
@@ -86,12 +86,12 @@ module fwft_fifo #(
                             if (wdata_rd && wdata_valid) begin
                                 // 需要进行写入，cnt加一
                                 cnt <= #TCQ cnt + 1;
-                                depth_reg <= #TCQ depth_reg + 1;
+                                depth_reg <= #TCQ 0;
                             end
                             else begin
                                 // 不进行任何操作，cnt不变
                                 cnt <= #TCQ cnt;
-                                depth_reg <= #TCQ depth_reg;
+                                depth_reg <= #TCQ 0;
                             end
                         end
                     end
@@ -113,17 +113,24 @@ module fwft_fifo #(
                             if (cnt != 0) begin
                                 // 队列有元素，自动读取下一个，cnt不改变
                                 cnt <= #TCQ cnt;
+                                depth_reg <= #TCQ depth_reg;
                             end
                             else begin
                                 // 队列无元素，只执行写入，cnt加一
                                 cnt <= #TCQ cnt + 1;
+                                depth_reg <= #TCQ 0;
                             end
-                            depth_reg <= #TCQ depth_reg + 1;
                         end
                         else begin
                             // 无读取，cnt加一
                             cnt <= #TCQ cnt + 1;
-                            depth_reg <= #TCQ depth_reg + 1;
+                            if (~rdata_valid) begin
+                                // 队列无元素
+                                depth_reg <= #TCQ 0;
+                            end
+                            else begin
+                                depth_reg <= #TCQ depth_reg + 1;
+                            end
                         end
                     end
                 end

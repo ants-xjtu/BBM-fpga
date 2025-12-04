@@ -279,9 +279,35 @@ module queue_manager_tb (
 
             // dram enqueue
             begin
+                #260;
                 dram_enqueue_bucket = 0;
-                repeat (PACKED_CELL_NUM) begin
-                    
+                repeat (2) begin
+                    dram_enqueue = 1;
+                    dram_enqueue_port = 1;
+                    dram_enqueue_cell_num = PACKED_CELL_NUM;
+                    dram_enqueue_bucket += 1;
+                    #10;
+                    dram_enqueue = 0;
+                    #50;
+                end
+                #40;
+                repeat (2) begin
+                    dram_enqueue = 1;
+                    dram_enqueue_port = 1;
+                    dram_enqueue_cell_num = PACKED_CELL_NUM;
+                    dram_enqueue_bucket += 1;
+                    #10;
+                    dram_enqueue = 0;
+                    #50;
+                end
+                repeat (4) begin
+                    dram_enqueue = 1;
+                    dram_enqueue_port = 3;
+                    dram_enqueue_cell_num = PACKED_CELL_NUM;
+                    dram_enqueue_bucket += 1;
+                    #10;
+                    dram_enqueue = 0;
+                    #50;
                 end
             end
 
@@ -310,9 +336,6 @@ module queue_manager_tb (
                     increase_egress_queue_credit[2] = 1;
                     #10;
                     increase_egress_queue_credit[2] = 0;
-                    increase_egress_queue_credit[3] = 1;
-                    #10;
-                    increase_egress_queue_credit[3] = 0;
                     increase_egress_queue_credit[0] = 1;
                 end
                 repeat (9) begin

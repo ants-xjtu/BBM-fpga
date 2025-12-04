@@ -20,6 +20,7 @@ module buffer_manager #(
     parameter VOQ_DEPTH_WIDTH = 20,
     parameter PD_CELL_NUM = 3,
     parameter PACKED_PD_NUM = 10,
+    parameter PACKED_CELL_NUM = 30,
     parameter STOP_EVICT_TH = 64, // num of cells
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
@@ -102,8 +103,6 @@ module buffer_manager #(
     // start signal
     output reg running
 );
-
-    localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;
 
     // admission control
     wire admission_grant_map [0:PORT_NUM-1];

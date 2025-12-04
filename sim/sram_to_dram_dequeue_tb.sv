@@ -19,14 +19,15 @@ module sram_to_dram_dequeue_tb (
     wire pd_in_rd;
     // sram dequeue
     wire sram_read_to_dram;
+    reg sram_read_to_dram_rd;
     wire [PORT_WIDTH-1:0] sram_dequeue_dram_port;
-    wire [CELL_NUM_WIDTH-1:0] sram_dequeue_dram_cell_num;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer;
     wire sram_read_to_dram_first;
     wire sram_dequeue_dram;
     // start signal
     wire running;
 
+    // make pd
     reg [CELL_NUM_WIDTH-1:0] cell_num_in = 3;
     reg [PORT_WIDTH-1:0] port_in;
     reg location_in = 0;
@@ -50,8 +51,8 @@ module sram_to_dram_dequeue_tb (
         .pd_in_rd(pd_in_rd),
         // sram dequeue
         .sram_read_to_dram(sram_read_to_dram),
+        .sram_read_to_dram_rd(sram_read_to_dram_rd),
         .sram_dequeue_dram_port(sram_dequeue_dram_port),
-        .sram_dequeue_dram_cell_num(sram_dequeue_dram_cell_num),
         .sram_dequeue_dram_start_buffer(sram_dequeue_dram_start_buffer),
         .sram_read_to_dram_first(sram_read_to_dram_first),
         .sram_dequeue_dram(sram_dequeue_dram),
@@ -74,6 +75,7 @@ module sram_to_dram_dequeue_tb (
     initial begin
         rst_n = 0;
         pd_valid_in = 0;
+        sram_read_to_dram_rd = 1;
 
         #11
         rst_n = 1;
@@ -98,6 +100,22 @@ module sram_to_dram_dequeue_tb (
                    #30; 
                 end
                 pd_valid_in = 0;
+                #60;
+                pd_valid_in = 1;
+                port_in = 1;
+                start_buffer_in = 100;
+                #10;
+                pd_valid_in = 0;
+            end
+
+            begin
+                #400
+                repeat (6) begin
+                    sram_read_to_dram_rd = 0;
+                    #10;
+                    sram_read_to_dram_rd = 1;
+                    #10;
+                end
             end
         join
     end
