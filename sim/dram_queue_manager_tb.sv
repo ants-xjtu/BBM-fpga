@@ -9,9 +9,8 @@ module dram_queue_manager_tb (
     parameter PORT_NUM = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter DRAM_BUCKET_ADDR_WIDTH = 16;
-    parameter WBUFFER_ADDR_WIDTH = 8;
     parameter DRAM_VOQ_FIFO_DEPTH = 8;
-    parameter PD_END = WBUFFER_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
+    parameter PD_END = DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
 
     // clock and reset
     reg clk;
@@ -21,7 +20,6 @@ module dram_queue_manager_tb (
     reg [PORT_WIDTH-1:0] dram_enqueue_port;
     reg [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num = 30;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket;
-    reg [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer;
     // dram dequeue
     wire dram_voq_pd_valid_out [0:PORT_NUM-1];
     wire [PD_WIDTH-1:0] dram_voq_pd_out [0:PORT_NUM-1];
@@ -32,13 +30,12 @@ module dram_queue_manager_tb (
     reg [CELL_NUM_WIDTH-1:0] dram_voq_cell_num_out [0:PORT_NUM-1];
     reg [PORT_WIDTH-1:0] dram_voq_port_out [0:PORT_NUM-1];
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_voq_bucket_out [0:PORT_NUM-1];
-    reg [WBUFFER_ADDR_WIDTH-1:0] dram_voq_wbuffer_out [0:PORT_NUM-1];
     reg location [0:PORT_NUM-1];
 
     integer i;
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            {>>{dram_voq_wbuffer_out[i], dram_voq_bucket_out[i], location[i], dram_voq_port_out[i], dram_voq_cell_num_out[i]}} = dram_voq_pd_out[i][PD_END-1:0];
+            {>>{dram_voq_bucket_out[i], location[i], dram_voq_port_out[i], dram_voq_cell_num_out[i]}} = dram_voq_pd_out[i][PD_END-1:0];
         end
     end
 
@@ -48,7 +45,6 @@ module dram_queue_manager_tb (
         .PORT_NUM(PORT_NUM),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH)
     ) UUT (
         // clock and reset
@@ -59,7 +55,6 @@ module dram_queue_manager_tb (
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
-        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_voq_pd_valid_out(dram_voq_pd_valid_out),
         .dram_voq_pd_out(dram_voq_pd_out),
@@ -94,13 +89,11 @@ module dram_queue_manager_tb (
         fork
             begin
                 dram_enqueue_bucket = 100;
-                dram_enqueue_wbuffer = 10;
                 dram_enqueue_port = 0;
                 dram_enqueue = 1;
                 repeat (PORT_NUM - 1) begin
                     #10
                     dram_enqueue_bucket += 100;
-                    dram_enqueue_wbuffer += 10;
                     dram_enqueue_port += 1;
                     dram_enqueue = 1;
                 end
@@ -110,7 +103,6 @@ module dram_queue_manager_tb (
                 #30;
                 repeat (4) begin
                     dram_enqueue_bucket += 100;
-                    dram_enqueue_wbuffer += 10;
                     dram_enqueue_port = 0;
                     dram_enqueue = 1;
                     #10;

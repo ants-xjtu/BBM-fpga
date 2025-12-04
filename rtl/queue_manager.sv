@@ -12,9 +12,20 @@ module queue_manager #(
     parameter DRAM_VOQ_FIFO_DEPTH = 65536,
     parameter SRAM_VOQ_FIFO_DEPTH = 2048,
     parameter PACKED_PD_NUM = 10,
+    parameter PD_CELL_NUM = 3,
+    parameter PACKED_CELL_NUM = 30,
     parameter VOQ_DEPTH_WIDTH = 20,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14, // 64K buckets
     parameter TCQ = 1
 ) (
+    // debug 
+    output [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1],
+    output [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1],
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_pd_num [0:PORT_NUM-1],
+    output reg d_sram_to_dram_rd [0:PORT_NUM-1],
+    output reg d_port_tx_rd [0:PORT_NUM-1],
+    output reg d_sram_voq_rd [0:PORT_NUM-1],
+    output reg d_sram_voq_valid [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -43,10 +54,7 @@ module queue_manager #(
     input voq_state [0:PORT_NUM-1],
     input [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     // start signal
-    output reg running, // need reset
-    // debug
-    output d_sram_voq_pd_valid [0:PORT_NUM-1],
-    output d_sram_voq_pd_rd [0:PORT_NUM-1]
+    output reg running // need reset
 );
 
     // start signal
@@ -67,9 +75,19 @@ module queue_manager #(
     wire dram_voq_pd_valid [0:PORT_NUM-1];
     wire dram_voq_pd_rd [0:PORT_NUM-1];
 
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1];
+
+    integer i;
     // debug
-    assign d_sram_voq_pd_valid = sram_voq_pd_valid;
-    assign d_sram_voq_pd_rd = sram_voq_pd_rd;
+    assign d_pd_num = pd_num;
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            d_port_tx_rd[i] = sram_voq_pd_to_tx_rd[i];
+            d_sram_to_dram_rd[i] = sram_voq_pd_to_dram_rd[i];
+            d_sram_voq_rd[i] = sram_voq_pd_rd[i];
+            d_sram_voq_valid[i] = sram_voq_pd_valid[i];
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -83,14 +101,11 @@ module queue_manager #(
         end
     end
 
-    integer i;
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            sram_voq_pd_rd[i] = sram_voq_pd_to_dram_rd[i] & sram_voq_pd_to_tx_rd[i];
+            sram_voq_pd_rd[i] = sram_voq_pd_to_dram_rd[i] || sram_voq_pd_to_tx_rd[i];
         end
     end
-
-    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1];
 
     sram_queue_manager #(
         .PD_WIDTH(PD_WIDTH),
@@ -152,8 +167,11 @@ module queue_manager #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
+        .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .TCQ(TCQ)
     ) sram_to_dram_credit_scheduler_i (
+        // debug
+        .d_dram_voq_balance(d_dram_voq_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -178,12 +196,15 @@ module queue_manager #(
         .PD_WIDTH(PD_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) port_tx_credit_scheduler_i (
+        // debug
+        .d_egress_queue_balance(d_egress_queue_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

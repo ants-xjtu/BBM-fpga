@@ -55,24 +55,9 @@ module dram_control_unit_tb (
     wire increase_wbuffer_credit;
     // start signal
     wire running;
-
-    // wire d_wbuffer_read_en;
-    // wire [CELL_WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr;
-    // wire d_rdata_wbuffer_meta_valid;
-    // wire d_rdata_wbuffer_data_valid;
-    // wire d_rdata_wbuffer_rd;
-
-    // wire d_dram_write_running;
-    // wire d_dram_read_running;
-    // wire d_wbuffer_read_running;
-    // wire d_read_data_wbuffer_running;
-    // wire d_read_meta_wbuffer_running;
-    // wire d_read_data_dram_running;
-    // wire d_read_meta_dram_running;
-    // wire d_scheduler_running;
-    // wire d_wbuffer_running;
-    // wire d_dram_cell_arbitrator_running;
-    // wire d_internal_running;
+    // debug
+    wire [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr;
 
     // request out
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
@@ -103,6 +88,9 @@ module dram_control_unit_tb (
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH)
     ) UUT (
+        // debug
+        .d_next_wbuffer_addr(d_next_wbuffer_addr),
+        .d_wbuffer_read_addr(d_wbuffer_read_addr),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -137,23 +125,6 @@ module dram_control_unit_tb (
         .increase_wbuffer_credit(increase_wbuffer_credit),
         // start signal
         .running(running)
-        // debug
-        // .d_wbuffer_read_addr(d_wbuffer_read_addr),
-        // .d_wbuffer_read_en(d_wbuffer_read_en),
-        // .d_rdata_wbuffer_rd(d_rdata_wbuffer_rd),
-        // .d_rdata_wbuffer_meta_valid(d_rdata_wbuffer_meta_valid),
-        // .d_rdata_wbuffer_data_valid(d_rdata_wbuffer_data_valid)
-        // .d_dram_write_running(d_dram_write_running),
-        // .d_dram_read_running(d_dram_read_running),
-        // .d_wbuffer_read_running(d_wbuffer_read_running),
-        // .d_read_data_wbuffer_running(d_read_data_wbuffer_running),
-        // .d_read_meta_wbuffer_running(d_read_meta_wbuffer_running),
-        // .d_read_data_dram_running(d_read_data_dram_running),
-        // .d_read_meta_dram_running(d_read_meta_dram_running),
-        // .d_scheduler_running(d_scheduler_running),
-        // .d_wbuffer_running(d_wbuffer_running),
-        // .d_dram_cell_arbitrator_running(d_dram_cell_arbitrator_running),
-        // .d_internal_running(d_internal_running) 
     );
 
     always begin

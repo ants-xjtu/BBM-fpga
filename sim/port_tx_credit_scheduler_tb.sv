@@ -7,12 +7,11 @@ module port_tx_credit_scheduler_tb (
     parameter PORT_NUM = 4;
     parameter PORT_WIDTH = 4;
     parameter PD_WIDTH = 40;
-    parameter WBUFFER_ADDR_WIDTH = 8;
-    parameter SRAM_READ_REQ_FIFO_DEPTH = 32;
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 256;
-    parameter PREFETCH_ADDR_WIDTH = 10;
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536;
-    parameter PACKED_CELL_NUM = 12;
+    parameter PREFETCH_ADDR_WIDTH = 6;
+    parameter CELL_NUM_WIDTH = 5;
+    parameter VOQ_DEPTH_WIDTH = 20;
+    parameter PACKED_CELL_NUM = 6;
+    parameter PD_CELL_NUM = 3;
 
     // clock and reset
     reg clk;
@@ -28,36 +27,163 @@ module port_tx_credit_scheduler_tb (
     wire [PD_WIDTH-1:0] port_tx_pd;
     wire port_tx_pd_valid;
     reg port_tx_pd_rd;
+    // voq state
+    reg voq_state [0:PORT_NUM-1];
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1];
     // credit
-    reg [PREFETCH_ADDR_WIDTH:0] port_tx_credit [0:PORT_NUM-1];
-    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit;
-    reg [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit;
-    wire decrease_port_tx_credit [0:PORT_NUM-1];
-    wire [PREFETCH_ADDR_WIDTH:0] port_tx_credit_consumed [0:PORT_NUM-1]; 
-    wire decrease_sram_read_to_tx_credit;
-    wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_tx_credit_consumed;
-    wire decrease_dram_read_to_tx_credit;
-    wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_to_tx_credit_consumed;
-    wire decrease_dram_voq_balance [0:PORT_NUM-1];
-    wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_consumed [0:PORT_NUM-1];
-    // queue state
-    reg [1:0] sram_voq_state [0:PORT_NUM-1];
+    reg increase_egress_queue_credit [0:PORT_NUM-1];
     // start signal
     wire running;
     // debug
-    wire [1:0] d_voq;
+    wire [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1];
+    wire d_port_can_be_scheduled [0:PORT_NUM-1];
+    wire [PORT_WIDTH-1:0] d_next_gnt;
+    wire [PORT_WIDTH-1:0] d_last_gnt;
+ 
+    localparam PD_ID_WIDTH = 16;
+
+    // make pd
+    reg [PORT_WIDTH-1:0] sram_pd_port_in [0:PORT_NUM-1];
+    reg [CELL_NUM_WIDTH-1:0] sram_pd_cell_num_in [0:PORT_NUM-1];
+    reg [PD_ID_WIDTH-1:0] sram_pd_id_in [0:PORT_NUM-1];
+    reg sram_pd_location_in [0:PORT_NUM-1];
+
+    reg [PORT_WIDTH-1:0] dram_pd_port_in [0:PORT_NUM-1];
+    reg [CELL_NUM_WIDTH-1:0] dram_pd_cell_num_in [0:PORT_NUM-1];
+    reg [PD_ID_WIDTH-1:0] dram_pd_id_in [0:PORT_NUM-1];
+    reg dram_pd_location_in [0:PORT_NUM-1];
+
+    reg [3:0] pd_num_per_port [0:PORT_NUM-1];
+    reg [3:0] pd_num_cnt [0:PORT_NUM-1];
+
+    // pd out
+    wire pd_location;
+    reg pd_location_reg;
+    reg pd_valid_reg;
+    reg [CELL_NUM_WIDTH-1:0] cell_cnt;
+    assign pd_location = port_tx_pd[CELL_NUM_WIDTH + PORT_WIDTH + PD_ID_WIDTH];
+
+    integer i;
+
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            sram_voq_pd_in[i] = {sram_pd_location_in[i], sram_pd_id_in[i], sram_pd_port_in[i], sram_pd_cell_num_in[i]};
+            dram_voq_pd_in[i] = {dram_pd_location_in[i], dram_pd_id_in[i], dram_pd_port_in[i], dram_pd_cell_num_in[i]};
+        end
+    end
+
+    localparam STABLE = 0;
+    localparam CONGEST = 1;
+
+    localparam SRAM = 0;
+    localparam DRAM = 1;
+
+    // control pd
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                pd_num_per_port[i] <= 7;
+                pd_num_cnt[i] <= 0;
+
+                sram_pd_id_in[i] <= i * 100;
+                dram_pd_id_in[i] <= i * 100;
+                
+                sram_pd_port_in[i] <= i;
+                dram_pd_port_in[i] <= i;
+
+                sram_pd_cell_num_in[i] <= PD_CELL_NUM;
+                dram_pd_cell_num_in[i] <= PACKED_CELL_NUM;
+
+                sram_voq_pd_valid_in[i] <= 0;
+                dram_voq_pd_valid_in[i] <= 0;
+
+                sram_pd_location_in[i] <= SRAM;
+                dram_pd_location_in[i] <= DRAM;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (voq_state[i] == STABLE && dram_voq_len[i] == 0) begin
+                    if (pd_num_cnt[i] == 0) begin
+                        sram_voq_pd_valid_in[i] <= 1;
+                    end
+                end
+                else begin
+                    dram_voq_pd_valid_in[i] <= 1;
+                end
+
+                if (sram_voq_pd_valid_in[i] && sram_voq_pd_rd_in[i]) begin
+                    if (pd_num_cnt[i] < pd_num_per_port[i]) begin
+                        pd_num_cnt[i] <= pd_num_cnt[i] + 1;
+                        sram_pd_id_in[i] <= sram_pd_id_in[i] + 1;
+                    end 
+                    else begin
+                        sram_voq_pd_valid_in[i] <= 0;
+                    end
+                end
+            
+                if (dram_voq_pd_valid_in[i] && dram_voq_pd_rd_in[i]) begin
+                    if (pd_num_cnt[i] < pd_num_per_port[i]) begin
+                        pd_num_cnt[i] <= pd_num_cnt[i] + 1;
+                        dram_pd_id_in[i] <= dram_pd_id_in[i] + 1;
+                    end
+                    else begin
+                        dram_voq_pd_valid_in[i] <= 0;
+                    end
+                end
+            end
+        end
+    end
+
+    // port tx control
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            port_tx_pd_rd <= 1;
+            cell_cnt <= 0;
+        end
+        else begin
+            if (pd_valid_reg) begin
+                cell_cnt <= cell_cnt + 1;
+                if (pd_location == SRAM && cell_cnt == PD_CELL_NUM - 1) begin
+                    cell_cnt <= 0;
+                    port_tx_pd_rd <= 1;
+                end
+                else if (pd_location == DRAM && cell_cnt == PACKED_CELL_NUM - 1) begin
+                    cell_cnt <= 0;
+                    port_tx_pd_rd <= 1;
+                end
+            end
+
+            if (port_tx_pd_rd) begin
+                if (port_tx_pd_valid) begin
+                    pd_valid_reg <= 1;
+                    pd_location_reg <= pd_location;
+                    cell_cnt <= cell_cnt + 1;
+                    port_tx_pd_rd <= 0;
+                end
+                else begin
+                    pd_valid_reg <= 0;
+                    cell_cnt <= 0;
+                end
+            end
+        end
+    end
 
     port_tx_credit_scheduler #(
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .PD_WIDTH(PD_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
-        .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM)
     ) UUT (
+        // debug
+        .d_egress_queue_balance(d_egress_queue_balance),
+        .d_port_can_be_scheduled(d_port_can_be_scheduled),
+        .d_next_gnt(d_next_gnt),
+        .d_last_gnt(d_last_gnt),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -72,24 +198,13 @@ module port_tx_credit_scheduler_tb (
         .port_tx_pd(port_tx_pd),
         .port_tx_pd_valid(port_tx_pd_valid),
         .port_tx_pd_rd(port_tx_pd_rd),
+        // voq state
+        .voq_state(voq_state),
+        .dram_voq_len(dram_voq_len),
         // credit
-        .port_tx_credit(port_tx_credit),
-        .sram_read_to_tx_credit(sram_read_to_tx_credit),
-        .dram_read_to_tx_credit(dram_read_to_tx_credit),
-        .decrease_port_tx_credit(decrease_port_tx_credit),
-        .port_tx_credit_consumed(port_tx_credit_consumed),
-        .decrease_sram_read_to_tx_credit(decrease_sram_read_to_tx_credit),
-        .sram_read_to_tx_credit_consumed(sram_read_to_tx_credit_consumed),
-        .decrease_dram_read_to_tx_credit(decrease_dram_read_to_tx_credit),
-        .dram_read_to_tx_credit_consumed(dram_read_to_tx_credit_consumed),
-        .decrease_dram_voq_balance(decrease_dram_voq_balance),
-        .dram_voq_balance_consumed(dram_voq_balance_consumed),
-        // queue state
-        .sram_voq_state(sram_voq_state),
+        .increase_egress_queue_credit(increase_egress_queue_credit),
         // start signal
-        .running(running),
-        // debug
-        .d_voq(d_voq)
+        .running(running)
     );
 
     always begin
@@ -104,165 +219,55 @@ module port_tx_credit_scheduler_tb (
         $dumpvars(0, port_tx_credit_scheduler_tb);
     end
 
-    localparam SRAM = 2'b00;
-    localparam CONGEST = 2'b01;
-    localparam DRAM = 2'b10;
-
-    integer i;
     initial begin
         rst_n = 0;
         for (i = 0; i < PORT_NUM; i++) begin
-            sram_voq_pd_valid_in[i] = 0;
-            sram_voq_state[i] = SRAM;
-            dram_voq_pd_valid_in[i] = 0;
-            port_tx_credit[i] = 16;
-            sram_voq_pd_in[i] = 0;
-            dram_voq_pd_in[i] = 0;
+            voq_state[i] = STABLE;
+            dram_voq_len[i] = 0;
+
+            increase_egress_queue_credit[i] = 0;
         end
         port_tx_pd_rd = 1;
-        sram_read_to_tx_credit = 16;
-        dram_read_to_tx_credit = 16;
 
         #11;
         rst_n = 1;
         
         #10;
         fork
-            // pd in
+            // voq state
             begin
-                sram_voq_pd_valid_in[0] = 1;
-                sram_voq_pd_in[0] = 100;
-                
-                sram_voq_pd_valid_in[1] = 1;
-                sram_voq_pd_in[1] = 200;
-
-                sram_voq_pd_valid_in[2] = 1;
-                sram_voq_pd_in[2] = 300;
-
-                sram_voq_pd_valid_in[3] = 1;
-                sram_voq_pd_in[3] = 400;
-
-                #10;
-                sram_voq_pd_valid_in[0] = 1;
-                sram_voq_pd_in[0] = 500;
-
-                sram_voq_pd_valid_in[1] = 1;
-                sram_voq_pd_in[1] = 600;
-
-                sram_voq_pd_valid_in[2] = 1;
-                sram_voq_pd_in[2] = 700;
-
-                sram_voq_pd_valid_in[3] = 1;
-                sram_voq_pd_in[3] = 800;
-
-                dram_voq_pd_valid_in[3] = 1;
-                dram_voq_pd_in[3] = 1200;
-
-                #30;
-                sram_voq_pd_valid_in[0] = 1;
-                sram_voq_pd_in[0] = 900;
-
-                dram_voq_pd_valid_in[3] = 0;
-                dram_voq_pd_in[3] = 0;
-
-                #30;
-                sram_voq_pd_valid_in[1] = 1;
-                sram_voq_pd_in[1] = 1000;
-
-                #30;
-                sram_voq_pd_valid_in[1] = 1;
-                sram_voq_pd_in[1] = 1100;
-
-                sram_voq_pd_valid_in[2] = 0;
-                sram_voq_pd_in[2] = 0;
-
-                #30;
-                sram_voq_pd_valid_in[1] = 1;
-                sram_voq_pd_in[1] = 1300;
-
-                sram_voq_pd_valid_in[3] = 0;
-                sram_voq_pd_in[3] = 0;
-
-                #30;
-                sram_voq_pd_valid_in[0] = 1;
-                sram_voq_pd_in[0] = 1500;
-
-                sram_voq_pd_valid_in[1] = 0;
-
-                #180;
-                sram_voq_pd_valid_in[0] = 0;
-
+                #50;
+                voq_state[1] = CONGEST;
+                #400;
+                voq_state[1] = STABLE;
             end
 
-            // pd rd
+            // dram voq len
             begin
-                #10;
-                repeat (4) begin
-                    port_tx_pd_rd = 0;
-                    #20;
-                    port_tx_pd_rd = 1;
-                    #10;
-                end
-                
-                repeat (2) begin
-                    port_tx_pd_rd = 0;
-                    #20;
-                    port_tx_pd_rd = 1;
-                    #10;
-                end
-
-                repeat (1) begin
-                    port_tx_pd_rd = 0;
-                    #110;
-                    port_tx_pd_rd = 1;
-                    #10;
-                end
-
-                #30;
-                repeat (1) begin
-                    port_tx_pd_rd = 0;
-                    #20;
-                    port_tx_pd_rd = 1;
-                    #10;
-                end
+                #100;
+                dram_voq_len[1] = 18;
+                #400;
+                dram_voq_len[1] = 0;
             end
 
             // credit
             begin
-                #40;
-                port_tx_credit[0] -= 3; // 13
-                sram_read_to_tx_credit -= 3; // 13
-                #30;
-                port_tx_credit[1] -= 3; // 13
-                sram_read_to_tx_credit -= 3; // 10
-                #30;
-                port_tx_credit[2] -= 3; // 13
-                sram_read_to_tx_credit -= 3; // 7
-                #30;
-                port_tx_credit[3] -= 3; // 13
-                sram_read_to_tx_credit -= 3; // 4
-                #30;
-                port_tx_credit[0] -= 3; // 10
-                #30;
-                port_tx_credit[2] -= 3; // 10
-                sram_read_to_tx_credit -= 3; // 1
-                #120;
-                port_tx_credit[0] -= 12; // 1
-                dram_read_to_tx_credit -= 3;  // 13
-                #30;
-                sram_read_to_tx_credit += 3; // 4
-                #30;
-                sram_read_to_tx_credit += 3; // 7
-                #30;
-                sram_read_to_tx_credit += 3; // 10
-            end
-
-            // queue state
-            begin
-                #70;
-                sram_voq_state[1] = CONGEST;
-                #60;
-                sram_voq_state[3] = DRAM;
+                #200;
+                repeat (20) begin
+                    increase_egress_queue_credit[0] = 1;
+                    #10;
+                    increase_egress_queue_credit[0] = 0;
+                    increase_egress_queue_credit[1] = 1;
+                    #10;
+                    increase_egress_queue_credit[1] = 0;
+                    increase_egress_queue_credit[2] = 1;
+                    #10;
+                    increase_egress_queue_credit[2] = 0;
+                    increase_egress_queue_credit[3] = 1;
+                    #10;
+                    increase_egress_queue_credit[3] = 0;
+                    increase_egress_queue_credit[0] = 1;
+                end
             end
         join
     end

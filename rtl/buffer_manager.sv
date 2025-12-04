@@ -100,13 +100,7 @@ module buffer_manager #(
     input increase_cell_tx_fifo_credit,
     output increase_dram_voq_credit [0:PORT_NUM-1],
     // start signal
-    output reg running,
-    // debug
-    output d_sram_packet_buffer_running,
-    output d_dram_packet_buffer_running,
-    output d_congestion_manager_running,
-    output [SRAM_ADDR_WIDTH-1:0] d_sram_write_addr,
-    output [SRAM_ADDR_WIDTH-1:0] d_last_free_addr
+    output reg running
 );
 
     localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;
@@ -141,10 +135,6 @@ module buffer_manager #(
     wire sram_packet_buffer_running;
     wire dram_packet_buffer_running;
     wire congestion_manager_running;
-
-    assign d_sram_packet_buffer_running = sram_packet_buffer_running;
-    assign d_dram_packet_buffer_running = dram_packet_buffer_running;
-    assign d_congestion_manager_running = congestion_manager_running;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -220,10 +210,7 @@ module buffer_manager #(
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         // start signal
-        .running(sram_packet_buffer_running),
-        // debug
-        .d_sram_write_addr(d_sram_write_addr),
-        .d_last_free_addr(d_last_free_addr)
+        .running(sram_packet_buffer_running)
     );
 
     dram_packet_buffer #(
@@ -276,8 +263,6 @@ module buffer_manager #(
         .rdata_in(rdata_in),
         .rdata_valid_in(rdata_valid_in),
         .rdata_rd_in(rdata_rd_in),
-        // congestion manager
-        .free_dram_bucket(free_dram_bucket),
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_dram_voq_credit(increase_dram_voq_credit),

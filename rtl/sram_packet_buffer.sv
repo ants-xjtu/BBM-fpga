@@ -229,6 +229,8 @@ module sram_packet_buffer #(
     sram_data_distribution #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
+        .CELL_ID_WIDTH(CELL_ID_WIDTH),
+        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .TCQ(TCQ)
     ) sram_data_distribution_i (
         // clock and reset

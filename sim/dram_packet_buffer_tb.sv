@@ -59,14 +59,8 @@ module dram_packet_buffer_tb (
     wire increase_dram_voq_credit [0:PORT_NUM-1];
     // start signal
     wire running;
-
     // debug
-    wire d_dram_enqueue_running;
-    wire d_dram_dequeue_running;
-    wire d_dram_control_running;
-    wire d_dram_bucket_list_running;
-    wire d_dram_bucket_ref_cnt_running;
-    wire d_dram_load_balance_running;
+    wire d_free_dram_bucket;
 
     reg req_type;
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
@@ -88,6 +82,8 @@ module dram_packet_buffer_tb (
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM)
     ) UUT (
+        // debug
+        .d_free_dram_bucket(d_free_dram_bucket),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -126,13 +122,6 @@ module dram_packet_buffer_tb (
         .increase_dram_voq_credit(increase_dram_voq_credit),
         // start signal
         .running(running)
-        // debug
-        // .d_dram_enqueue_running(d_dram_enqueue_running),
-        // .d_dram_dequeue_running(d_dram_dequeue_running),
-        // .d_dram_control_running(d_dram_control_running),
-        // .d_dram_bucket_list_running(d_dram_bucket_list_running),
-        // .d_dram_bucket_ref_cnt_running(d_dram_bucket_ref_cnt_running),
-        // .d_dram_load_balance_running(d_dram_load_balance_running)
     );
 
     always @(posedge clk) begin

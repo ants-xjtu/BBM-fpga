@@ -17,6 +17,9 @@ module dram_control_unit #(
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
     parameter TCQ = 1
 )(
+    // debug
+    output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
     // clock and reset
     input clk,
     input rst_n,
@@ -50,23 +53,7 @@ module dram_control_unit #(
     // sram to dram credit send
     output increase_wbuffer_credit,
     // start signal
-    output reg running,
-    // debug
-    output d_wbuffer_read_en,
-    output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
-    output d_rdata_wbuffer_data_valid,
-    output d_rdata_wbuffer_meta_valid,
-    output d_rdata_wbuffer_rd,
-    output d_dram_write_running,
-    output d_dram_read_running,
-    output d_wbuffer_read_running,
-    output d_read_data_wbuffer_running,
-    output d_read_meta_wbuffer_running,
-    output d_read_data_dram_running,
-    output d_read_meta_dram_running,
-    output d_scheduler_running,
-    output d_wbuffer_running,
-    output d_dram_cell_arbitrator_running
+    output reg running
     );
 
     localparam DRAM_WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
@@ -122,7 +109,7 @@ module dram_control_unit #(
     wire read_meta_fifo_dram_wdata_valid;
     wire read_meta_fifo_dram_rdata_valid;
     reg read_meta_fifo_dram_rdata_rd;
-    wire [CELL_DATA_WIDTH-1:0] read_meta_fifo_dram_rdata;
+    wire [DRAM_READ_META_WIDTH-1:0] read_meta_fifo_dram_rdata;
 
     // read data out
     reg [DRAM_READ_META_WIDTH-1:0] read_meta_reg;
@@ -135,6 +122,10 @@ module dram_control_unit #(
     wire scheduler_running;
     wire wbuffer_running;
 
+    // debug
+    assign d_next_wbuffer_addr = next_wbuffer_addr;
+    assign d_wbuffer_read_addr = wbuffer_read_addr;
+
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= #TCQ 0;
@@ -144,18 +135,6 @@ module dram_control_unit #(
                 scheduler_running;
         end
     end 
-
-    // debug
-    // assign d_wbuffer_running = wbuffer_running;
-    // assign d_dram_write_running = dram_write_running;
-    // assign d_dram_read_running = dram_read_running;
-    // assign d_wbuffer_read_running = wbuffer_read_running;
-    // assign d_read_data_dram_running = read_data_dram_running;
-    // assign d_read_meta_dram_running = read_meta_dram_running;
-    // assign d_scheduler_running = scheduler_running;
-    // assign d_wbuffer_read_en = wbuffer_read_en;
-    // assign d_wbuffer_read_addr = wbuffer_read_addr;
-    // assign d_rdata_wbuffer_rd = rdata_from_wbuffer_rd;
 
     assign req_out = {req_dram_addr, req_type};
 
@@ -260,7 +239,7 @@ module dram_control_unit #(
         .rd_en(wbuffer_read_en),
         .r_addr(wbuffer_read_addr),
         .r_data(wbuffer_read_data),
-        .wr_en(wr_en & wreq_in_rd),
+        .wr_en(wr_en),
         .w_data(wdata_in),
         .w_addr(next_wbuffer_addr),
         .next_free_addr(next_wbuffer_addr),

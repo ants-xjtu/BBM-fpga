@@ -8,8 +8,12 @@ module sram_to_dram_credit_scheduler #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 18,
     parameter SRAM_VOQ_FIFO_DEPTH = 2048,
     parameter PACKED_PD_NUM = 10,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14, // 64K buckets
     parameter TCQ = 1
 ) (
+    // debug
+    output [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1],
+    output d_decrease_dram_voq_credit [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -33,8 +37,6 @@ module sram_to_dram_credit_scheduler #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    localparam MAX_DRAM_VOQ_DEPTH = 1 << 14;
-
     // credit
     reg [$clog2(MAX_DRAM_VOQ_DEPTH):0] dram_voq_balance [0:PORT_NUM-1];
 
@@ -46,6 +48,7 @@ module sram_to_dram_credit_scheduler #(
     // internal reg
     // need reset
     reg [3:0] cnt;
+    reg [3:0] batch_cnt [0:PORT_NUM-1];
     reg pd_valid_in_reg [0:PORT_NUM-1];
     reg [PORT_WIDTH-1:0] last_gnt;
     reg [PORT_WIDTH-1:0] current_turn;
@@ -54,22 +57,35 @@ module sram_to_dram_credit_scheduler #(
     reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
 
     reg [PORT_WIDTH:0] next_gnt;
+    reg port_fetch_next_pd [0:PORT_NUM-1];
 
     integer i;
     
+    // debug
+    assign d_dram_voq_balance = dram_voq_balance;
+    assign d_decrease_dram_voq_credit = decrease_dram_voq_credit;
+
     // credit manager
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            decrease_dram_voq_credit[i] = port_can_be_scheduled[i] && port_fetch_next_pd[i] && (batch_cnt[i] == PACKED_PD_NUM - 1);
+        end
+    end
+
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                dram_voq_balance[i] <= #TCQ 0;
+                dram_voq_balance[i] <= #TCQ MAX_DRAM_VOQ_DEPTH - 1;
             end
         end
         else begin
-            if (increase_dram_voq_credit[i] && ~decrease_dram_voq_credit[i]) begin
-                dram_voq_balance[i] <= #TCQ dram_voq_balance[i] + 1;
-            end
-            else if (~increase_dram_voq_credit[i] && decrease_dram_voq_credit[i]) begin
-                dram_voq_balance[i] <= #TCQ dram_voq_balance[i] - 1;
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (increase_dram_voq_credit[i] && ~decrease_dram_voq_credit[i]) begin
+                    dram_voq_balance[i] <= #TCQ dram_voq_balance[i] + 1;
+                end
+                else if (~increase_dram_voq_credit[i] && decrease_dram_voq_credit[i]) begin
+                    dram_voq_balance[i] <= #TCQ dram_voq_balance[i] - 1;
+                end
             end
         end
     end
@@ -78,12 +94,29 @@ module sram_to_dram_credit_scheduler #(
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             if (voq_state[i] == CONGEST) begin
-                sram_to_dram_credit_grant[i] = (dram_voq_balance[i] < MAX_DRAM_VOQ_DEPTH);
-                port_can_be_scheduled[i] = pd_valid_in[i] & sram_to_dram_credit_grant[i] & (pd_num[i] >= PACKED_PD_NUM);
+                sram_to_dram_credit_grant[i] = (dram_voq_balance[i] > 0);
             end
             else begin
                 sram_to_dram_credit_grant[i] = 0;
-                port_can_be_scheduled[i] = 0;
+            end
+        end
+    end
+
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (batch_cnt[i] == 0) begin
+                // start new batch
+                if (voq_state[i] == CONGEST) begin
+                    port_can_be_scheduled[i] = pd_valid_in[i] & sram_to_dram_credit_grant[i] & (pd_num[i] >= PACKED_PD_NUM);
+                end
+                else begin
+                    port_can_be_scheduled[i] = 0;
+                end
+            end
+            else begin
+                // last batch does not stop
+                // voq must have pkts
+                port_can_be_scheduled[i] = 1;
             end
         end
     end
@@ -91,16 +124,27 @@ module sram_to_dram_credit_scheduler #(
     // back pressure
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (voq_state[i] == STABLE) begin
-                pd_rd_in[i] = 0;
-            end
-            else begin
-                if (~pd_valid_in_reg[i]) begin
-                    pd_rd_in[i] = 1;
+            if (batch_cnt[i] == 0) begin
+                if (voq_state[i] == STABLE) begin
+                    pd_rd_in[i] = 0;
                 end
                 else begin
-                    pd_rd_in[i] = sram_to_dram_pd_rd & port_can_be_scheduled[i];
+                    pd_rd_in[i] = port_fetch_next_pd[i] && port_can_be_scheduled[i];
                 end
+            end
+            else begin
+                pd_rd_in[i] = port_fetch_next_pd[i] && port_can_be_scheduled[i];
+            end
+        end
+    end
+
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            if (~pd_valid_in_reg[i]) begin
+                port_fetch_next_pd[i] = 1;
+            end
+            else begin
+                port_fetch_next_pd[i] = (next_gnt == i) && sram_to_dram_pd_rd;
             end
         end
     end
@@ -113,7 +157,7 @@ module sram_to_dram_credit_scheduler #(
 
     always @(*) begin
         found = 0;
-        next_gnt = PORT_NUM;
+        next_gnt = 0;
 
         if (last_pkt_tx_done) begin
             for (i = 0; i < PORT_NUM; i++) begin
@@ -126,16 +170,18 @@ module sram_to_dram_credit_scheduler #(
         end
         else begin
             found = 1;
-            next_gnt = turn;
+            next_gnt = current_turn;
         end
     end
 
+    // fetch next pd
     always @(posedge clk) begin
         if (~rst_n) begin
             last_pkt_tx_done <= #TCQ 1;
             cnt <= #TCQ 0;
             for (i = 0; i < PORT_NUM; i++) begin
                 pd_valid_in_reg[i] <= #TCQ 0;
+                batch_cnt[i] <= #TCQ 0;
             end
             last_gnt <= #TCQ PORT_NUM - 1;
             current_turn <= #TCQ 0;
@@ -157,10 +203,14 @@ module sram_to_dram_credit_scheduler #(
             end
 
             for (i = 0; i < PORT_NUM; i++) begin
-                if (pd_rd_in[i]) begin
+                if (port_fetch_next_pd[i]) begin
                     if (port_can_be_scheduled[i]) begin
                         pd_valid_in_reg[i] <= #TCQ 1;
                         pd_in_reg[i] <= #TCQ pd_in[i];
+                        batch_cnt[i] <= batch_cnt[i] + 1;
+                        if (batch_cnt[i] == PACKED_PD_NUM-1) begin
+                            batch_cnt[i] <= 0;
+                        end
                     end
                     else begin
                         pd_valid_in_reg[i] <= #TCQ 0;

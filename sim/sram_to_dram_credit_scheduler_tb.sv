@@ -8,11 +8,12 @@ module sram_to_dram_credit_scheduler_tb (
     parameter PORT_WIDTH = 4;
     parameter PD_WIDTH = 40;
     parameter CELL_NUM_WIDTH = 5;
-    parameter WBUFFER_ADDR_WIDTH = 8;
-    parameter SRAM_READ_REQ_FIFO_DEPTH = 32;
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536;
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16;
-    parameter PACKED_CELL_NUM = 12;
+    parameter WBUFFER_ADDR_WIDTH = 6;
+    parameter DRAM_BUCKET_ADDR_WIDTH = 4;
+    parameter SRAM_VOQ_FIFO_DEPTH = 32;
+    parameter PACKED_PD_NUM = 2;
+    parameter PD_CELL_NUM = 3;
+    parameter MAX_DRAM_VOQ_DEPTH = 3;
 
     // clock and reset
     reg clk;
@@ -20,26 +21,105 @@ module sram_to_dram_credit_scheduler_tb (
     // pd in
     reg [PD_WIDTH-1:0] pd_in [0:PORT_NUM-1];
     reg pd_valid_in [0:PORT_NUM-1];
+    reg [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1];
     wire pd_rd_in [0:PORT_NUM-1];
     // pd out
     wire [PD_WIDTH-1:0] sram_to_dram_pd;
     wire sram_to_dram_pd_valid;
     reg sram_to_dram_pd_rd;
     // credit
-    reg [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit;
-    reg [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit;
-    wire decrease_sram_to_dram_credit;
-    wire [WBUFFER_ADDR_WIDTH:0] sram_to_dram_credit_consumed;
-    wire decrease_sram_read_to_dram_credit;
-    wire [$clog2(SRAM_READ_REQ_FIFO_DEPTH):0] sram_read_to_dram_credit_consumed;
-    wire increase_dram_voq_balance [0:PORT_NUM-1];
-    wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_balance_received [0:PORT_NUM-1];
-    reg [DRAM_BUCKET_ADDR_WIDTH:0] free_dram_buckets;
-    wire alloc_dram_bucket;
-    // queue state
-    reg [1:0] sram_voq_state [0:PORT_NUM-1];
+    reg increase_dram_voq_credit [0:PORT_NUM-1];
+    // voq state
+    reg voq_state [0:PORT_NUM-1];
     // start signal
     wire running;
+    // debug
+    wire [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1];
+    wire d_decrease_dram_voq_credit [0:PORT_NUM-1];
+
+    localparam PD_ID_WIDTH = 16;
+
+    // make pd
+    reg [PORT_WIDTH-1:0] pd_port_in [0:PORT_NUM-1];
+    reg [CELL_NUM_WIDTH-1:0] pd_cell_num_in [0:PORT_NUM-1];
+    reg [PD_ID_WIDTH-1:0] pd_id_in [0:PORT_NUM-1];
+
+    reg [4:0] pd_num_per_port [0:PORT_NUM-1];
+    reg [4:0] pd_num_cnt [0:PORT_NUM-1];
+
+    integer i;
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            pd_in[i] = {pd_id_in[i], pd_port_in[i], pd_cell_num_in[i]};
+        end
+    end
+
+    // pd out
+    reg pd_valid_reg;
+    reg [CELL_NUM_WIDTH-1:0] cell_cnt;
+
+    localparam STABLE = 0;
+    localparam CONGEST = 1;
+
+    // control pd
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                pd_num_per_port[i] <= 6;
+                pd_num_cnt[i] <= 0;
+
+                pd_id_in[i] <= i * 100;
+                pd_port_in[i] <= i;
+                pd_cell_num_in[i] <= PD_CELL_NUM;
+                pd_valid_in[i] <= 0;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (pd_num_cnt[i] == 0) begin
+                    pd_valid_in[i] <= 1;
+                end
+                if (pd_valid_in[i] && pd_rd_in[i]) begin
+                    if (pd_num_cnt[i] < pd_num_per_port[i]) begin
+                        pd_num_cnt[i] <= pd_num_cnt[i] + 1;
+                        pd_id_in[i] <= pd_id_in[i] + 1;
+                    end 
+                    else begin
+                        pd_valid_in[i] <= 0;
+                    end
+                end
+            end
+        end
+    end
+
+    // port tx control
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            sram_to_dram_pd_rd <= 1;
+            cell_cnt <= 0;
+        end
+        else begin
+            if (pd_valid_reg) begin
+                cell_cnt <= cell_cnt + 1;
+                if (cell_cnt == PD_CELL_NUM - 1) begin
+                    cell_cnt <= 0;
+                    sram_to_dram_pd_rd <= 1;
+                end
+            end
+
+            if (sram_to_dram_pd_rd) begin
+                if (sram_to_dram_pd_valid) begin
+                    pd_valid_reg <= 1;
+                    cell_cnt <= cell_cnt + 1;
+                    sram_to_dram_pd_rd <= 0;
+                end
+                else begin
+                    pd_valid_reg <= 0;
+                    cell_cnt <= 0;
+                end
+            end
+        end
+    end
 
     sram_to_dram_credit_scheduler #(
         .PORT_NUM(PORT_NUM),
@@ -47,35 +127,31 @@ module sram_to_dram_credit_scheduler_tb (
         .PD_WIDTH(PD_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
-        .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM)
+        .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
+        .PACKED_PD_NUM(PACKED_PD_NUM),
+        .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH)
     ) UUT (
+        // debug
+        .d_dram_voq_balance(d_dram_voq_balance),
+        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
         // pd in
         .pd_in(pd_in),
         .pd_valid_in(pd_valid_in),
+        .pd_num(pd_num),
         .pd_rd_in(pd_rd_in),
         // pd out
         .sram_to_dram_pd(sram_to_dram_pd),
         .sram_to_dram_pd_valid(sram_to_dram_pd_valid),
         .sram_to_dram_pd_rd(sram_to_dram_pd_rd),
         // credit
-        .sram_to_dram_credit(sram_to_dram_credit),
-        .sram_read_to_dram_credit(sram_read_to_dram_credit),
-        .decrease_sram_to_dram_credit(decrease_sram_to_dram_credit),
-        .sram_to_dram_credit_consumed(sram_to_dram_credit_consumed),
-        .decrease_sram_read_to_dram_credit(decrease_sram_read_to_dram_credit),
-        .sram_read_to_dram_credit_consumed(sram_read_to_dram_credit_consumed),
-        .increase_dram_voq_balance(increase_dram_voq_balance),
-        .dram_voq_balance_received(dram_voq_balance_received),
-        .free_dram_buckets(free_dram_buckets),
-        .alloc_dram_bucket(alloc_dram_bucket),
+        .increase_dram_voq_credit(increase_dram_voq_credit),
         // queue state
-        .sram_voq_state(sram_voq_state),
+        .voq_state(voq_state),
+        // start signal
         .running(running)
     );
 
@@ -91,162 +167,93 @@ module sram_to_dram_credit_scheduler_tb (
         $dumpvars(0, sram_to_dram_credit_scheduler_tb);
     end
 
-    localparam SRAM = 2'b00;
-    localparam CONGEST = 2'b01;
-    localparam DRAM = 2'b10;
-
-    integer i;
     initial begin
         rst_n = 0;
+
         for (i = 0; i < PORT_NUM; i++) begin
-           pd_valid_in[i] = 0;
-           sram_voq_state[i] = SRAM; 
+            increase_dram_voq_credit[i] = 0;
+            pd_num[i] = 0;
+            voq_state[i] = STABLE;
         end
-        sram_to_dram_pd_rd = 1;
-        sram_to_dram_credit = 16;
-        sram_read_to_dram_credit = 16;
-        free_dram_buckets = 6;
 
         #11;
         rst_n = 1;
 
         #10;
         fork
-            // pd in
-            begin
-                pd_valid_in[0] = 1;
-                pd_in[0] = 0;
-                
-                pd_valid_in[1] = 1;
-                pd_in[1] = 100;
-
-                pd_valid_in[2] = 1;
-                pd_in[2] = 200;
-
-                pd_valid_in[3] = 1;
-                pd_in[3] = 300;
-
-                #10;
-                pd_valid_in[0] = 0;
-                pd_valid_in[2] = 0;
-                pd_valid_in[3] = 0;
-
-                pd_valid_in[1] = 1; // 1
-                pd_in[1] = 400;
-
-                #10;
-                pd_valid_in[1] = 1; // 2
-                pd_in[1] = 500;
-
-                pd_valid_in[3] = 1; // 1
-                pd_in[3] = 800;
-
-                pd_valid_in[0] = 1; // 1
-                pd_in[0] = 1200;
-
-                #10;
-                pd_valid_in[0] = 0;
-
-                pd_valid_in[1] = 1; // 3
-                pd_in[1] = 600;
-
-                pd_valid_in[2] = 1;
-                pd_valid_in[2] = 1500;
-
-                pd_valid_in[3] = 1;
-                pd_in[3] = 900;
-
-                #30;
-                pd_valid_in[2] = 0;
-
-                pd_valid_in[1] = 1; // 4
-                pd_in[1] = 700;
-
-                #30;
-                pd_valid_in[1] = 0;
-
-                #130;
-                pd_valid_in[3] = 1;
-                pd_in[3] = 1000;
-
-                #30;
-                pd_valid_in[3] = 1;
-                pd_in[3] = 1100;
-
-                #30;
-                pd_valid_in[3] = 0;
-            end
-
-            // queue state
+            // voq state
             begin
                 #20;
-                sram_voq_state[1] = CONGEST;
-                sram_voq_state[3] = CONGEST;
-
-                #120
-                sram_voq_state[1] = DRAM;
-            
+                voq_state[1] = CONGEST;
+                #400
+                voq_state[1] = STABLE;
             end
 
-            // credit
             begin
-                #60;
-                sram_to_dram_credit -= 3; // 13
-                sram_read_to_dram_credit -= 3; // 13
-                #30;
-                sram_to_dram_credit -= 3; // 10
-                sram_read_to_dram_credit -= 3; // 10
-                #30;
-                sram_to_dram_credit -= 3; // 7
-                sram_read_to_dram_credit -= 3; // 7
-                #30;
-                sram_to_dram_credit -= 3; // 4
-                sram_read_to_dram_credit -= 3; // 4
-                free_dram_buckets -= 1;
-                #10;
-                sram_read_to_dram_credit += 3; // 7
-                #10;
-                sram_read_to_dram_credit += 3; // 10
-                #10;
-                sram_read_to_dram_credit += 2; // 12
-                #30;
-                sram_to_dram_credit += 8; // 12
-                #30;
-                sram_read_to_dram_credit -= 3; // 9
-                sram_to_dram_credit -= 3; // 9
-                #30;
-                sram_read_to_dram_credit -= 3; // 6
-                sram_to_dram_credit -= 3; // 6
-                #30;
-                sram_read_to_dram_credit -= 3; // 3
-                sram_to_dram_credit -= 3; // 3
-                #30;
-                sram_read_to_dram_credit -= 3; // 0
-                sram_to_dram_credit -= 3; // 0
-                free_dram_buckets -= 1;
                 #100;
-                sram_read_to_dram_credit += 16; // 16
-                sram_to_dram_credit += 16; // 16
+                voq_state[3] = CONGEST;
+                #800;
+                voq_state[3] = STABLE;
             end
 
-            // pd rd
+            // pd num
             begin
+                #20;
+                pd_num[1] = 6;
+                #10;
+                pd_num[1] -= 1; // 5
+                #10;
+                pd_num[1] -= 1; // 4
                 #30;
-                repeat (4) begin
-                    sram_to_dram_pd_rd = 0;
-                    #20;
-                    sram_to_dram_pd_rd = 1;
-                    #10;
-                end
+                pd_num[1] -= 1; // 3
+                #30;
+                pd_num[1] -= 1; // 2
+                #320;
+                pd_num[1] -= 1; // 1
+                #10;
+                pd_num[1] -= 1; // 0
+            end
 
-                #70;
-                repeat (4) begin
-                    sram_to_dram_pd_rd = 0;
-                    #20;
-                    sram_to_dram_pd_rd = 1;
-                    #10;
-                end
+            begin
+                #100;
+                pd_num[3] = 5;
+                #30;
+                pd_num[3] -= 1; // 4
+                #30;
+                pd_num[3] -= 1; // 3
+                #30;
+                pd_num[3] -= 1; // 2
+                #30;
+                pd_num[3] -= 1; // 1
+                #420;
+                pd_num[3] += 1; // 2
+                #10;
+                pd_num[3] -= 1; // 1
+                #10;
+                pd_num[3] -= 1; // 0
+            end
 
+            begin
+                #400;
+                // port 1
+                increase_dram_voq_credit[1] = 1;
+                #10;
+                increase_dram_voq_credit[1] = 0;
+                // port 3
+                #50;
+                increase_dram_voq_credit[3] = 1;
+                #10;
+                increase_dram_voq_credit[3] = 0;
+                // port 1
+                #110;
+                increase_dram_voq_credit[1] = 1;
+                #10;
+                increase_dram_voq_credit[1] = 0;
+                // port 3
+                #50;
+                increase_dram_voq_credit[3] = 1;
+                #10;
+                increase_dram_voq_credit[3] = 0;
             end
         join
     end

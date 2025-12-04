@@ -19,6 +19,8 @@ module dram_packet_buffer #(
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
+    // debug
+    output d_free_dram_bucket,
     // clock and reset
     input clk,
     input rst_n,
@@ -57,19 +59,14 @@ module dram_packet_buffer #(
     output increase_wbuffer_credit,
     output reg increase_dram_voq_credit [0:PORT_NUM-1],
     // start signal
-    output reg running,
-    // debug
-    output d_dram_enqueue_running,
-    output d_dram_dequeue_running,
-    output d_dram_control_running,
-    output d_dram_bucket_list_running,
-    output d_dram_bucket_ref_cnt_running
+    output reg running
 );
 
     // dram bucket
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_returned;
     wire alloc_dram_bucket;
+    wire free_dram_bucket;
 
     wire dram_enqueue_in;
     wire [PORT_WIDTH-1:0] dram_dequeue_port_out;
@@ -99,11 +96,7 @@ module dram_packet_buffer #(
     wire dram_bucket_ref_cnt_running;
 
     // debug
-    assign d_dram_enqueue_running = dram_enqueue_running;
-    assign d_dram_dequeue_running = dram_dequeue_running;
-    assign d_dram_control_running = dram_control_running;
-    assign d_dram_bucket_list_running = dram_bucket_list_running;
-    assign d_dram_bucket_ref_cnt_running = dram_bucket_ref_cnt_running;
+    assign d_free_dram_bucket = free_dram_bucket;
 
     always @(posedge clk) begin
         if (~rst_n) begin
