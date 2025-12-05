@@ -204,7 +204,7 @@ module hb_switch (
         .COMPENSATION         ("INTERNAL"), // 内部反馈
         .STARTUP_WAIT         ("FALSE"), // 不等待lock信号
         .DIVCLK_DIVIDE        (MMCM_DIVCLK_DIVIDE), // 1
-        .CLKFBOUT_MULT_F      (MMCM_CLKFBOUT_MULT_F), // 9, 100Mhz x 9 / 1 = 900Mhz
+        .CLKFBOUT_MULT_F      (MMCM_CLKFBOUT_MULT_F), // 10, 100Mhz x 10 / 1 = 900Mhz
         .CLKFBOUT_PHASE       (0.000), // 反馈时钟无相位偏移
         .CLKFBOUT_USE_FINE_PS ("FALSE"), // 反馈时钟无需相位调整
         .CLKOUT0_DIVIDE_F     (MMCM_CLKOUT0_DIVIDE_F), // 125
