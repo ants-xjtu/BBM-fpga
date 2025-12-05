@@ -68,18 +68,7 @@ module traffic_manager #(
     output [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     output voq_state [0:PORT_NUM-1],
     // start signal
-    output reg running, // need reset
-    // debug
-    output d_buffer_manager_running,
-    output d_queue_manager_running,
-    output d_sram_to_dram_dequeue_running,
-    output d_prefetch_buffer_manager_running,
-    output d_sram_to_dram_dequeue,
-    output d_sram_read_to_dram,
-    output d_dram_enqueue,
-    output d_dram_read_en,
-    output d_sram_voq_pd_valid [0:PORT_NUM-1],
-    output d_sram_voq_pd_rd [0:PORT_NUM-1]
+    output reg running // need reset
 );
 
     localparam PACKED_CELL_NUM = PACKED_PD_NUM * PD_CELL_NUM;
@@ -154,16 +143,6 @@ module traffic_manager #(
     wire port_tx_dequeue;
     wire [PD_WIDTH-1:0] pd_to_tx;
     wire pd_to_tx_rd;
-
-    // debug
-    assign d_buffer_manager_running = buffer_manager_running;
-    assign d_queue_manager_running = queue_manager_running;
-    assign d_sram_to_dram_dequeue_running = sram_to_dram_dequeue_running;
-    assign d_prefetch_buffer_manager_running = prefetch_buffer_manager_running;
-    assign d_sram_read_to_dram = sram_read_to_dram;
-    assign d_sram_to_dram_dequeue = sram_to_dram_dequeue;
-    assign d_dram_enqueue = dram_enqueue;
-    assign d_dram_read_en = dram_read_en;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -324,9 +303,7 @@ module traffic_manager #(
         .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),
         // start signal
-        .running(queue_manager_running),
-        .d_sram_voq_pd_valid(d_sram_voq_pd_valid),
-        .d_sram_voq_pd_rd(d_sram_voq_pd_rd)
+        .running(queue_manager_running)
     );
 
     sram_to_dram_dequeue #(
