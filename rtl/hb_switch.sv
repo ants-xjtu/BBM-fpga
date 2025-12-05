@@ -301,7 +301,7 @@ module hb_switch (
     );
 
     // user logic
-    localparam PD_WIDTH = 40;
+    localparam PD_WIDTH = 32;
     localparam CELL_DATA_WIDTH = 4096;
     localparam SRAM_ADDR_WIDTH = 12;
     localparam CELL_NUM_WIDTH = 5;
@@ -317,13 +317,15 @@ module hb_switch (
     localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam RBUFFER_FIFO_DEPTH = 64;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_VOQ_FIFO_DEPTH = 65536;
+    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 14; // 16K PD per port
     localparam SRAM_VOQ_FIFO_DEPTH = 2048;
     localparam PORT_TX_FIFO_DEPTH = 64;
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
     localparam VOQ_DEPTH_WIDTH = 20;
+    localparam MAX_DRAM_VOQ_DEPTH = 1 << 14;
+    localparam STOP_EVICT_TH = 64;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
     localparam MAX_AXI_PORT_NUM = 16;
@@ -439,6 +441,8 @@ module hb_switch (
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PD_CELL_NUM(PD_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
+        .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
+        .STOP_EVICT_TH(STOP_EVICT_TH),
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
