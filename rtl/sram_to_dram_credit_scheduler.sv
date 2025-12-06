@@ -49,12 +49,12 @@ module sram_to_dram_credit_scheduler #(
     // need reset
     reg [3:0] cnt;
     reg [3:0] batch_cnt [0:PORT_NUM-1];
-    reg pd_valid_in_reg [0:PORT_NUM-1];
+    wire pd_valid_in_reg [0:PORT_NUM-1];
     reg [PORT_WIDTH-1:0] last_gnt;
     reg [PORT_WIDTH-1:0] current_turn;
     reg last_pkt_tx_done;
     // do not need reset
-    reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
+    wire [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1];
 
     reg [PORT_WIDTH:0] next_gnt;
     reg port_fetch_next_pd [0:PORT_NUM-1];
@@ -65,10 +65,31 @@ module sram_to_dram_credit_scheduler #(
     assign d_dram_voq_balance = dram_voq_balance;
     assign d_decrease_dram_voq_credit = decrease_dram_voq_credit;
 
+    wire port_rd [0:PORT_NUM-1];
+    genvar j;
+    generate
+        for (j = 0; j < PORT_NUM; j++) begin: voq_pd_skid_buffer_set
+            fwft_fifo #(
+                .DATA_WIDTH(PD_WIDTH),
+                .DEPTH(2),
+                .TYPE("distributed")
+            ) voq_pd_skid_buffer_i (
+                .clk(clk),
+                .rst_n(rst_n),
+                .wdata(pd_in[j]),
+                .wdata_valid(port_can_be_scheduled[j]),
+                .wdata_rd(port_rd[j]),
+                .rdata(pd_in_reg[j]),
+                .rdata_valid(pd_valid_in_reg[j]),
+                .rdata_rd(port_fetch_next_pd[j])
+            );
+        end
+    endgenerate
+
     // credit manager
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            decrease_dram_voq_credit[i] = port_can_be_scheduled[i] && port_fetch_next_pd[i] && (batch_cnt[i] == PACKED_PD_NUM - 1);
+            decrease_dram_voq_credit[i] = port_can_be_scheduled[i] && port_rd[i] && (batch_cnt[i] == PACKED_PD_NUM - 1);
         end
     end
 
@@ -129,11 +150,11 @@ module sram_to_dram_credit_scheduler #(
                     pd_rd_in[i] = 0;
                 end
                 else begin
-                    pd_rd_in[i] = port_fetch_next_pd[i] && port_can_be_scheduled[i];
+                    pd_rd_in[i] = port_rd[i] && port_can_be_scheduled[i];
                 end
             end
             else begin
-                pd_rd_in[i] = port_fetch_next_pd[i] && port_can_be_scheduled[i];
+                pd_rd_in[i] = port_rd[i] && port_can_be_scheduled[i];
             end
         end
     end
@@ -180,7 +201,6 @@ module sram_to_dram_credit_scheduler #(
             last_pkt_tx_done <= #TCQ 1;
             cnt <= #TCQ 0;
             for (i = 0; i < PORT_NUM; i++) begin
-                pd_valid_in_reg[i] <= #TCQ 0;
                 batch_cnt[i] <= #TCQ 0;
             end
             last_gnt <= #TCQ PORT_NUM - 1;
@@ -203,17 +223,12 @@ module sram_to_dram_credit_scheduler #(
             end
 
             for (i = 0; i < PORT_NUM; i++) begin
-                if (port_fetch_next_pd[i]) begin
+                if (port_rd[i]) begin
                     if (port_can_be_scheduled[i]) begin
-                        pd_valid_in_reg[i] <= #TCQ 1;
-                        pd_in_reg[i] <= #TCQ pd_in[i];
                         batch_cnt[i] <= batch_cnt[i] + 1;
                         if (batch_cnt[i] == PACKED_PD_NUM-1) begin
                             batch_cnt[i] <= 0;
                         end
-                    end
-                    else begin
-                        pd_valid_in_reg[i] <= #TCQ 0;
                     end
                 end
             end

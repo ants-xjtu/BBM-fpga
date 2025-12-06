@@ -258,26 +258,9 @@ module congestion_manager #(
         end
     end
 
-    // dram voq depth control
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                dram_voq_len_reg[i] <= #TCQ 0;    
-            end
-        end
-        else begin
-            if (dram_write_en && dram_read_en) begin
-                if (dram_enqueue_port != dram_dequeue_port) begin
-                    dram_voq_len_reg[dram_enqueue_port] <= #TCQ dram_voq_len_reg[dram_enqueue_port] + 1;
-                    dram_voq_len_reg[dram_dequeue_port] <= #TCQ dram_voq_len_reg[dram_dequeue_port] - 1;
-                end
-            end
-            else if (dram_write_en) begin
-                dram_voq_len_reg[dram_enqueue_port] <= #TCQ dram_voq_len_reg[dram_enqueue_port] + 1;
-            end
-            else if (dram_read_en) begin
-                dram_voq_len_reg[dram_dequeue_port] <= #TCQ dram_voq_len_reg[dram_dequeue_port] - 1;
-            end
+    always @(*) begin
+        for (i = 0; i < PORT_NUM; i++) begin
+            dram_voq_len_reg[i] = voq_len_reg[i] - sram_voq_len_reg[i];
         end
     end
 
