@@ -111,7 +111,7 @@ module dram_queue_manager_tb (
             end
 
             begin
-                #40
+                #50
                 dram_voq_pd_rd_out[0] = 0;
                 #10
                 dram_voq_pd_rd_out[1] = 0;

@@ -25,7 +25,7 @@ module sram_queue_manager_tb (
     wire [PD_WIDTH-1:0] sram_voq_pd_out [0:PORT_NUM-1];
     reg sram_voq_pd_rd_out [0:PORT_NUM-1];
     // voq len
-    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1];
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1];
     // start signal
     wire running;
 
@@ -62,7 +62,7 @@ module sram_queue_manager_tb (
         .sram_voq_pd_out(sram_voq_pd_out),
         .sram_voq_pd_rd_out(sram_voq_pd_rd_out),
         // voq len
-        .pd_num(pd_num),
+        .sram_voq_depth(sram_voq_depth),
         // start signal
         .running(running)
     );
@@ -115,7 +115,7 @@ module sram_queue_manager_tb (
             end
 
             begin
-                #40
+                #50
                 sram_voq_pd_rd_out[0] = 0;
                 #10
                 sram_voq_pd_rd_out[1] = 0;

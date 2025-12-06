@@ -19,9 +19,11 @@ module queue_manager #(
     parameter TCQ = 1
 ) (
     // debug 
+    output d_decrease_egress_queue_credit [0:PORT_NUM-1],
+    output d_decrease_dram_voq_credit [0:PORT_NUM-1],
     output [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1],
     output [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1],
-    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_pd_num [0:PORT_NUM-1],
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
     output reg d_sram_to_dram_rd [0:PORT_NUM-1],
     output reg d_port_tx_rd [0:PORT_NUM-1],
     output reg d_sram_voq_rd [0:PORT_NUM-1],
@@ -75,11 +77,13 @@ module queue_manager #(
     wire dram_voq_pd_valid [0:PORT_NUM-1];
     wire dram_voq_pd_rd [0:PORT_NUM-1];
 
-    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1];
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1];
+
+    // debug
+    assign d_sram_voq_depth = sram_voq_depth;
 
     integer i;
-    // debug
-    assign d_pd_num = pd_num;
+
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             d_port_tx_rd[i] = sram_voq_pd_to_tx_rd[i];
@@ -129,7 +133,7 @@ module queue_manager #(
         .sram_voq_pd_out(sram_voq_pd),
         .sram_voq_pd_rd_out(sram_voq_pd_rd),
         // voq len
-        .pd_num(pd_num),
+        .sram_voq_depth(sram_voq_depth),
         // start signal
         .running(sram_queue_manager_running)
     );
@@ -171,6 +175,7 @@ module queue_manager #(
         .TCQ(TCQ)
     ) sram_to_dram_credit_scheduler_i (
         // debug
+        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
         .d_dram_voq_balance(d_dram_voq_balance),
         // clock and reset
         .clk(clk),
@@ -178,7 +183,7 @@ module queue_manager #(
         // pd in
         .pd_in(sram_voq_pd),
         .pd_valid_in(sram_voq_pd_valid),
-        .pd_num(pd_num),
+        .sram_voq_depth(sram_voq_depth),
         .pd_rd_in(sram_voq_pd_to_dram_rd),
         // pd out
         .sram_to_dram_pd(pd_to_dram),
@@ -204,6 +209,7 @@ module queue_manager #(
         .TCQ(TCQ)
     ) port_tx_credit_scheduler_i (
         // debug
+        .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
         .d_egress_queue_balance(d_egress_queue_balance),
         // clock and reset
         .clk(clk),

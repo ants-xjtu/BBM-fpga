@@ -27,13 +27,17 @@ module dram_queue_manager #(
     
     integer j;
 
-    // dram voq
     // need reset
     reg dram_voq_pd_valid_in [0:PORT_NUM-1];
     // do not need reset
     reg [PD_WIDTH-1:0] dram_voq_pd_in [0:PORT_NUM-1] = '{default: 0};
     
     wire dram_voq_pd_rd_in [0:PORT_NUM-1];
+
+    // dram voq
+    wire [PD_WIDTH-1:0] dram_voq_pd [0:PORT_NUM-1];
+    wire dram_voq_pd_valid [0:PORT_NUM-1];
+    wire dram_voq_pd_rd [0:PORT_NUM-1];
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -81,6 +85,26 @@ module dram_queue_manager #(
                 .wdata(dram_voq_pd_in[i]),
                 .wdata_valid(dram_voq_pd_valid_in[i]),
                 .wdata_rd(dram_voq_pd_rd_in[i]),
+                .rdata(dram_voq_pd[i]),
+                .rdata_valid(dram_voq_pd_valid[i]),
+                .rdata_rd(dram_voq_pd_rd[i])
+            );
+        end
+    endgenerate
+
+    generate
+        for (i = 0; i < PORT_NUM; i++) begin: dram_voq_skid_buffer_set
+            fwft_fifo #(
+                .DATA_WIDTH(PD_WIDTH),
+                .DEPTH(2),
+                .TYPE("distributed"),
+                .TCQ(TCQ)  
+            ) dram_voq_skid_buffer_i (
+                .clk(clk),
+                .rst_n(rst_n),
+                .wdata(dram_voq_pd[i]),
+                .wdata_valid(dram_voq_pd_valid[i]),
+                .wdata_rd(dram_voq_pd_rd[i]),
                 .rdata(dram_voq_pd_out[i]),
                 .rdata_valid(dram_voq_pd_valid_out[i]),
                 .rdata_rd(dram_voq_pd_rd_out[i])

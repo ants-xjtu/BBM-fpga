@@ -26,6 +26,9 @@ module buffer_manager #(
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 )(
+    // debug
+    output [SRAM_ADDR_WIDTH:0] d_drop_th,
+    output [SRAM_ADDR_WIDTH:0] d_evict_th,
     // clock and reset
     input clk,
     input rst_n,
@@ -281,6 +284,9 @@ module buffer_manager #(
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .TCQ(TCQ)
     ) congestion_manager_i (
+        // debug
+        .d_drop_th(d_drop_th),
+        .d_evict_th(d_evict_th),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

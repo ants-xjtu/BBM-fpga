@@ -72,6 +72,11 @@ module traffic_manager_tb (
     wire voq_state [0:PORT_NUM-1];
     // start signal
     wire running;
+    // debug
+    wire d_decrease_dram_voq_credit [0:PORT_NUM-1];
+    wire d_decrease_egress_queue_credit [0:PORT_NUM-1];
+    wire [SRAM_ADDR_WIDTH:0] d_drop_th;
+    wire [SRAM_ADDR_WIDTH:0] d_evict_th;
 
     reg req_type;
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
@@ -105,6 +110,11 @@ module traffic_manager_tb (
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .PORT_RATE(PORT_RATE)
     ) UUT (
+        // debug
+        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
+        .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
+        .d_drop_th(d_drop_th),
+        .d_evict_th(d_evict_th),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

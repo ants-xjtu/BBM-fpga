@@ -52,7 +52,7 @@ module queue_manager_tb (
     // debug
     wire [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1];
     wire [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1];
-    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_pd_num [0:PORT_NUM-1];
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1];
     wire d_sram_to_dram_rd [0:PORT_NUM-1];
     wire d_port_tx_rd [0:PORT_NUM-1];
     wire d_sram_voq_rd [0:PORT_NUM-1];
@@ -166,7 +166,7 @@ module queue_manager_tb (
         // debug
         .d_egress_queue_balance(d_egress_queue_balance),
         .d_dram_voq_balance(d_dram_voq_balance),
-        .d_pd_num(d_pd_num),
+        .d_sram_voq_depth(d_sram_voq_depth),
         .d_sram_to_dram_rd(d_sram_to_dram_rd),
         .d_port_tx_rd(d_port_tx_rd),
         .d_sram_voq_rd(d_sram_voq_rd),

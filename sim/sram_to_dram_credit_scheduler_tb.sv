@@ -21,7 +21,7 @@ module sram_to_dram_credit_scheduler_tb (
     // pd in
     reg [PD_WIDTH-1:0] pd_in [0:PORT_NUM-1];
     reg pd_valid_in [0:PORT_NUM-1];
-    reg [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1];
+    reg [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1];
     wire pd_rd_in [0:PORT_NUM-1];
     // pd out
     wire [PD_WIDTH-1:0] sram_to_dram_pd;
@@ -141,7 +141,7 @@ module sram_to_dram_credit_scheduler_tb (
         // pd in
         .pd_in(pd_in),
         .pd_valid_in(pd_valid_in),
-        .pd_num(pd_num),
+        .sram_voq_depth(sram_voq_depth),
         .pd_rd_in(pd_rd_in),
         // pd out
         .sram_to_dram_pd(sram_to_dram_pd),
@@ -172,7 +172,7 @@ module sram_to_dram_credit_scheduler_tb (
 
         for (i = 0; i < PORT_NUM; i++) begin
             increase_dram_voq_credit[i] = 0;
-            pd_num[i] = 0;
+            sram_voq_depth[i] = 0;
             voq_state[i] = STABLE;
         end
 
@@ -199,38 +199,38 @@ module sram_to_dram_credit_scheduler_tb (
             // pd num
             begin
                 #20;
-                pd_num[1] = 6;
+                sram_voq_depth[1] = 6;
                 #10;
-                pd_num[1] -= 1; // 5
+                sram_voq_depth[1] -= 1; // 5
                 #10;
-                pd_num[1] -= 1; // 4
+                sram_voq_depth[1] -= 1; // 4
                 #30;
-                pd_num[1] -= 1; // 3
+                sram_voq_depth[1] -= 1; // 3
                 #30;
-                pd_num[1] -= 1; // 2
+                sram_voq_depth[1] -= 1; // 2
                 #320;
-                pd_num[1] -= 1; // 1
+                sram_voq_depth[1] -= 1; // 1
                 #10;
-                pd_num[1] -= 1; // 0
+                sram_voq_depth[1] -= 1; // 0
             end
 
             begin
                 #100;
-                pd_num[3] = 5;
+                sram_voq_depth[3] = 5;
                 #30;
-                pd_num[3] -= 1; // 4
+                sram_voq_depth[3] -= 1; // 4
                 #30;
-                pd_num[3] -= 1; // 3
+                sram_voq_depth[3] -= 1; // 3
                 #30;
-                pd_num[3] -= 1; // 2
+                sram_voq_depth[3] -= 1; // 2
                 #30;
-                pd_num[3] -= 1; // 1
+                sram_voq_depth[3] -= 1; // 1
                 #420;
-                pd_num[3] += 1; // 2
+                sram_voq_depth[3] += 1; // 2
                 #10;
-                pd_num[3] -= 1; // 1
+                sram_voq_depth[3] -= 1; // 1
                 #10;
-                pd_num[3] -= 1; // 0
+                sram_voq_depth[3] -= 1; // 0
             end
 
             begin

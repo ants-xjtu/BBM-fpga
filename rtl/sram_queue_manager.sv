@@ -22,7 +22,7 @@ module sram_queue_manager #(
     output [PD_WIDTH-1:0] sram_voq_pd_out [0:PORT_NUM-1],
     input sram_voq_pd_rd_out [0:PORT_NUM-1],
     // voq len
-    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1],
+    output reg [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1],
     // start signal
     output reg running // need reset
 );
@@ -36,6 +36,19 @@ module sram_queue_manager #(
     reg [PD_WIDTH-1:0] sram_voq_pd_in [0:PORT_NUM-1] = '{default: 0};
     
     wire sram_voq_pd_rd_in [0:PORT_NUM-1];
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_sram_depth [0:PORT_NUM-1];
+    wire [1:0] sram_voq_skid_buffer_depth [0:PORT_NUM-1];
+    
+    // sram voq
+    wire [PD_WIDTH-1:0] sram_voq_pd [0:PORT_NUM-1];
+    wire sram_voq_pd_valid [0:PORT_NUM-1];
+    wire sram_voq_pd_rd [0:PORT_NUM-1];
+ 
+    always @(*) begin
+        for (j = 0; j < PORT_NUM; j++) begin
+            sram_voq_depth[j] = sram_voq_sram_depth[j] + sram_voq_skid_buffer_depth[j];
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -83,10 +96,31 @@ module sram_queue_manager #(
                 .wdata(sram_voq_pd_in[i]),
                 .wdata_valid(sram_voq_pd_valid_in[i]),
                 .wdata_rd(sram_voq_pd_rd_in[i]),
+                .rdata(sram_voq_pd[i]),
+                .rdata_valid(sram_voq_pd_valid[i]),
+                .rdata_rd(sram_voq_pd_rd[i]),
+                .current_depth(sram_voq_sram_depth[i])
+            );
+        end
+    endgenerate
+
+    generate
+        for (i = 0; i < PORT_NUM; i++) begin: sram_voq_skid_buffer_set
+            fwft_fifo #(
+                .DATA_WIDTH(PD_WIDTH),
+                .DEPTH(2),
+                .TYPE("distributed"),
+                .TCQ(TCQ)  
+            ) sram_voq_skid_buffer_i (
+                .clk(clk),
+                .rst_n(rst_n),
+                .wdata(sram_voq_pd[i]),
+                .wdata_valid(sram_voq_pd_valid[i]),
+                .wdata_rd(sram_voq_pd_rd[i]),
                 .rdata(sram_voq_pd_out[i]),
                 .rdata_valid(sram_voq_pd_valid_out[i]),
                 .rdata_rd(sram_voq_pd_rd_out[i]),
-                .current_depth(pd_num[i])
+                .current_depth(sram_voq_skid_buffer_depth[i])
             );
         end
     endgenerate

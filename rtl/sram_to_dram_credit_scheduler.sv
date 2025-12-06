@@ -20,7 +20,7 @@ module sram_to_dram_credit_scheduler #(
     // pd in
     input [PD_WIDTH-1:0] pd_in [0:PORT_NUM-1],
     input pd_valid_in [0:PORT_NUM-1],
-    input [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] pd_num [0:PORT_NUM-1],
+    input [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1],
     output reg pd_rd_in [0:PORT_NUM-1],
     // pd out
     output [PD_WIDTH-1:0] sram_to_dram_pd,
@@ -107,7 +107,7 @@ module sram_to_dram_credit_scheduler #(
             if (batch_cnt[i] == 0) begin
                 // start new batch
                 if (voq_state[i] == CONGEST) begin
-                    port_can_be_scheduled[i] = pd_valid_in[i] & sram_to_dram_credit_grant[i] & (pd_num[i] >= PACKED_PD_NUM);
+                    port_can_be_scheduled[i] = pd_valid_in[i] & sram_to_dram_credit_grant[i] & (sram_voq_depth[i] >= PACKED_PD_NUM);
                 end
                 else begin
                     port_can_be_scheduled[i] = 0;

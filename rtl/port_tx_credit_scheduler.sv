@@ -13,8 +13,9 @@ module port_tx_credit_scheduler #(
 ) (
     // debug
     output [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1],
+    output d_decrease_egress_queue_credit [0:PORT_NUM-1],
     output d_port_can_be_scheduled [0:PORT_NUM-1],
-    output [PORT_WIDTH-1:0] d_next_gnt, 
+    output [PORT_WIDTH-1:0] d_next_gnt,
     output [PORT_WIDTH-1:0] d_last_gnt,
     // clock and reset
     input clk,
@@ -98,6 +99,7 @@ module port_tx_credit_scheduler #(
     assign d_egress_queue_balance = egress_queue_balance;
     assign d_next_gnt = next_gnt;
     assign d_last_gnt = last_gnt;
+    assign d_decrease_egress_queue_credit = decrease_egress_queue_credit;
 
     // credit management
     always @(posedge clk) begin
@@ -156,7 +158,7 @@ module port_tx_credit_scheduler #(
 
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            decrease_egress_queue_credit[i] = port_can_be_scheduled[i] && port_fetch_next_pd[i];
+            decrease_egress_queue_credit[i] = port_can_be_scheduled[i] && port_rdy[i];
         end
     end
 

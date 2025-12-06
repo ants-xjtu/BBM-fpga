@@ -12,6 +12,10 @@ module congestion_manager #(
     parameter STOP_EVICT_TH = 64, // num of cells
     parameter TCQ = 1
 ) (
+    // debug
+    output [SRAM_ADDR_WIDTH:0] d_drop_th,
+    output [SRAM_ADDR_WIDTH:0] d_evict_th,
+    // clock and reset
     input clk,
     input rst_n,
     // counters
@@ -75,7 +79,7 @@ module congestion_manager #(
     
     reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
 
-    // outputs
+    // output
     assign total_pkt = accepted_pkt_reg + dropped_pkt_reg;
     assign accepted_pkt = accepted_pkt_reg;
     assign dropped_pkt = dropped_pkt_reg;
@@ -102,9 +106,17 @@ module congestion_manager #(
     localparam DROP = 1'b0;
     localparam ADMIT = 1'b1;
 
+    wire [SRAM_ADDR_WIDTH:0] drop_th = free_sram_cells_reg;
+
     // evict control
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
+
+    wire [SRAM_ADDR_WIDTH:0] evict_th = (free_sram_cells_reg >> 1) + (free_sram_cells_reg >> 2);
+
+    // debug
+    assign d_drop_th = drop_th;
+    assign d_evict_th = evict_th;
 
     // DT
     always @(posedge clk) begin
@@ -121,7 +133,7 @@ module congestion_manager #(
                             // no enough space
                             admission_grant_map[admission_port] <= #TCQ DROP;
                         end
-                        else if (sram_voq_len[admission_port] + admission_cell_num >= free_sram_cells_reg) begin
+                        else if (sram_voq_len[admission_port] + admission_cell_num > drop_th) begin
                             // DT drop, alpha = 1
                             admission_grant_map[admission_port] <= #TCQ DROP;
                         end
@@ -149,8 +161,8 @@ module congestion_manager #(
             for(i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE) begin
                     // stable -> congest
-                    if (sram_voq_len[i] >= free_sram_cells_reg >> 1) begin
-                        // DT, aplha = 1 / 2
+                    if (sram_voq_len[i] > evict_th) begin
+                        // DT, aplha = 3 / 4
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                 end

@@ -31,6 +31,11 @@ module traffic_manager #(
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
 ) (
+    // debug
+    output d_decrease_egress_queue_credit [0:PORT_NUM-1],
+    output d_decrease_dram_voq_credit [0:PORT_NUM-1],
+    output [SRAM_ADDR_WIDTH:0] d_drop_th,
+    output [SRAM_ADDR_WIDTH:0] d_evict_th,
     // clock and reset
     input clk,
     input rst_n,
@@ -180,6 +185,9 @@ module traffic_manager #(
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .TCQ(TCQ)
     ) buffer_manager_i (
+        // debug
+        .d_drop_th(d_drop_th),
+        .d_evict_th(d_evict_th),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -275,6 +283,9 @@ module traffic_manager #(
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .TCQ(TCQ)
     ) queue_manager_i (
+        // debug
+        .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
+        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
