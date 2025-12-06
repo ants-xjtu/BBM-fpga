@@ -9,16 +9,15 @@ module hb_switch (
 
     // MMCM模块分频参数
     localparam MMCM_DIVCLK_DIVIDE = 1;
-    localparam MMCM_CLKFBOUT_MULT_F = 10; // 1000
+    localparam MMCM_CLKFBOUT_MULT_F = 9; // 1000
     localparam MMCM_CLKIN1_PERIOD = 10; // 100
 
-    localparam MMCM_CLKOUT0_DIVIDE_F = 8; // 125  
-    localparam MMCM_CLKOUT1_DIVIDE_F = 5; // 200
-    localparam MMCM_CLKOUT2_DIVIDE_F = 4.444444; // 225
-    localparam MMCM_CLKOUT3_DIVIDE_F = 4; // 250
-    localparam MMCM_CLKOUT4_DIVIDE_F = 3.333333; // 300
-    localparam MMCM_CLKOUT5_DIVIDE_F = 2.5; // 400
-    localparam MMCM_CLKOUT6_DIVIDE_F = 2.222222; //450
+    localparam MMCM_CLKOUT0_DIVIDE_F = 2.25; // 400
+    localparam MMCM_CLKOUT1_DIVIDE_F = 6; // 150
+    localparam MMCM_CLKOUT2_DIVIDE_F = 5; // 180
+    localparam MMCM_CLKOUT3_DIVIDE_F = 4; // 225
+    localparam MMCM_CLKOUT4_DIVIDE_F = 3; // 300
+    localparam MMCM_CLKOUT5_DIVIDE_F = 2; //450
 
     (* keep = "TRUE" *) wire clk_100mhz_ibufds; // 100Mhz时钟差分时钟输出单端时钟
     (* keep = "TRUE" *) wire clk_100mhz_bufg; // 100Mhz全局时钟输出，MMCM输入，系统全局复位信号同步于这个时钟
@@ -32,17 +31,14 @@ module hb_switch (
     (* keep = "TRUE" *) wire clk_300mhz; 
     (* keep = "TRUE" *) wire clk_300mhz_bufg; 
 
-    (* keep = "TRUE" *) wire clk_250mhz;
-    (* keep = "TRUE" *) wire clk_250mhz_bufg;
-
     (* keep = "TRUE" *) wire clk_225mhz;
     (* keep = "TRUE" *) wire clk_225mhz_bufg; 
 
-    (* keep = "TRUE" *) wire clk_200mhz; 
-    (* keep = "TRUE" *) wire clk_200mhz_bufg; 
+    (* keep = "TRUE" *) wire clk_180mhz; 
+    (* keep = "TRUE" *) wire clk_180mhz_bufg; 
 
-    (* keep = "TRUE" *) wire clk_125mhz; 
-    (* keep = "TRUE" *) wire clk_125mhz_bufg;
+    (* keep = "TRUE" *) wire clk_150mhz; 
+    (* keep = "TRUE" *) wire clk_150mhz_bufg;
 
     wire sys_clk;
     assign sys_clk = clk_400mhz_bufg; // 系统时钟400mhz
@@ -207,34 +203,34 @@ module hb_switch (
         .CLKFBOUT_MULT_F      (MMCM_CLKFBOUT_MULT_F), // 10, 100Mhz x 10 / 1 = 900Mhz
         .CLKFBOUT_PHASE       (0.000), // 反馈时钟无相位偏移
         .CLKFBOUT_USE_FINE_PS ("FALSE"), // 反馈时钟无需相位调整
-        .CLKOUT0_DIVIDE_F     (MMCM_CLKOUT0_DIVIDE_F), // 125
+        .CLKOUT0_DIVIDE_F     (MMCM_CLKOUT0_DIVIDE_F), // 400
         .CLKOUT0_PHASE        (0.000), // CLKOUT0 无相位偏移
         .CLKOUT0_DUTY_CYCLE   (0.500), // 占空比 50%
         .CLKOUT0_USE_FINE_PS  ("FALSE"), // CLKOUT0 无需相位调整
-        .CLKOUT1_DIVIDE       (MMCM_CLKOUT1_DIVIDE_F), // 200
-        .CLKOUT2_DIVIDE       (MMCM_CLKOUT2_DIVIDE_F), // 225
-        .CLKOUT3_DIVIDE       (MMCM_CLKOUT3_DIVIDE_F), // 250
+        .CLKOUT1_DIVIDE       (MMCM_CLKOUT1_DIVIDE_F), // 150
+        .CLKOUT2_DIVIDE       (MMCM_CLKOUT2_DIVIDE_F), // 180
+        .CLKOUT3_DIVIDE       (MMCM_CLKOUT3_DIVIDE_F), // 225
         .CLKOUT4_DIVIDE       (MMCM_CLKOUT4_DIVIDE_F), // 300
-        .CLKOUT5_DIVIDE       (MMCM_CLKOUT5_DIVIDE_F), // 400
-        .CLKOUT6_DIVIDE       (MMCM_CLKOUT6_DIVIDE_F), // 450
+        .CLKOUT5_DIVIDE       (MMCM_CLKOUT5_DIVIDE_F), // 450
+        .CLKOUT6_DIVIDE       (),
         .CLKIN1_PERIOD        (MMCM_CLKIN1_PERIOD), // 10, 10ns = 100Mhz
         .REF_JITTER1          (0.010)) // 1% 抖动
     u_mmcm_0 (
         // Output clock
         .CLKFBOUT            (), // 反馈时钟，不连接说明使用内部反馈
         .CLKFBOUTB           (), // 反馈时钟取反，不使用
-        .CLKOUT0             (clk_125mhz), // 时钟输出0
+        .CLKOUT0             (clk_400mhz), // 时钟输出0
 
         .CLKOUT0B            (), // 时钟输出0的取反，不使用
-        .CLKOUT1             (clk_200mhz),
+        .CLKOUT1             (clk_150mhz),
         .CLKOUT1B            (),
-        .CLKOUT2             (clk_250mhz),
+        .CLKOUT2             (clk_180mhz),
         .CLKOUT2B            (),
         .CLKOUT3             (clk_225mhz),
         .CLKOUT3B            (),
         .CLKOUT4             (clk_300mhz),
-        .CLKOUT5             (clk_400mhz),
-        .CLKOUT6             (clk_450mhz),
+        .CLKOUT5             (clk_450mhz),
+        .CLKOUT6             (),
         // Input clock control
         .CLKFBIN             (), //mmcm_fb 反馈时钟输入，不连接表示使用内部反馈
         .CLKIN1              (clk_100mhz_bufg), // 主输入时钟，来自BUFG
@@ -280,24 +276,19 @@ module hb_switch (
         .O(clk_300mhz_bufg)
     );
 
-    BUFG clk_250mhz_bufg_i (
-        .I(clk_250mhz),
-        .O(clk_250mhz_bufg)
-    );
-
     BUFG clk_225mhz_bufg_i (
         .I(clk_225mhz),
         .O(clk_225mhz_bufg)
     );
 
-    BUFG clk_200mhz_bufg_i (
-        .I(clk_200mhz),
-        .O(clk_200mhz_bufg)
+    BUFG clk_180mhz_bufg_i (
+        .I(clk_180mhz),
+        .O(clk_180mhz_bufg)
     );
 
-    BUFG clk_125mhz_bufg_i (
-        .I(clk_125mhz),
-        .O(clk_125mhz_bufg)
+    BUFG clk_150mhz_bufg_i (
+        .I(clk_150mhz),
+        .O(clk_150mhz_bufg)
     );
 
     // user logic
@@ -305,10 +296,10 @@ module hb_switch (
     localparam CELL_DATA_WIDTH = 4096;
     localparam SRAM_ADDR_WIDTH = 12;
     localparam CELL_NUM_WIDTH = 5;
-    localparam PORT_NUM = 16;
-    localparam PORT_WIDTH = 4;
+    localparam PORT_NUM = 8;
+    localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 64;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 18;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 16;
     localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
@@ -317,14 +308,14 @@ module hb_switch (
     localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam RBUFFER_FIFO_DEPTH = 64;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 14; // 16K PD per port
+    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 13; // 16K PD per port
     localparam SRAM_VOQ_FIFO_DEPTH = 2048;
     localparam PORT_TX_FIFO_DEPTH = 64;
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
     localparam VOQ_DEPTH_WIDTH = 20;
-    localparam MAX_DRAM_VOQ_DEPTH = 1 << 14;
+    localparam MAX_DRAM_VOQ_DEPTH = 1 << 13;
     localparam STOP_EVICT_TH = 64;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
