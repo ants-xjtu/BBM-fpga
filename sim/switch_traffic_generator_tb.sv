@@ -21,6 +21,8 @@ module switch_traffic_generator_tb #(
     wire [CELL_DATA_WIDTH-1:0] cell_out;
     wire cell_valid_out;
     reg cell_rd;
+    // debug
+    wire d_pkt_valid [0:15];
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -28,6 +30,8 @@ module switch_traffic_generator_tb #(
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM)
     ) UUT (
+        // debug
+        .d_pkt_valid(d_pkt_valid),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

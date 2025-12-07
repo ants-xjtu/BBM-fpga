@@ -10,13 +10,17 @@ module input_port #(
     parameter ON = 1 << 10, // 1K Pkts
     parameter OFF = 1 << 20 // 2K pkts
 ) (
+    // debug
+    output [5:0] d_turn,
+    output [15:0] d_pkt_on,
+    output [15:0] d_pkt_off,
     // clk and reset
     input clk,
     input rst_n,
     // start
     input start_traffic,
     // pkt out
-    output pkt_valid,
+    output reg pkt_valid,
     output [PORT_WIDTH-1:0] port_out,
     output [CELL_NUM_WIDTH-1:0] cell_num_out
 );
@@ -34,32 +38,44 @@ module input_port #(
 
     assign cell_num_out = PD_CELL_NUM;
     assign port_out = DEST_PORT;
-    assign pkt_valid = (start_traffic && turn == 0 && pkt_on < ON);
+
+    // debug
+    assign d_turn = turn;
+    assign d_pkt_on = pkt_on;
+    assign d_pkt_off = pkt_off;
 
     always @(posedge clk) begin
         if (~rst_n) begin
             turn <= 0;
             pkt_on <= 0;
             pkt_off <= 0;
+            pkt_valid <= 0;
         end
         else begin
             if (TYPE == "ON-OFF") begin
-                if (start_traffic && pkt_on < ON) begin
+                if (start_traffic) begin
                     turn <= turn + 1;
                     if (turn == TURN_GAP - 1) begin
-                        pkt_on <= pkt_on + 1;
                         turn <= 0;
                     end
-                end
-                else if (pkt_on == ON) begin
-                    turn <= turn + 1;
-                    if (turn == TURN_GAP - 1) begin
-                        pkt_off <= pkt_off + 1;
-                        if (pkt_off == OFF - 1) begin
-                            pkt_off <= 0;
-                            pkt_on <= 0;
+
+                    if (turn == 0) begin
+                        if (pkt_on < ON) begin
+                            pkt_valid <= 1;
+                            pkt_on <= pkt_on + 1;
                         end
-                        turn <= 0;
+                        else begin
+                            pkt_off <= pkt_off + 1;
+                            if (pkt_off == OFF) begin
+                                pkt_off <= 0;
+                                pkt_on <= 1;
+                                pkt_valid <= 1;
+                            end
+                        end
+                    end
+
+                    if (pkt_valid == 1) begin
+                        pkt_valid <= 0;
                     end
                 end
             end
@@ -68,6 +84,12 @@ module input_port #(
                     turn <= turn + 1;
                     if (turn == TURN_GAP - 1) begin
                         turn <= 0;
+                    end
+                    if (turn == 0) begin
+                        pkt_valid <= 1;
+                    end
+                    if (pkt_valid == 1) begin
+                        pkt_valid <= 0;
                     end
                 end 
             end

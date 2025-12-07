@@ -6,6 +6,8 @@ module switch_traffic_generator #(
     parameter CELL_NUM_WIDTH = 5,
     parameter PD_CELL_NUM = 3
 )(
+    // debug
+    output d_pkt_valid [0:15],
     // clock and reset
     input clk,
     input rst_n,
@@ -40,6 +42,8 @@ module switch_traffic_generator #(
             cell_out <= cell_out + 1;
         end
     end
+
+    assign d_pkt_valid = pkt_valid;
 
     // input port 0
     input_port #(
@@ -217,181 +221,181 @@ module switch_traffic_generator #(
         .cell_num_out(cell_num_in[7])
     );
 
-    // input port 8
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(0),
-        .ON(),
-        .OFF()
-    ) input_port_i_8 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[8]),
-        .port_out(port_in[8]),
-        .cell_num_out(cell_num_in[8])
-    );
+    // // input port 8
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(0),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_8 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[8]),
+    //     .port_out(port_in[8]),
+    //     .cell_num_out(cell_num_in[8])
+    // );
 
-    // input port 9
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(1),
-        .ON(),
-        .OFF()
-    ) input_port_i_9 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[9]),
-        .port_out(port_in[9]),
-        .cell_num_out(cell_num_in[9])
-    );
+    // // input port 9
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(1),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_9 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[9]),
+    //     .port_out(port_in[9]),
+    //     .cell_num_out(cell_num_in[9])
+    // );
 
-    // input port 10
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(2),
-        .ON(),
-        .OFF()
-    ) input_port_i_10 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[10]),
-        .port_out(port_in[10]),
-        .cell_num_out(cell_num_in[10])
-    );
+    // // input port 10
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(2),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_10 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[10]),
+    //     .port_out(port_in[10]),
+    //     .cell_num_out(cell_num_in[10])
+    // );
 
-    // input port 11
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(3),
-        .ON(),
-        .OFF()
-    ) input_port_i_11 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[11]),
-        .port_out(port_in[11]),
-        .cell_num_out(cell_num_in[11])
-    );
+    // // input port 11
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(3),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_11 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[11]),
+    //     .port_out(port_in[11]),
+    //     .cell_num_out(cell_num_in[11])
+    // );
 
-    // input port 12
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(4),
-        .ON(),
-        .OFF()
-    ) input_port_i_12 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[12]),
-        .port_out(port_in[12]),
-        .cell_num_out(cell_num_in[12])
-    );
+    // // input port 12
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(4),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_12 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[12]),
+    //     .port_out(port_in[12]),
+    //     .cell_num_out(cell_num_in[12])
+    // );
 
-    // input port 5
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(5),
-        .ON(),
-        .OFF()
-    ) input_port_i_13 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[13]),
-        .port_out(port_in[13]),
-        .cell_num_out(cell_num_in[13])
-    );
+    // // input port 5
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(5),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_13 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[13]),
+    //     .port_out(port_in[13]),
+    //     .cell_num_out(cell_num_in[13])
+    // );
 
-    // input port 6
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(6),
-        .ON(),
-        .OFF()
-    ) input_port_i_14 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[14]),
-        .port_out(port_in[14]),
-        .cell_num_out(cell_num_in[14])
-    );
+    // // input port 6
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(6),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_14 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[14]),
+    //     .port_out(port_in[14]),
+    //     .cell_num_out(cell_num_in[14])
+    // );
 
-    // input port 15
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(7),
-        .ON(),
-        .OFF()
-    ) input_port_i_15 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[15]),
-        .port_out(port_in[15]),
-        .cell_num_out(cell_num_in[15])
-    );
+    // // input port 15
+    // input_port #(
+    //     .PORT_WIDTH(PORT_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PD_CELL_NUM(PD_CELL_NUM),
+    //     .PORT_RATE("100G"),
+    //     .TYPE("STABLE"),
+    //     .DEST_PORT(7),
+    //     .ON(),
+    //     .OFF()
+    // ) input_port_i_15 (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // start
+    //     .start_traffic(start_traffic),
+    //     // pkt out
+    //     .pkt_valid(pkt_valid_in[15]),
+    //     .port_out(port_in[15]),
+    //     .cell_num_out(cell_num_in[15])
+    // );
 
     genvar i;
     generate
@@ -421,9 +425,41 @@ module switch_traffic_generator #(
     reg last_tx_done;
     integer turn;
 
-    assign port_out = port_in[next_gnt];
-    assign cell_num_out = cell_num[next_gnt];
-    assign pkt_valid_out = found;
+    reg [PORT_WIDTH-1:0] port_out_reg;
+    reg [CELL_NUM_WIDTH-1:0] cell_num_out_reg;
+    reg pkt_valid_out_reg;
+    reg next_pkt_reg;
+
+    assign port_out = port_out_reg;
+    assign cell_num_out = cell_num_out_reg;
+    assign pkt_valid_out = pkt_valid_out_reg;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            pkt_valid_out_reg <= 0;
+        end
+        else begin
+            if (next_pkt_reg) begin
+                if (found) begin
+                    pkt_valid_out_reg <= 1;
+                    port_out_reg <= port[next_gnt];
+                    cell_num_out_reg <= cell_num[next_gnt];
+                end
+                else begin
+                    pkt_valid_out_reg <= 0;
+                end
+            end
+        end
+    end
+
+    always @(*) begin
+        if (~pkt_valid_out_reg) begin
+            next_pkt_reg = 1;
+        end
+        else begin
+            next_pkt_reg = next_pkt_out;
+        end
+    end
 
     integer j;
     always @(*) begin
@@ -452,7 +488,7 @@ module switch_traffic_generator #(
                 next_pkt[j] = 1;
             end
             else begin
-                next_pkt[j] = (j == next_gnt) && next_pkt_out;
+                next_pkt[j] = (j == next_gnt) && next_pkt_reg;
             end
         end
     end
@@ -466,10 +502,10 @@ module switch_traffic_generator #(
         end
         else begin
             cell_valid_out <= 1;
-            if (pkt_valid_out) begin
+            if (found) begin
                 current_gnt <= next_gnt;
                 last_tx_done <= 0;
-                if (next_pkt_out) begin
+                if (next_pkt_reg) begin
                     last_gnt <= next_gnt;
                     last_tx_done <= 1;
                 end
