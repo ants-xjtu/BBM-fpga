@@ -388,7 +388,6 @@ module hb_switch (
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
-        .PORT_NUM(PORT_NUM),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM)
     ) switch_traffic_generator_i (
@@ -397,12 +396,11 @@ module hb_switch (
         .rst_n(sys_rst_n_bufg),
         // start and stop
         .start_traffic(start_traffic),
-        .stop_traffic(stop_traffic),
         // pkt to switch
-        .port(port_in),
-        .cell_num(cell_num_in),
-        .pkt_valid(pkt_valid),
-        .next_pkt(next_pkt),
+        .port_out(port_in),
+        .cell_num_out(cell_num_in),
+        .pkt_valid_out(pkt_valid),
+        .next_pkt_out(next_pkt),
         .cell_out(cell_in),
         .cell_valid_out(cell_valid_in),
         .cell_rd(cell_rd)
