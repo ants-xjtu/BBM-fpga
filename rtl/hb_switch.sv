@@ -491,9 +491,7 @@ module hb_switch (
         .probe5(total_pd),
         .probe6(accepted_pd),
         .probe7(total_dropped_pkt),
-        // .probe8(sram_buffered_pd),
-        // .probe9(dram_buffered_pd),
-        .probe10(free_sram_cells)
+        .probe8(free_sram_cells)
     );
 
     genvar i;
@@ -537,6 +535,7 @@ module hb_switch (
         for (i = 0; i < PORT_NUM; i++) begin: ila_dropped_pkt_set
             ila_dropped_pkt ila_dropped_pkt_i (
                 .clk(sys_clk),
+                .trig_in(start_traffic),
                 .probe0(start_traffic),
                 .probe1(dropped_pkt[i])
             );
