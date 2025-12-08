@@ -299,23 +299,23 @@ module hb_switch (
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 64;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 17;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 18;
     localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
-    localparam PREFETCH_ADDR_WIDTH = 10;
+    localparam PREFETCH_ADDR_WIDTH = 9;
     localparam CELL_ID_WIDTH = 64;
     localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam RBUFFER_FIFO_DEPTH = 64;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 14; // 16K PD per port
+    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 13; // 8K PD per port
     localparam SRAM_VOQ_FIFO_DEPTH = 2048;
     localparam PORT_TX_FIFO_DEPTH = 64;
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
     localparam VOQ_DEPTH_WIDTH = 20;
-    localparam MAX_DRAM_VOQ_DEPTH = 1 << 14;
+    localparam MAX_DRAM_VOQ_DEPTH = 1 << 13;
     localparam STOP_EVICT_TH = 64;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
@@ -324,7 +324,7 @@ module hb_switch (
     localparam TXN_DATA_WIDTH = 512;
     localparam BURST_SIZE = 5;
     localparam BURST_LENGTH = 4;
-    localparam HBM_DATA_WIDTH =256;
+    localparam HBM_DATA_WIDTH = 256;
     localparam string PORT_RATE = "100G";
 
     // start
