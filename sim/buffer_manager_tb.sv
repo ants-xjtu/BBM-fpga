@@ -89,11 +89,12 @@ module buffer_manager_tb (
     wire dram_read_to_tx;
     reg dram_read_to_tx_rd_out;
     // congestion manager
-    wire [PD_NUM_WIDTH-1:0] total_pd;
-    wire [PD_NUM_WIDTH-1:0] accepted_pd;
-    wire [PD_NUM_WIDTH-1:0] dropped_pd;
-    wire [PD_NUM_WIDTH-1:0] sram_buffered_pd;
-    wire [PD_NUM_WIDTH-1:0] dram_buffered_pd;
+    wire [PD_NUM_WIDTH-1:0] total_pkt;
+    wire [PD_NUM_WIDTH-1:0] accepted_pkt;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt [0:PORT_NUM-1];
+    wire [PD_NUM_WIDTH-1:0] total_dropped_pkt;
+    // wire [PD_NUM_WIDTH-1:0] sram_buffered_pd;
+    // wire [PD_NUM_WIDTH-1:0] dram_buffered_pd;
     wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
     wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len [0:PORT_NUM-1];
     wire [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1]; // numbered as cells
@@ -193,11 +194,12 @@ module buffer_manager_tb (
         .dram_read_to_tx(dram_read_to_tx),
         .dram_read_to_tx_rd_out(dram_read_to_tx_rd_out),
         // congestion manager
-        .total_pd(total_pd),
-        .accepted_pd(accepted_pd),
-        .dropped_pd(dropped_pd),
-        .sram_buffered_pd(sram_buffered_pd),
-        .dram_buffered_pd(dram_buffered_pd),
+        .total_pkt(total_pkt),
+        .accepted_pkt(accepted_pkt),
+        .dropped_pkt(dropped_pkt),
+        .total_dropped_pkt(total_dropped_pkt),
+        // .sram_buffered_pd(sram_buffered_pd),
+        // .dram_buffered_pd(dram_buffered_pd),
         .free_sram_cells(free_sram_cells),
         .sram_voq_len(sram_voq_len),
         .voq_len(voq_len),

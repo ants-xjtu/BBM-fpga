@@ -90,11 +90,12 @@ module buffer_manager #(
     output dram_read_to_tx,
     input dram_read_to_tx_rd_out,
     // congestion manager
-    output [PD_NUM_WIDTH-1:0] total_pd,
-    output [PD_NUM_WIDTH-1:0] accepted_pd,
-    output [PD_NUM_WIDTH-1:0] dropped_pd,
-    output [PD_NUM_WIDTH-1:0] sram_buffered_pd,
-    output [PD_NUM_WIDTH-1:0] dram_buffered_pd,
+    output [PD_NUM_WIDTH-1:0] total_pkt,
+    output [PD_NUM_WIDTH-1:0] accepted_pkt,
+    output [PD_NUM_WIDTH-1:0] dropped_pkt [0:PORT_NUM-1],
+    output [PD_NUM_WIDTH-1:0] total_dropped_pkt,
+    // output [PD_NUM_WIDTH-1:0] sram_buffered_pd,
+    // output [PD_NUM_WIDTH-1:0] dram_buffered_pd,
     output [SRAM_ADDR_WIDTH:0] free_sram_cells,
     output [SRAM_ADDR_WIDTH-1:0] sram_voq_len [0:PORT_NUM-1],
     output [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1], // numbered as cells
@@ -291,11 +292,12 @@ module buffer_manager #(
         .clk(clk),
         .rst_n(rst_n),
         // pkt num
-        .total_pkt(total_pd),
-        .accepted_pkt(accepted_pd),
-        .dropped_pkt(dropped_pd),
-        .sram_buffered_pkt(sram_buffered_pd),
-        .dram_buffered_pkt(dram_buffered_pd),
+        .total_pkt(total_pkt),
+        .accepted_pkt(accepted_pkt),
+        .dropped_pkt(dropped_pkt),
+        .total_dropped_pkt(total_dropped_pkt),
+        // .sram_buffered_pkt(sram_buffered_pd),
+        // .dram_buffered_pkt(dram_buffered_pd),
         // cell num
         .free_sram_cells(free_sram_cells),
         // voq info

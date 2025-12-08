@@ -20,9 +20,10 @@ module congestion_manager_tb(
     // pkt num
     wire [PD_NUM_WIDTH-1:0] total_pkt;
     wire [PD_NUM_WIDTH-1:0] accepted_pkt;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt;
-    wire [PD_NUM_WIDTH-1:0] sram_buffered_pkt;
-    wire [PD_NUM_WIDTH-1:0] dram_buffered_pkt;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt [0:PORT_NUM-1];
+    wire [PD_NUM_WIDTH-1:0] total_dropped_pkt;
+    // wire [PD_NUM_WIDTH-1:0] sram_buffered_pkt;
+    // wire [PD_NUM_WIDTH-1:0] dram_buffered_pkt;
     // cell num
     wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
     // voq info
@@ -80,8 +81,9 @@ module congestion_manager_tb(
         .total_pkt(total_pkt),
         .accepted_pkt(accepted_pkt),
         .dropped_pkt(dropped_pkt),
-        .sram_buffered_pkt(sram_buffered_pkt),
-        .dram_buffered_pkt(dram_buffered_pkt),
+        .total_dropped_pkt(total_dropped_pkt),
+        // .sram_buffered_pkt(sram_buffered_pkt),
+        // .dram_buffered_pkt(dram_buffered_pkt),
         // cell num
         .free_sram_cells(free_sram_cells),
         // queue

@@ -22,9 +22,10 @@ module congestion_manager #(
     // pkt num
     output [PD_NUM_WIDTH-1:0] total_pkt, // total numbers of pkts entered switch
     output [PD_NUM_WIDTH-1:0] accepted_pkt, // total numbers of accepted pkts
-    output [PD_NUM_WIDTH-1:0] dropped_pkt, // total numbers of dropped pkts
-    output [PD_NUM_WIDTH-1:0] sram_buffered_pkt, // numbers of pkts buffered in sram
-    output [PD_NUM_WIDTH-1:0] dram_buffered_pkt, // numbers of pkts buffered in dram
+    output [PD_NUM_WIDTH-1:0] dropped_pkt [0:PORT_NUM-1], // total numbers of dropped pkts
+    output [PD_NUM_WIDTH-1:0] total_dropped_pkt,
+    // output [PD_NUM_WIDTH-1:0] sram_buffered_pkt, // numbers of pkts buffered in sram
+    // output [PD_NUM_WIDTH-1:0] dram_buffered_pkt, // numbers of pkts buffered in dram
     // cell num
     output [SRAM_ADDR_WIDTH:0] free_sram_cells,
     // voq info
@@ -68,9 +69,10 @@ module congestion_manager #(
     // internal counters
     // need reset
     reg [PD_NUM_WIDTH-1:0] accepted_pkt_reg;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_reg;
-    reg [PD_NUM_WIDTH-1:0] buffered_pkt_sram_reg;
-    reg [PD_NUM_WIDTH-1:0] buffered_pkt_dram_reg;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_reg [0:PORT_NUM-1];
+    reg [PD_NUM_WIDTH-1:0] total_dropped_pkt_reg;
+    // reg [PD_NUM_WIDTH-1:0] buffered_pkt_sram_reg;
+    // reg [PD_NUM_WIDTH-1:0] buffered_pkt_dram_reg;
 
     reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_reg [0:PORT_NUM-1];
     reg [VOQ_DEPTH_WIDTH-1:0] voq_len_reg [0:PORT_NUM-1];
@@ -80,11 +82,12 @@ module congestion_manager #(
     reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
 
     // output
-    assign total_pkt = accepted_pkt_reg + dropped_pkt_reg;
+    assign total_pkt = accepted_pkt_reg + total_dropped_pkt_reg;
     assign accepted_pkt = accepted_pkt_reg;
     assign dropped_pkt = dropped_pkt_reg;
-    assign sram_buffered_pkt = buffered_pkt_sram_reg;
-    assign dram_buffered_pkt = buffered_pkt_dram_reg;
+    // assign sram_buffered_pkt = buffered_pkt_sram_reg;
+    // assign dram_buffered_pkt = buffered_pkt_dram_reg;
+    assign total_dropped_pkt = total_dropped_pkt_reg;
 
     assign free_sram_cells = free_sram_cells_reg;
 
@@ -189,42 +192,46 @@ module congestion_manager #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            dropped_pkt_reg <= #TCQ 0;
+            for (i = 0; i < PORT_NUM; i++) begin
+                dropped_pkt_reg[i] <= #TCQ 0;
+            end
+            total_dropped_pkt_reg <= #TCQ 0;
         end
         else begin
             if (pkt_drop) begin
-                dropped_pkt_reg <= #TCQ dropped_pkt_reg + 1;
+                total_dropped_pkt_reg <= #TCQ total_dropped_pkt_reg + 1;
+                dropped_pkt_reg[sram_enqueue_port] <= #TCQ dropped_pkt_reg[sram_enqueue_port] + 1;
             end
         end
     end
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            buffered_pkt_sram_reg <= #TCQ 0;
-        end
-        else begin
-            if (sram_enqueue && (~sram_dequeue)) begin
-                buffered_pkt_sram_reg <= #TCQ buffered_pkt_sram_reg + 1;
-            end
-            else if ((~sram_enqueue) && sram_dequeue) begin
-                buffered_pkt_sram_reg <= #TCQ buffered_pkt_sram_reg - 1;
-            end
-        end
-    end
+    // always @(posedge clk) begin
+    //     if (~rst_n) begin
+    //         buffered_pkt_sram_reg <= #TCQ 0;
+    //     end
+    //     else begin
+    //         if (sram_enqueue && (~sram_dequeue)) begin
+    //             buffered_pkt_sram_reg <= #TCQ buffered_pkt_sram_reg + 1;
+    //         end
+    //         else if ((~sram_enqueue) && sram_dequeue) begin
+    //             buffered_pkt_sram_reg <= #TCQ buffered_pkt_sram_reg - 1;
+    //         end
+    //     end
+    // end
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            buffered_pkt_dram_reg <= #TCQ 0;
-        end
-        else begin
-            if (dram_enqueue && (~dram_dequeue)) begin
-                buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg + PACKED_PD_NUM;
-            end
-            else if ((~dram_enqueue) && dram_dequeue) begin
-                buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg - PACKED_PD_NUM;
-            end
-        end
-    end
+    // always @(posedge clk) begin
+    //     if (~rst_n) begin
+    //         buffered_pkt_dram_reg <= #TCQ 0;
+    //     end
+    //     else begin
+    //         if (dram_enqueue && (~dram_dequeue)) begin
+    //             buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg + PACKED_PD_NUM;
+    //         end
+    //         else if ((~dram_enqueue) && dram_dequeue) begin
+    //             buffered_pkt_dram_reg <= #TCQ buffered_pkt_dram_reg - PACKED_PD_NUM;
+    //         end
+    //     end
+    // end
 
     // sram voq depth control
     always @(posedge clk) begin

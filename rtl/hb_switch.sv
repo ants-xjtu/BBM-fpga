@@ -371,11 +371,12 @@ module hb_switch (
     wire [PORT_WIDTH-1:0] port_tx;
     wire cell_tx;
     // congestion manager
-    wire [PD_NUM_WIDTH-1:0] total_pd;
-    wire [PD_NUM_WIDTH-1:0] accepted_pd;
-    wire [PD_NUM_WIDTH-1:0] dropped_pd;
-    wire [PD_NUM_WIDTH-1:0] sram_buffered_pd;
-    wire [PD_NUM_WIDTH-1:0] dram_buffered_pd;
+    wire [PD_NUM_WIDTH-1:0] total_pkt;
+    wire [PD_NUM_WIDTH-1:0] accepted_pkt;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt [0:PORT_NUM-1];
+    wire [PD_NUM_WIDTH-1:0] total_dropped_pkt;
+    // wire [PD_NUM_WIDTH-1:0] sram_buffered_pd;
+    // wire [PD_NUM_WIDTH-1:0] dram_buffered_pd;
     wire [SRAM_ADDR_WIDTH:0] free_sram_cells;
     wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len [0:PORT_NUM-1];
     wire [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1];
@@ -461,11 +462,12 @@ module hb_switch (
         .port_tx(port_tx),
         .cell_tx(cell_tx),
         // congestion manager
-        .total_pd(total_pd),
-        .accepted_pd(accepted_pd),
-        .dropped_pd(dropped_pd),
-        .sram_buffered_pd(sram_buffered_pd),
-        .dram_buffered_pd(dram_buffered_pd),
+        .total_pkt(total_pkt),
+        .accepted_pkt(accepted_pkt),
+        .dropped_pkt(dropped_pkt),
+        .total_dropped_pkt(total_dropped_pkt),
+        // .sram_buffered_pd(sram_buffered_pd),
+        // .dram_buffered_pd(dram_buffered_pd),
         .free_sram_cells(free_sram_cells),
         .sram_voq_len(sram_voq_len),
         .voq_len(voq_len),
@@ -488,9 +490,9 @@ module hb_switch (
         .probe4(cell_tx),
         .probe5(total_pd),
         .probe6(accepted_pd),
-        .probe7(dropped_pd),
-        .probe8(sram_buffered_pd),
-        .probe9(dram_buffered_pd),
+        .probe7(total_dropped_pkt),
+        // .probe8(sram_buffered_pd),
+        // .probe9(dram_buffered_pd),
         .probe10(free_sram_cells)
     );
 
@@ -531,6 +533,14 @@ module hb_switch (
                 .probe1(voq_state[i])
             );
         end
+
+        for (i = 0; i < PORT_NUM; i++) begin: ila_dropped_pkt_set
+            ila_dropped_pkt ila_dropped_pkt_i (
+                .clk(sys_clk),
+                .probe0(start_traffic),
+                .probe1(dropped_pkt[i])
+            );
+         end
     endgenerate
 
 endmodule
