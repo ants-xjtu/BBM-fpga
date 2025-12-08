@@ -4,6 +4,7 @@ module switch_traffic_generator_tb #(
 );
 
     parameter CELL_DATA_WIDTH = 8;
+    parameter PORT_NUM = 8;
     parameter PORT_WIDTH = 3;
     parameter CELL_NUM_WIDTH = 5;
     parameter PD_CELL_NUM = 3;
@@ -22,10 +23,11 @@ module switch_traffic_generator_tb #(
     wire cell_valid_out;
     reg cell_rd;
     // debug
-    wire d_pkt_valid [0:15];
+    wire d_pkt_valid [0:PORT_NUM-1];
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM)
