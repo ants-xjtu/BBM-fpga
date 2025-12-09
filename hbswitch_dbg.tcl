@@ -28,9 +28,9 @@ puts "Setting 'start_traffic' as the trigger for all ILAs."
 # 2. Configure the trigger condition for each ILA
 foreach ila_instance $ilas {
     # Find the probe for 'start_traffic'. Use a wildcard to be robust.
-    set probe [get_hw_probes *start_traffic* -of_objects $ila_instance]
+    set probe [get_hw_probes *switch_running* -of_objects $ila_instance]
     puts "$probe"
-    set_property COMPARE_VALUE.0 neq1'b0 $probe
+    set_property COMPARE_VALUE.0 eq1'b0 $probe
 }
 
 # 3. Arm all ILAs at the same time
@@ -63,10 +63,11 @@ foreach ila_instance $ilas {
     # Get the data object for the current ILA
     set ila_data_obj [get_hw_ila_data -of_objects $ila_instance]
     
+    set current_hw_ila_data [upload_hw_ila_data $ila_instance]
     # Write the data to a CSV file with a header.
     # Use -force to overwrite any existing file with the same name.
     if {[llength $ila_data_obj] > 0} {
-        write_hw_ila_data -force -csv_options {header 1} -radix $csv_radix $file_name $ila_data_obj
+        write_hw_ila_data -force -csv_file $file_name [current_hw_ila_data]
     } else {
         puts "Warning: No data object found for $ila_name. Skipping CSV export for this ILA."
     }
