@@ -36,6 +36,10 @@ module traffic_manager #(
     output d_decrease_dram_voq_credit [0:PORT_NUM-1],
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
     output [SRAM_ADDR_WIDTH:0] d_evict_th,
+    output d_bm_running,
+    output d_qm_running,
+    output d_s2d_running,
+    output d_pb_running,
     // clock and reset
     input clk,
     input rst_n,
@@ -161,6 +165,12 @@ module traffic_manager #(
                 prefetch_buffer_manager_running;
         end
     end
+
+    // debug
+    assign d_bm_running = buffer_manager_running;
+    assign d_qm_running = queue_manager_running;
+    assign d_s2d_running = sram_to_dram_dequeue_running;
+    assign d_pb_running = prefetch_buffer_manager_running;
 
     buffer_manager #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),

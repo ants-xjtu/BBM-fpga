@@ -40,6 +40,10 @@ module switch_top_hybrid #(
     output d_apb_complete,
     output d_dlb_running,
     output d_tm_running,
+    output d_bm_running,
+    output d_qm_running,
+    output d_s2d_running,
+    output d_pb_running,
     // clock and reset
     input HBM_REF_CLK_0,
     input APB_0_PCLK,
@@ -135,6 +139,11 @@ module switch_top_hybrid #(
         .PORT_RATE(PORT_RATE),
         .TCQ(1)
     ) traffic_manager_i (
+        // debug
+        .d_bm_running(d_bm_running),
+        .d_qm_running(d_qm_running),
+        .d_s2d_running(d_s2d_running),
+        .d_pb_running(d_pb_running),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

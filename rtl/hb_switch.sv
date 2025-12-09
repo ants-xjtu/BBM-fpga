@@ -168,7 +168,7 @@ module hb_switch (
     assign internal_rst_n = user_rst_100_n & mmcm_locked;
     
     // hbm reset
-    assign APB_0_PRESET_N = internal_rst_n;
+    assign APB_0_PRESET_N = global_rst_r2_n;
 
     // 将系统复位信号同步至450Mhz
     always @(posedge sys_clk or negedge internal_rst_n) begin
@@ -299,7 +299,7 @@ module hb_switch (
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 64;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 18;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 16;
     localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
@@ -331,7 +331,7 @@ module hb_switch (
     wire switch_running;
     reg start_traffic = 0;
     reg stop_traffic = 1;
-    reg [7:0] start_cnt = 16'h00;
+    reg [7:0] start_cnt = 0;
 
     always @(posedge sys_clk) begin
         if (~sys_rst_n_bufg) begin
@@ -345,7 +345,8 @@ module hb_switch (
                 start_traffic <= 0;
                 stop_traffic <= 1;
             end
-            else if (start_cnt < 16'd1000) begin
+            else if (start_cnt < 100) begin
+                // pause 100 cycles
                 start_cnt <= start_cnt + 1;
                 start_traffic <= 0;
                 stop_traffic <= 1;
@@ -389,6 +390,10 @@ module hb_switch (
     wire d_apb_complete;
     wire d_dlb_running;
     wire d_tm_running;
+    wire d_bm_running;
+    wire d_qm_running;
+    wire d_pb_running;
+    wire d_s2d_running;
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -449,9 +454,13 @@ module hb_switch (
         .PORT_RATE(PORT_RATE)
     ) switch_top_hybrid_i (
         // debug
-        // .d_apb_complete(d_apb_complete),
-        // .d_dlb_running(d_dlb_running),
-        // .d_tm_running(d_tm_running),
+        .d_apb_complete(d_apb_complete),
+        .d_dlb_running(d_dlb_running),
+        .d_tm_running(d_tm_running),
+        .d_bm_running(d_bm_running),
+        .d_qm_running(d_qm_running),
+        .d_pb_running(d_pb_running),
+        .d_s2d_running(d_s2d_running),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -497,58 +506,58 @@ module hb_switch (
         .probe2(pd_tx),
         .probe3(port_tx),
         .probe4(cell_tx),
-        .probe5(total_pd),
-        .probe6(accepted_pd),
+        .probe5(total_pkt),
+        .probe6(accepted_pkt),
         .probe7(total_dropped_pkt),
         .probe8(free_sram_cells)
     );
 
-    genvar i;
-    generate
-        for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_len_set
-            ila_sram_voq_len ila_sram_voq_len_i (
-                .clk(sys_clk),
-                .trig_in(start_traffic),
-                .probe0(start_traffic),
-                .probe1(sram_voq_len[i])
-            );
-        end
+    // genvar i;
+    // generate
+    //     for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_len_set
+    //         ila_sram_voq_len ila_sram_voq_len_i (
+    //             .clk(sys_clk),
+    //             .trig_in(start_traffic),
+    //             .probe0(start_traffic),
+    //             .probe1(sram_voq_len[i])
+    //         );
+    //     end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_len_set
-            ila_dram_voq_len ila_dram_voq_len_i (
-                .clk(sys_clk),
-                .trig_in(start_traffic),
-                .probe0(start_traffic),
-                .probe1(dram_voq_len[i])
-            );
-        end
+    //     for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_len_set
+    //         ila_dram_voq_len ila_dram_voq_len_i (
+    //             .clk(sys_clk),
+    //             .trig_in(start_traffic),
+    //             .probe0(start_traffic),
+    //             .probe1(dram_voq_len[i])
+    //         );
+    //     end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_voq_len_set
-            ila_voq_len ila_voq_len_i (
-                .clk(sys_clk),
-                .trig_in(start_traffic),
-                .probe0(start_traffic),
-                .probe1(voq_len[i])
-            );
-        end
+    //     for (i = 0; i < PORT_NUM; i++) begin: ila_voq_len_set
+    //         ila_voq_len ila_voq_len_i (
+    //             .clk(sys_clk),
+    //             .trig_in(start_traffic),
+    //             .probe0(start_traffic),
+    //             .probe1(voq_len[i])
+    //         );
+    //     end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_voq_state_set
-            ila_voq_state ila_voq_state_i (
-                .clk(sys_clk),
-                .trig_in(start_traffic),
-                .probe0(start_traffic),
-                .probe1(voq_state[i])
-            );
-        end
+    //     for (i = 0; i < PORT_NUM; i++) begin: ila_voq_state_set
+    //         ila_voq_state ila_voq_state_i (
+    //             .clk(sys_clk),
+    //             .trig_in(start_traffic),
+    //             .probe0(start_traffic),
+    //             .probe1(voq_state[i])
+    //         );
+    //     end
 
-        for (i = 0; i < PORT_NUM; i++) begin: ila_dropped_pkt_set
-            ila_dropped_pkt ila_dropped_pkt_i (
-                .clk(sys_clk),
-                .trig_in(start_traffic),
-                .probe0(start_traffic),
-                .probe1(dropped_pkt[i])
-            );
-         end
-    endgenerate
+    //     for (i = 0; i < PORT_NUM; i++) begin: ila_dropped_pkt_set
+    //         ila_dropped_pkt ila_dropped_pkt_i (
+    //             .clk(sys_clk),
+    //             .trig_in(start_traffic),
+    //             .probe0(start_traffic),
+    //             .probe1(dropped_pkt[i])
+    //         );
+    //      end
+    // endgenerate
 
 endmodule

@@ -27,10 +27,11 @@ puts "Setting 'start_traffic' as the trigger for all ILAs."
 
 # 2. Configure the trigger condition for each ILA
 foreach ila_instance $ilas {
+    set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas $ila_instance]
     # Find the probe for 'start_traffic'. Use a wildcard to be robust.
-    set probe [get_hw_probes *switch_running* -of_objects $ila_instance]
+    set probe [get_hw_probes *start_traffic* -of_objects $ila_instance]
     puts "$probe"
-    set_property COMPARE_VALUE.0 eq1'b0 $probe
+    set_property COMPARE_VALUE.0 eq1'b1 $probe
 }
 
 # 3. Arm all ILAs at the same time

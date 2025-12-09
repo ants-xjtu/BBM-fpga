@@ -1,4 +1,3 @@
-open_hw_manager
-connect_hw_server
-open_hw_target
-get_hw_targets
+open_project fpga/hb_switch.xpr
+set top [get_property top [current_fileset]]
+puts "$top"

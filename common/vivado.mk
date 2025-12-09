@@ -106,7 +106,7 @@ create_project.tcl: Makefile $(XCI_FILES_REL) $(IP_TCL_FILES_REL)
 	for x in $(XCI_FILES_REL); do echo "import_ip $$x" >> $@; done
 	for x in $(IP_TCL_FILES_REL); do echo "source $$x" >> $@; done
 	for x in $(CONFIG_TCL_FILES_REL); do echo "source $$x" >> $@; done
-	echo "set_property top hbm_top [get_filesets sources_1]"
+	echo "set_property top $(FPGA_TOP) [get_filesets sources_1]" >> $@
 else
 create_project.tcl: Makefile $(XCI_FILES_REL) $(IP_TCL_FILES_REL) 
 	rm -rf defines.v														
@@ -118,7 +118,7 @@ create_project.tcl: Makefile $(XCI_FILES_REL) $(IP_TCL_FILES_REL)
 	for x in $(XCI_FILES_REL); do echo "import_ip $$x" >> $@; done
 	for x in $(IP_TCL_FILES_REL); do echo "source $$x" >> $@; done
 	for x in $(CONFIG_TCL_FILES_REL); do echo "source $$x" >> $@; done
-	echo "set_property top hbm_top [get_filesets sources_1]"
+	echo "set_property top $(FPGA_TOP) [get_filesets sources_1]" >> $@
 endif
 
 # 生成update_config.tcl脚本，用于vivado项目的配置
