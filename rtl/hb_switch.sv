@@ -93,8 +93,6 @@ module hb_switch (
     reg [3:0] cnt_rst;
     // MMCM复位信号
     reg rst_mmcm_n = 0;
-    // 同步100Mhz时钟的外部复位信号，控制延迟复位计数器
-    wire sys_rst_100_n;
     // 双触发器转换外部输入复位信号，100Mhz对齐
     (* ASYNC_REG = "TRUE" *) reg user_rst_r1_n;
     (* ASYNC_REG = "TRUE" *) reg user_rst_r2_n;
@@ -104,7 +102,6 @@ module hb_switch (
 
     // apb reset
     wire APB_0_PRESET_N;
-    assign APB_0_PRESET_N = sys_rst_100_n;
 
     always @(posedge clk_100mhz_bufg or negedge global_rst_n) begin
         if (~global_rst_n) begin
@@ -169,6 +166,9 @@ module hb_switch (
     // internal reset
     wire internal_rst_n;
     assign internal_rst_n = user_rst_100_n & mmcm_locked;
+    
+    // hbm reset
+    assign APB_0_PRESET_N = internal_rst_n;
 
     // 将系统复位信号同步至450Mhz
     always @(posedge sys_clk or negedge internal_rst_n) begin
@@ -308,14 +308,14 @@ module hb_switch (
     localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam RBUFFER_FIFO_DEPTH = 64;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 13; // 8K PD per port
+    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 12; // 8K PD per port
     localparam SRAM_VOQ_FIFO_DEPTH = 2048;
     localparam PORT_TX_FIFO_DEPTH = 64;
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
-    localparam VOQ_DEPTH_WIDTH = 20;
-    localparam MAX_DRAM_VOQ_DEPTH = 1 << 13;
+    localparam VOQ_DEPTH_WIDTH = 17;
+    localparam MAX_DRAM_VOQ_DEPTH = 1 << 12;
     localparam STOP_EVICT_TH = 64;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
@@ -385,10 +385,15 @@ module hb_switch (
     // dram temp
     wire DRAM_0_STAT_CATTRIP;
     wire [6:0] DRAM_0_STAT_TEMP;
+    // debug
+    wire d_apb_complete;
+    wire d_dlb_running;
+    wire d_tm_running;
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
+        .PORT_NUM(PORT_NUM),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM)
     ) switch_traffic_generator_i (
@@ -443,10 +448,14 @@ module hb_switch (
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .PORT_RATE(PORT_RATE)
     ) switch_top_hybrid_i (
+        // debug
+        // .d_apb_complete(d_apb_complete),
+        // .d_dlb_running(d_dlb_running),
+        // .d_tm_running(d_tm_running),
         // clock and reset
-        .HBM_REF_CLK_0(HBM_REF_CLK_0),
-        .APB_0_PCLK(APB_0_PCLK),
-        .APB_0_PRESET_N(APB_0_PRESET_N),
+        .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
+        .APB_0_PCLK(APB_0_PCLK), // 100mhz
+        .APB_0_PRESET_N(APB_0_PRESET_N), // 100mhz同步释放
         .clk(sys_clk),
         .rst_n(sys_rst_n_bufg),
         // pkt in

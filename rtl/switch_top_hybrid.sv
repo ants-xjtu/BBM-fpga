@@ -36,6 +36,10 @@ module switch_top_hybrid #(
     parameter HBM_DATA_WIDTH = 256,
     parameter string PORT_RATE = "100G"
 ) (
+    // debug
+    output d_apb_complete,
+    output d_dlb_running,
+    output d_tm_running,
     // clock and reset
     input HBM_REF_CLK_0,
     input APB_0_PCLK,
@@ -98,6 +102,9 @@ module switch_top_hybrid #(
             running <= traffic_manager_running & hbm_infc_running;
         end
     end
+
+    // debug
+    assign d_tm_running = traffic_manager_running;
 
     traffic_manager #(
         .PD_WIDTH(PD_WIDTH),
@@ -183,6 +190,9 @@ module switch_top_hybrid #(
         .STACK_WIDTH(STACK_WIDTH),
         .TCQ(1)
     ) hbm_interface_i (
+        // debug
+        .d_apb_complete(d_apb_complete),
+        .d_dlb_running(d_dlb_running),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         .APB_0_PCLK(APB_0_PCLK),

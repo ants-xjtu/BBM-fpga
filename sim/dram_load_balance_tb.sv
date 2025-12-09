@@ -12,7 +12,7 @@ module dram_load_balance_tb (
     parameter BURST_LENGTH = 4;
     parameter REQ_TYPE_WIDTH = 1;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH;
+    parameter REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
 
     // clock and reset
     reg clk;
@@ -31,6 +31,7 @@ module dram_load_balance_tb (
     wire req_rd_in;
     // req to dram
     wire [REQ_WIDTH-1:0] req_out [0:AXI_PORT_NUM-1];
+    wire [BURST_LENGTH-1:0] burst_length [0:AXI_PORT_NUM-1];
     wire req_valid_out [0:AXI_PORT_NUM-1];
     reg req_rd_out [0:AXI_PORT_NUM-1];
     // data read to port 
@@ -46,18 +47,16 @@ module dram_load_balance_tb (
 
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] hbm_addr_in = 0;
     reg req_type_in = 0;
-    reg [BURST_LENGTH-1:0] burst_len_in = 7;
 
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] hbm_addr_out [0:AXI_PORT_NUM-1];
     reg req_type_out [0:AXI_PORT_NUM-1];
-    reg [BURST_LENGTH-1:0] burst_len_out [0:AXI_PORT_NUM-1];
 
-    assign req_in = {hbm_addr_in, req_type_in, burst_len_in};
+    assign req_in = {hbm_addr_in, req_type_in};
 
     integer i;
     always @(*) begin
         for (i = 0; i < AXI_PORT_NUM; i++) begin
-            {>>{hbm_addr_out[i], req_type_out[i], burst_len_out[i]}} = req_out[i];
+            {>>{hbm_addr_out[i], req_type_out[i]}} = req_out[i];
         end
     end
 
@@ -88,6 +87,7 @@ module dram_load_balance_tb (
         .req_rd_in(req_rd_in),
         // req to dram
         .req_out(req_out),
+        .burst_length(burst_length),
         .req_valid_out(req_valid_out),
         .req_rd_out(req_rd_out),
         // data read to port

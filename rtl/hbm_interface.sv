@@ -15,6 +15,9 @@ module hbm_interface #(
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     parameter TCQ = 1
 )(
+    // debug
+    output d_apb_complete,
+    output d_dlb_running,
     // clock and reset
     input HBM_REF_CLK_0,
     input APB_0_PCLK,
@@ -113,6 +116,10 @@ module hbm_interface #(
     // CDC reg
     reg apb_complete_0_r1;
     reg apb_complete_0_r2;
+
+    // debug
+    assign d_apb_complete = apb_complete_0_r2;
+    assign d_dlb_running = dram_load_balance_running;
 
     always @(posedge clk) begin
         if (~rst_n) begin

@@ -7,7 +7,7 @@ module wr_engine_tb(
     parameter N = 4;
     parameter TXN_DATA_WIDTH = 32;
     parameter HBM_DATA_WIDTH = 8;
-    parameter CMD_WIDTH = 1;
+    parameter REQ_TYPE_WIDTH = 1;
     parameter BURST_LENGTH = 4;
     parameter BURST_SIZE = 5;
     parameter STACK_WIDTH = 1;
@@ -15,14 +15,16 @@ module wr_engine_tb(
     parameter AXI_PORT_WIDTH = 4;
     parameter ENGINE_ID = 0;
     parameter ADDR_WIDTH = 28;
+    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH;
-    localparam REQ_WIDTH = ADDR_WIDTH - BURST_SIZE + CMD_WIDTH + BURST_LENGTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
 
     // clock and reset
     reg clk;
     reg rst_n;
     // signal for upper level
     wire [REQ_WIDTH-1:0] req;
+    reg [BURST_LENGTH-1:0] burst_len;
     reg req_valid; 
     wire req_rdy; 
     reg [TXN_DATA_WIDTH-1:0] wdata;
@@ -72,9 +74,8 @@ module wr_engine_tb(
 
     reg [ADDR_WIDTH-BURST_SIZE-1:0] req_addr;
     reg req_type;
-    reg [BURST_LENGTH-1:0] burst_len;
 
-    assign req = {req_addr, req_type, burst_len};
+    assign req = {req_addr, req_type};
 
     parameter READ = 0;
     parameter WRITE = 1;
@@ -84,7 +85,7 @@ module wr_engine_tb(
         .ADDR_WIDTH(ADDR_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
-        .CMD_WIDTH(CMD_WIDTH),
+        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
         .STACK_WIDTH(STACK_WIDTH),
@@ -92,9 +93,12 @@ module wr_engine_tb(
         .STACK_ID(STACK_ID),
         .ENGINE_ID(ENGINE_ID)
     ) UUT (
+        // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // signal for upper level
         .req(req),
+        .burst_length(burst_len),
         .req_valid(req_valid),
         .req_rdy(req_rdy),
         .wdata(wdata),
@@ -105,6 +109,7 @@ module wr_engine_tb(
         .rdata_rdy(rdata_rdy),
         .wresp_valid(wresp_valid),
         .wresp_id(wresp_id),
+        // AXI port
         .axi_awaddr(axi_awaddr),
         .axi_awvalid(axi_awvalid),
         .axi_awready(axi_awready),
@@ -134,6 +139,7 @@ module wr_engine_tb(
         .axi_rresp(axi_rresp),
         .axi_rlast(axi_rlast),
         .axi_rvalid(axi_rvalid),
+        // start signal
         .running(running)
     );
 
