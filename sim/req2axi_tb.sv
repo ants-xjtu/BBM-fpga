@@ -13,7 +13,7 @@ module req2axi_tb(
     parameter ENGINE_ID = 0;
     parameter STACK_ID = 0; 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE; 
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH; 
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH; 
 
     localparam READ = 0;
     localparam WRITE = 1;
@@ -23,6 +23,7 @@ module req2axi_tb(
     reg rst_n;
     // req in
     wire [REQ_WIDTH-1:0] req;
+    reg [BURST_LENGTH-1:0] burst_len;
     reg valid_in;
     wire req_rdy;
     // write address channel
@@ -46,13 +47,12 @@ module req2axi_tb(
 
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] addr;
     reg req_type;
-    reg [BURST_LENGTH-1:0] burst_len;
 
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT+BURST_SIZE-1:0] addr_out;
     wire [AXI_PORT_WIDTH-1:0] port_out;
     wire [STACK_WIDTH-1:0] stack_out;
 
-    assign req = {addr, req_type, burst_len};
+    assign req = {addr, req_type};
 
     assign {stack_out, port_out, addr_out} = (axi_awvalid) ? axi_awaddr : axi_araddr;
 
@@ -66,11 +66,15 @@ module req2axi_tb(
         .ENGINE_ID(ENGINE_ID),
         .STACK_ID(STACK_ID)
     ) UUT (
+        // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // req in
         .req_in(req),
+        .burst_length(burst_len),
         .valid_in(valid_in),
         .req_rdy(req_rdy),
+        // axi ports
         .axi_awaddr(axi_awaddr),
         .axi_awvalid(axi_awvalid),
         .axi_awready(axi_awready),
@@ -85,6 +89,7 @@ module req2axi_tb(
         .axi_arburst(axi_arburst),
         .axi_arsize(axi_arsize),
         .axi_arlen(axi_arlen),
+        // start signal
         .running(running)
     );
 
