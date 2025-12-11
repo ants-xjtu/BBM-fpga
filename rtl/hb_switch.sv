@@ -183,8 +183,16 @@ module hb_switch (
     end
 
     // 生成内部系统可用的复位信号，该信号释放同步于450Mhz
-    wire sys_rst_n;
-    assign sys_rst_n = sys_rst_r2_n;
+    reg sys_rst_n;
+
+    always @(posedge sys_clk or negedge internal_rst_n) begin
+        if (~internal_rst_n) begin
+            sys_rst_n <= 1'b0;
+        end
+        else begin
+            sys_rst_n <= sys_rst_r2_n;
+        end
+    end
 
     wire sys_rst_n_bufg;
     // 全局分发复位信号
@@ -299,7 +307,7 @@ module hb_switch (
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 64;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 16;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 15;
     localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
@@ -387,13 +395,12 @@ module hb_switch (
     wire DRAM_0_STAT_CATTRIP;
     wire [6:0] DRAM_0_STAT_TEMP;
     // debug
-    wire d_apb_complete;
-    wire d_dlb_running;
-    wire d_tm_running;
-    wire d_bm_running;
-    wire d_qm_running;
-    wire d_pb_running;
-    wire d_s2d_running;
+    wire d_cell_prefetch_write_en;
+    wire [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_write_addr;
+    wire d_cell_prefetch_read_en;
+    wire [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr;
+    wire d_cell_rdy_map;
+    wire d_update_map;
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -454,13 +461,12 @@ module hb_switch (
         .PORT_RATE(PORT_RATE)
     ) switch_top_hybrid_i (
         // debug
-        .d_apb_complete(d_apb_complete),
-        .d_dlb_running(d_dlb_running),
-        .d_tm_running(d_tm_running),
-        .d_bm_running(d_bm_running),
-        .d_qm_running(d_qm_running),
-        .d_pb_running(d_pb_running),
-        .d_s2d_running(d_s2d_running),
+        .d_cell_prefetch_write_en(d_cell_prefetch_write_en),
+        .d_cell_prefetch_write_addr(d_cell_prefetch_write_addr),
+        .d_cell_prefetch_read_en(d_cell_prefetch_read_en),
+        .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
+        .d_cell_rdy_map(d_cell_rdy_map),
+        .d_update_map(d_update_map),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -500,16 +506,17 @@ module hb_switch (
 
     ila_congest ila_congest_i (
         .clk(sys_clk),
-        .trig_in(start_traffic),
+        // .trig_in(start_traffic),
         .probe0(start_traffic),
         .probe1(port_in),
-        .probe2(pd_tx),
-        .probe3(port_tx),
-        .probe4(cell_tx),
-        .probe5(total_pkt),
-        .probe6(accepted_pkt),
-        .probe7(total_dropped_pkt),
-        .probe8(free_sram_cells)
+        .probe2(pkt_valid),
+        .probe3(pd_tx),
+        .probe4(port_tx),
+        .probe5(cell_tx),
+        .probe6(total_pkt),
+        .probe7(accepted_pkt),
+        .probe8(total_dropped_pkt),
+        .probe9(free_sram_cells)
     );
 
     // genvar i;

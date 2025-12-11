@@ -23,6 +23,8 @@ module prefetch_buffer_manager #(
     output d_cell_read_en,
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_read_addr,
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_next_read_addr,
+    output d_cell_rdy_map,
+    output reg d_update_map,
     // clock and reset
     input clk,
     input rst_n,
@@ -75,7 +77,7 @@ module prefetch_buffer_manager #(
     reg cell_read_en_r2;
     reg cell_write_en_reg;
     reg cell_read_valid;
-    (* ram_style = "distributed" *) reg cell_rdy_map [0:PREFETCH_BUFFER_SIZE-1];
+    reg cell_rdy_map [0:PREFETCH_BUFFER_SIZE-1];
     // do not need reset
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r1 = 0;
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r2 = 0;
@@ -160,18 +162,16 @@ module prefetch_buffer_manager #(
             end
         end
         else begin
-            if (cell_read_en_r2) begin
-                cell_rdy_map[cell_read_addr_r2] <= #TCQ 0;
-            end
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-        end
-        else begin
             if (cell_write_en_reg) begin
                 cell_rdy_map[cell_write_addr_reg] <= #TCQ 1;
+                d_update_map <= 1;
+            end
+            else begin
+                d_update_map <= 0;
+            end
+
+            if (cell_read_en_r2) begin
+                cell_rdy_map[cell_read_addr_r2] <= #TCQ 0;
             end
         end
     end
@@ -211,9 +211,10 @@ module prefetch_buffer_manager #(
     // debug
     assign d_cell_write_en = cell_write_en_reg;
     assign d_cell_write_addr = cell_write_addr_reg;
-    assign d_cell_read_en = cell_tx_en;
-    assign d_cell_read_addr = cell_read_addr;
+    assign d_cell_read_en = cell_read_en_r1;
+    assign d_cell_read_addr = cell_read_addr_r1;
     assign d_cell_next_read_addr = next_allocated_prefetch_addr;
+    assign d_cell_rdy_map = cell_rdy_map[cell_read_addr_r1];
 
     always @(posedge clk) begin
         if (~rst_n) begin

@@ -42,15 +42,15 @@ module port_tx_scheduler #(
     // internal reg
     // need reset
     reg [CELL_NUM_WIDTH-1:0] cell_cnt [0:PORT_NUM-1];
-    reg [PORT_WIDTH-1:0] tdm_turn;
+    reg [3:0] tdm_turn;
     reg pd_valid_in_reg [0:PORT_NUM-1];
     // do not need reset
     reg [PD_WIDTH-1:0] pd_in_reg [0:PORT_NUM-1] = '{default: 0};
     reg [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr_reg [0:PORT_NUM-1] = '{default: 0};
-    reg [PORT_WIDTH-1:0] port_tx_r1 = 0;
-    reg [PORT_WIDTH-1:0] port_tx_r2 = 0;
-    reg [PORT_WIDTH-1:0] port_tx_r3 = 0;
-    reg [PORT_WIDTH-1:0] port_tx_r4 = 0;
+    reg [3:0] port_tx_r1 = 0;
+    reg [3:0] port_tx_r2 = 0;
+    reg [3:0] port_tx_r3 = 0;
+    reg [3:0] port_tx_r4 = 0;
 
     assign d_tdm_turn = tdm_turn;
 

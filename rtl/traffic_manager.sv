@@ -40,6 +40,12 @@ module traffic_manager #(
     output d_qm_running,
     output d_s2d_running,
     output d_pb_running,
+    output d_cell_prefetch_write_en,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_write_addr,
+    output d_cell_prefetch_read_en,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr,
+    output d_cell_rdy_map,
+    output d_update_map,
     // clock and reset
     input clk,
     input rst_n,
@@ -371,6 +377,13 @@ module traffic_manager #(
         .PORT_RATE(PORT_RATE),
         .TCQ(TCQ)
     ) prefetch_buffer_manager_i (
+        // debug
+        .d_cell_write_en(d_cell_prefetch_write_en),
+        .d_cell_write_addr(d_cell_prefetch_write_addr),
+        .d_cell_read_en(d_cell_prefetch_read_en),
+        .d_cell_read_addr(d_cell_prefetch_read_addr),
+        .d_cell_rdy_map(d_cell_rdy_map),
+        .d_update_map(d_update_map),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

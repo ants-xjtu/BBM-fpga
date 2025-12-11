@@ -3,12 +3,12 @@ create_ip -vendor xilinx.com -library ip -name blk_mem_gen -version 8.4 -module_
 # port A read, port B write
 set_property -dict [list \
     CONFIG.Memory_Type {True_Dual_Port_RAM} \
-    CONFIG.Write_Width_A {16} \
-    CONFIG.Write_Depth_A {65536} \
-    CONFIG.Read_Width_A {16} \
+    CONFIG.Write_Width_A {15} \
+    CONFIG.Write_Depth_A {32768} \
+    CONFIG.Read_Width_A {15} \
     CONFIG.Register_PortA_Output_of_Memory_Primitives {FALSE} \
-    CONFIG.Write_Width_B {16} \
-    CONFIG.Read_Width_B {16} \
+    CONFIG.Write_Width_B {15} \
+    CONFIG.Read_Width_B {15} \
     CONFIG.Enable_B {Use_ENB_Pin} \
     CONFIG.Register_PortB_Output_of_Memory_Primitives {FALSE} \
     CONFIG.Port_A_Clock {450} \
