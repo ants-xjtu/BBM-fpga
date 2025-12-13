@@ -63,6 +63,8 @@ module sram_packet_buffer #(
     // credits
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
+    // stat
+    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
     output reg running,
     // debug
@@ -222,6 +224,8 @@ module sram_packet_buffer #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(sram_dequeue_running)
     );

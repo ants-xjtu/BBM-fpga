@@ -50,6 +50,8 @@ module sram_dequeue_scheduler #(
     // credit
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
+    // stat
+    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
     output reg running
 );
@@ -110,6 +112,8 @@ module sram_dequeue_scheduler #(
     assign d_wbuffer_credit_req = wbuffer_credit_req;
     assign d_decrease_wbuffer_credit = decrease_wbuffer_credit;
     assign d_decrease_cell_tx_credit = decrease_cell_tx_fifo_credit;
+
+    assign wbuffer_usage = wbuffer_balance;
 
     reg next_gnt;
     assign sram_read_to_tx_rd = sram_read_to_tx_rd_reg && sram_read_to_tx_credit_grant && sram_read_to_tx_in;

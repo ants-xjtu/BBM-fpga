@@ -20,5 +20,6 @@ fpga/*.rpt
 *.csv
 *.ila
 scripts/*.png
+res/
 .Xil
 

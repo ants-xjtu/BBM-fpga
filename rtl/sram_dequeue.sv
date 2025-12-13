@@ -49,6 +49,8 @@ module sram_dequeue #(
     // credit
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
+    // stat
+    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
     output reg running
 );

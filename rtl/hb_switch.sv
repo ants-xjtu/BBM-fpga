@@ -316,9 +316,9 @@ module hb_switch (
     localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam RBUFFER_FIFO_DEPTH = 64;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 12; // 8K PD per port
+    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 12; // 4K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 2048;
-    localparam PORT_TX_FIFO_DEPTH = 64;
+    localparam PORT_TX_FIFO_DEPTH = 32; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
@@ -401,6 +401,100 @@ module hb_switch (
     wire [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr;
     wire d_cell_rdy_map;
     wire d_update_map;
+    wire d_dram_write_en;
+    // stat
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
+
+    // signal for ila
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_0;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_1;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_2;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_3;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_4;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_5;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_6;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_7;
+
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_0;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_1;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_2;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_3;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_4;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_5;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_6;
+    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_7;
+
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_0;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_1;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_2;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_3;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_4;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_5;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_6;
+    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_7;
+
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_0;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_1;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_2;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_3;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_4;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_5;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_6;
+    wire [PD_NUM_WIDTH-1:0] dropped_pkt_7;
+
+    wire voq_state_0;
+    wire voq_state_1;
+    wire voq_state_2;
+    wire voq_state_3;
+    wire voq_state_4;
+    wire voq_state_5;
+    wire voq_state_6;
+    wire voq_state_7;
+
+    assign sram_voq_len_0 = sram_voq_len[0];
+    assign sram_voq_len_1 = sram_voq_len[1];
+    assign sram_voq_len_2 = sram_voq_len[2];
+    assign sram_voq_len_3 = sram_voq_len[3];
+    assign sram_voq_len_4 = sram_voq_len[4];
+    assign sram_voq_len_5 = sram_voq_len[5];
+    assign sram_voq_len_6 = sram_voq_len[6];
+    assign sram_voq_len_7 = sram_voq_len[7];
+
+    assign dram_voq_len_0 = dram_voq_len[0];
+    assign dram_voq_len_1 = dram_voq_len[1];
+    assign dram_voq_len_2 = dram_voq_len[2];
+    assign dram_voq_len_3 = dram_voq_len[3];
+    assign dram_voq_len_4 = dram_voq_len[4];
+    assign dram_voq_len_5 = dram_voq_len[5];
+    assign dram_voq_len_6 = dram_voq_len[6];
+    assign dram_voq_len_7 = dram_voq_len[7];
+
+    assign voq_len_0 = voq_len[0];
+    assign voq_len_1 = voq_len[1];
+    assign voq_len_2 = voq_len[2];
+    assign voq_len_3 = voq_len[3];
+    assign voq_len_4 = voq_len[4];
+    assign voq_len_5 = voq_len[5];
+    assign voq_len_6 = voq_len[6];
+    assign voq_len_7 = voq_len[7];
+
+    assign dropped_pkt_0 = dropped_pkt[0];
+    assign dropped_pkt_1 = dropped_pkt[1];
+    assign dropped_pkt_2 = dropped_pkt[2];
+    assign dropped_pkt_3 = dropped_pkt[3];
+    assign dropped_pkt_4 = dropped_pkt[4];
+    assign dropped_pkt_5 = dropped_pkt[5];
+    assign dropped_pkt_6 = dropped_pkt[6];
+    assign dropped_pkt_7 = dropped_pkt[7];
+    
+    assign voq_state_0 = voq_state[0];
+    assign voq_state_1 = voq_state[1];
+    assign voq_state_2 = voq_state[2];
+    assign voq_state_3 = voq_state[3];
+    assign voq_state_4 = voq_state[4];
+    assign voq_state_5 = voq_state[5];
+    assign voq_state_6 = voq_state[6];
+    assign voq_state_7 = voq_state[7];
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -467,6 +561,7 @@ module hb_switch (
         .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
+        .d_dram_write_en(d_dram_write_en),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -506,17 +601,67 @@ module hb_switch (
 
     ila_congest ila_congest_i (
         .clk(sys_clk),
-        // .trig_in(start_traffic),
         .probe0(start_traffic),
+        // pkt in
         .probe1(port_in),
         .probe2(pkt_valid),
+        // pkt out
         .probe3(pd_tx),
         .probe4(port_tx),
         .probe5(cell_tx),
+        // congest manager
         .probe6(total_pkt),
         .probe7(accepted_pkt),
         .probe8(total_dropped_pkt),
-        .probe9(free_sram_cells)
+        .probe9(free_sram_cells),
+        // sram voq len, 8 port
+        .probe10(sram_voq_len_0),
+        .probe11(sram_voq_len_1),
+        .probe12(sram_voq_len_2),
+        .probe13(sram_voq_len_3),
+        .probe14(sram_voq_len_4),
+        .probe15(sram_voq_len_5),
+        .probe16(sram_voq_len_6),
+        .probe17(sram_voq_len_7),
+        // dram voq len, 8 port
+        .probe18(dram_voq_len_0),
+        .probe19(dram_voq_len_1),
+        .probe20(dram_voq_len_2),
+        .probe21(dram_voq_len_3),
+        .probe22(dram_voq_len_4),
+        .probe23(dram_voq_len_5),
+        .probe24(dram_voq_len_6),
+        .probe25(dram_voq_len_7),
+        // voq len, 8 port
+        .probe26(voq_len_0),
+        .probe27(voq_len_1),
+        .probe28(voq_len_2),
+        .probe29(voq_len_3),
+        .probe30(voq_len_4),
+        .probe31(voq_len_5),
+        .probe32(voq_len_6),
+        .probe33(voq_len_7),
+        // dropped pkts, 8 port
+        .probe34(dropped_pkt_0),
+        .probe35(dropped_pkt_1),
+        .probe36(dropped_pkt_2),
+        .probe37(dropped_pkt_3),
+        .probe38(dropped_pkt_4),
+        .probe39(dropped_pkt_5),
+        .probe40(dropped_pkt_6),
+        .probe41(dropped_pkt_7),
+        // voq state, 8 port
+        .probe42(voq_state_0),
+        .probe43(voq_state_1),
+        .probe44(voq_state_2),
+        .probe45(voq_state_3),
+        .probe46(voq_state_4),
+        .probe47(voq_state_5),
+        .probe48(voq_state_6),
+        .probe49(voq_state_7),
+        // stat
+        .probe50(wbuffer_usage),
+        .probe51(d_dram_write_en)
     );
 
     // genvar i;

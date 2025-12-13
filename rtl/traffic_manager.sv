@@ -46,6 +46,7 @@ module traffic_manager #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr,
     output d_cell_rdy_map,
     output d_update_map,
+    output d_dram_write_en,
     // clock and reset
     input clk,
     input rst_n,
@@ -83,6 +84,8 @@ module traffic_manager #(
     output [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1],
     output [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     output voq_state [0:PORT_NUM-1],
+    // stat
+    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
     output reg running // need reset
 );
@@ -205,6 +208,7 @@ module traffic_manager #(
         // debug
         .d_drop_th(d_drop_th),
         .d_evict_th(d_evict_th),
+        .d_dram_write_en(d_dram_write_en),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -280,6 +284,8 @@ module traffic_manager #(
         // credits manager
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         .increase_dram_voq_credit(increase_dram_voq_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(buffer_manager_running)
     );

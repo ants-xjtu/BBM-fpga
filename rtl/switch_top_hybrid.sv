@@ -50,6 +50,7 @@ module switch_top_hybrid #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr,
     output d_cell_rdy_map,
     output d_update_map,
+    output d_dram_write_en,
     // clock and reset
     input HBM_REF_CLK_0,
     input APB_0_PCLK,
@@ -80,6 +81,8 @@ module switch_top_hybrid #(
     output [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1],
     output [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     output voq_state [0:PORT_NUM-1],
+    // stat
+    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // dram temp
     output DRAM_0_STAT_CATTRIP,
     output [6:0] DRAM_0_STAT_TEMP,
@@ -156,6 +159,7 @@ module switch_top_hybrid #(
         .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
+        .d_dram_write_en(d_dram_write_en),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -193,6 +197,8 @@ module switch_top_hybrid #(
         .voq_len(voq_len),
         .dram_voq_len(dram_voq_len),
         .voq_state(voq_state),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(traffic_manager_running)
     );

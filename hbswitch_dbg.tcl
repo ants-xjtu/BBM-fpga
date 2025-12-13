@@ -2,8 +2,10 @@
 
 # Open hardware manager
 open_hw_manager
-connect_hw_server
-open_hw_target
+connect_hw_server -url localhost:3121
+get_hw_targets -verbose
+get_hw_devices -verbose
+open_hw_target [lindex [get_hw_target] 0]
 
 # Program and Refresh
 current_hw_device [lindex [get_hw_devices] 0]

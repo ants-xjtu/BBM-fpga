@@ -29,6 +29,7 @@ module buffer_manager #(
     // debug
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
     output [SRAM_ADDR_WIDTH:0] d_evict_th,
+    output d_dram_write_en,
     // clock and reset
     input clk,
     input rst_n,
@@ -104,6 +105,8 @@ module buffer_manager #(
     // credits manager
     input increase_cell_tx_fifo_credit,
     output increase_dram_voq_credit [0:PORT_NUM-1],
+    // stat
+    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
     output reg running
 );
@@ -138,6 +141,9 @@ module buffer_manager #(
     wire sram_packet_buffer_running;
     wire dram_packet_buffer_running;
     wire congestion_manager_running;
+
+    // debug
+    assign d_dram_write_en = sram_read_to_dram;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -212,6 +218,8 @@ module buffer_manager #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(sram_packet_buffer_running)
     );
