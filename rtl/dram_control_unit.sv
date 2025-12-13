@@ -331,7 +331,7 @@ module dram_control_unit #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
         .DEPTH(RBUFFER_FIFO_DEPTH),
         .TCQ(TCQ)
-    ) fwft_fifo_dram_read_data_dram_i (
+    ) dram_read_data_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(rdata_in_valid),
@@ -346,7 +346,7 @@ module dram_control_unit #(
         .DATA_WIDTH(DRAM_READ_META_WIDTH),
         .DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .TCQ(TCQ)
-    ) fwft_fifo_dram_read_meta_dram_i (
+    ) dram_read_meta_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(read_meta_fifo_dram_wdata_valid),

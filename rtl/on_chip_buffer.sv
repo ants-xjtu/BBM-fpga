@@ -8,14 +8,6 @@ module on_chip_buffer #(
     // clock and reset
     input clk,
     input rst_n,
-    // read port
-    input rd_en,
-    input [ADDR_WIDTH-1:0] r_addr,
-    output [DATA_WIDTH-1:0] r_data,
-    // write port
-    input wr_en,
-    input [ADDR_WIDTH-1:0] w_addr,
-    input [DATA_WIDTH-1:0] w_data,
     // alloc port
     output [ADDR_WIDTH-1:0] next_free_addr,
     input alloc_en,
@@ -23,7 +15,6 @@ module on_chip_buffer #(
     input [ADDR_WIDTH-1:0] return_addr,
     input free_en,
     output [ADDR_WIDTH-1:0] next_allocated_addr,
-    input cell_read_first,
     // start signal
     output reg running,
     // debug
@@ -47,22 +38,13 @@ module on_chip_buffer #(
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
     wire b_free_w_en;
-
-    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
-    wire [BRAM_DATA_WIDTH-1:0] b_r_data;
-    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
-    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
     
     localparam RST = 1'b0;
     localparam RUNNING = 1'b1;
     localparam MAX_ADDR = 1 << ADDR_WIDTH;
     
-    assign b_r_addr = (cell_read_first) ? r_addr : b_next_allocated_addr;
-    assign r_data = b_r_data;
-    assign b_w_addr = w_addr;
-    assign b_w_data = w_data;
     assign next_free_addr = b_next_free_addr;
-    assign b_return_addr = (cell_read_first) ? return_addr : b_next_allocated_addr;
+    assign b_return_addr = return_addr;
     assign next_allocated_addr = b_next_allocated_addr;
     
     assign b_free_w_addr = (running) ? b_last_free_addr : b_rst_addr;
@@ -71,21 +53,6 @@ module on_chip_buffer #(
 
     // debug
     assign d_last_free_addr = b_last_free_addr;
-
-    global_cell_mem global_cell_mem_i (
-        // read port A
-        .addra(b_r_addr),
-        .clka(clk),
-        .douta(b_r_data),
-        .ena(rd_en),
-        .wea(1'b0),
-        // write port B
-        .addrb(b_w_addr),
-        .clkb(clk),
-        .dinb(b_w_data),
-        .enb(wr_en),
-        .web(wr_en)
-    );
 
     global_addr_mem global_addr_mem_free_list_i (
         // read port A

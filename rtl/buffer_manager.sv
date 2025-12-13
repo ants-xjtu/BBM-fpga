@@ -46,7 +46,7 @@ module buffer_manager #(
     output [PORT_WIDTH-1:0] sram_enqueue_port,
     output [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,
     output [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer,
-    // sram dequeue
+    // sram dequeue to port
     input sram_read_to_tx_in,
     input [PORT_WIDTH-1:0] sram_dequeue_tx_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
@@ -54,6 +54,7 @@ module buffer_manager #(
     input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
+    // sram dequeue to dram
     input sram_read_to_dram_in,
     input [PORT_WIDTH-1:0] sram_dequeue_dram_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_in,
@@ -81,7 +82,16 @@ module buffer_manager #(
     input [CELL_DATA_WIDTH-1:0] rdata_in,
     input rdata_valid_in,
     output rdata_rd_in,
+    // sram write req
+    output sram_write_en,
+    output [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
+    output [CELL_DATA_WIDTH-1:0] sram_write_data,
+    // sram read req
+    output sram_read_en,
+    output [SRAM_ADDR_WIDTH-1:0] sram_read_addr,
     // sram read data
+    input sram_read_data_valid_in,
+    input [CELL_DATA_WIDTH-1:0] sram_read_data_in,
     output [CELL_DATA_WIDTH-1:0] sram_read_data_out,
     output [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out,
     output sram_read_to_tx_out,
@@ -121,12 +131,10 @@ module buffer_manager #(
     wire sram_read_to_dram;
     wire sram_read_to_dram_rd;
     wire [PORT_NUM-1:0] sram_read_port;
-    wire sram_read_en;
     wire sram_dequeue_to_dram;
 
     // congestion manager
     wire pkt_drop;
-    wire sram_write_en;
     wire dram_dequeue;
     wire sram_dequeue;
     wire [PORT_WIDTH-1:0] sram_dequeue_port;
@@ -185,14 +193,16 @@ module buffer_manager #(
         .pkt_drop(pkt_drop),
         // congestion manager
         .admission_grant_map(admission_grant_map),
+        // sram write req
         .sram_write_en(sram_write_en),
-        .sram_read_en(sram_read_en),
+        .sram_write_addr(sram_write_addr),
+        .sram_write_data(sram_write_data),
         // sram enqueue
         .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        // sram dequeue
+        // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
@@ -200,16 +210,24 @@ module buffer_manager #(
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
+        // sram dequeue to dram
         .sram_read_to_dram_in(sram_read_to_dram_in),
         .sram_dequeue_dram_port_in(sram_dequeue_dram_port_in),
         .sram_dequeue_dram_start_buffer_in(sram_dequeue_dram_start_buffer_in),
         .sram_read_to_dram_first_in(sram_read_to_dram_first_in),
         .sram_dequeue_dram_in(sram_dequeue_dram_in),
         .sram_read_to_dram_rd_in(sram_read_to_dram_rd_in),
+        // sram read req
+        .sram_read_en(sram_read_en),
+        .sram_read_addr(sram_read_addr),
+        // sram dequeue
         .sram_dequeue_out(sram_dequeue),
         .sram_dequeue_port_out(sram_dequeue_port),
         .sram_dequeue_to_dram_out(sram_dequeue_to_dram),
-        // sram read data
+        // sram read data in
+        .sram_read_data_valid_in(sram_read_data_valid_in),
+        .sram_read_data_in(sram_read_data_in),
+        // sram read data out
         .sram_read_to_tx_out(sram_read_to_tx_out),
         .sram_read_to_dram_out(sram_read_to_dram),
         .sram_read_data_out(sram_read_data_out),

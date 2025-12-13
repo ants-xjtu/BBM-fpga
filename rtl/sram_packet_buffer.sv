@@ -30,14 +30,16 @@ module sram_packet_buffer #(
     output pkt_drop,
     // congestion manager
     input admission_grant_map [0:PORT_NUM-1],
+    // sram write req
     output sram_write_en,
-    output sram_read_en,
+    output [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
+    output [CELL_DATA_WIDTH-1:0] sram_write_data,
     // sram enqueue
     output sram_enqueue,
     output [PORT_WIDTH-1:0] sram_enqueue_port,
     output [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,
     output [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer,
-    // sram dequeue
+    // sram dequeue to port tx
     input sram_read_to_tx_in,
     input [PORT_NUM-1:0] sram_dequeue_tx_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
@@ -45,21 +47,29 @@ module sram_packet_buffer #(
     input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
+    // sram dequeue to dram
     input sram_read_to_dram_in,
     input [PORT_NUM-1:0] sram_dequeue_dram_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_in,
     input sram_read_to_dram_first_in,
     input sram_dequeue_dram_in,
     output sram_read_to_dram_rd_in,
+    // sram read req
+    output sram_read_en,
+    output [SRAM_ADDR_WIDTH-1:0] sram_read_addr,
+    // sram dequeue
     output sram_dequeue_out,
     output [PORT_WIDTH-1:0] sram_dequeue_port_out,
     output sram_dequeue_to_dram_out,
-    // sram read data
+    // sram read data in
+    input sram_read_data_valid_in,
+    input [CELL_DATA_WIDTH-1:0] sram_read_data_in,
+    // sram read data out
     output sram_read_to_tx_out,
     output sram_read_to_dram_out,
     output [CELL_DATA_WIDTH-1:0] sram_read_data_out,
-    output [PORT_WIDTH-1:0] sram_read_port_out,
-    output [READ_META_WIDTH-1:0] sram_read_meta_out,
+    output [PORT_WIDTH-1:0] sram_read_port_out, // to dram
+    output [READ_META_WIDTH-1:0] sram_read_meta_out, // to port
     // credits
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
@@ -72,36 +82,21 @@ module sram_packet_buffer #(
     output [SRAM_ADDR_WIDTH-1:0] d_last_free_addr
 );
 
-    // sram write
-    wire [CELL_DATA_WIDTH-1:0] cell_write_to_sram;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr;
-
-    // sram read
+    // sram free
     wire sram_read_first;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr;
-    wire [CELL_DATA_WIDTH-1:0] sram_read_data;
+    wire [SRAM_ADDR_WIDTH-1:0] first_cell_addr;
     wire [SRAM_ADDR_WIDTH-1:0] sram_next_allocated_addr;
-    wire sram_running;
-
-    // internal reg
-    // do not need reset
-    reg [PORT_WIDTH-1:0] sram_read_port_in_reg;
-    reg [READ_META_WIDTH-1:0] sram_read_meta_in_reg;
-    // need reset
-    reg sram_read_to_dram_in_reg;
-    reg sram_read_to_tx_in_reg;
 
     wire sram_read_to_dram;
     wire sram_read_to_tx;
-    wire [PORT_WIDTH-1:0] sram_read_port;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_read_prefetch_addr;
     wire [CELL_ID_WIDTH-1:0] sram_read_cell_id;
 
-    wire sram_dequeue;
-
-    assign sram_read_port = sram_dequeue_port_out;
+    // sram read req
     assign sram_read_en = sram_read_to_dram | sram_read_to_tx;
-    assign sram_dequeue_out = sram_dequeue;
+    assign sram_read_addr = (sram_read_first) ? first_cell_addr : sram_next_allocated_addr;
+
+    // sram dequeue
     assign sram_dequeue_to_dram_out = sram_read_to_dram;
 
     // start signal
@@ -119,27 +114,6 @@ module sram_packet_buffer #(
                 sram_dequeue_running & 
                 sram_data_distribution_running &
                 on_chip_buffer_running;
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            sram_read_to_tx_in_reg <= #TCQ 0;
-            sram_read_to_dram_in_reg <= #TCQ 0;
-        end
-        else begin
-            if (sram_read_en) begin
-                sram_read_port_in_reg <= #TCQ sram_read_port;
-                sram_read_to_tx_in_reg <= #TCQ sram_read_to_tx;
-                sram_read_to_dram_in_reg <= #TCQ sram_read_to_dram;
-                sram_read_meta_in_reg <= #TCQ {sram_read_prefetch_addr, sram_read_cell_id};
-            end
-            else begin
-                sram_read_port_in_reg <= #TCQ 0;
-                sram_read_to_tx_in_reg <= #TCQ 0;
-                sram_read_to_dram_in_reg <= #TCQ 0;
-                sram_read_meta_in_reg <= #TCQ 0;
-            end
         end
     end
 
@@ -173,7 +147,7 @@ module sram_packet_buffer #(
         .cell_valid_in(cell_valid_in),
         .cell_rd(cell_rd),
         // cell out
-        .cell_write_to_sram(cell_write_to_sram),
+        .cell_write_to_sram(sram_write_data),
         .sram_write_en(sram_write_en),
         .sram_write_addr(sram_write_addr),
         // congestion manager
@@ -198,7 +172,7 @@ module sram_packet_buffer #(
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
-        // sram dequeue
+        // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
@@ -206,6 +180,7 @@ module sram_packet_buffer #(
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
+        // sram dequeue to dram
         .sram_read_to_dram_in(sram_read_to_dram_in),
         .sram_dequeue_dram_port_in(sram_dequeue_dram_port_in),
         .sram_dequeue_dram_start_buffer_in(sram_dequeue_dram_start_buffer_in),
@@ -213,13 +188,13 @@ module sram_packet_buffer #(
         .sram_dequeue_dram_in(sram_dequeue_dram_in),
         .sram_read_to_dram_rd_in(sram_read_to_dram_rd_in),
         // sram read req
-        .sram_dequeue(sram_dequeue),
+        .sram_dequeue(sram_dequeue_out),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_prefetch_buffer_out(sram_read_prefetch_addr),
         .sram_dequeue_cell_id_out(sram_read_cell_id),
         .sram_read_to_dram_out(sram_read_to_dram),
         .sram_read_to_tx_out(sram_read_to_tx),
-        .sram_read_addr(sram_read_addr),
+        .sram_read_addr(first_cell_addr),
         .sram_read_first(sram_read_first),
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
@@ -240,12 +215,14 @@ module sram_packet_buffer #(
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // sram read meta in
+        .sram_read_to_dram_in(sram_read_to_dram),
+        .sram_read_to_tx_in(sram_read_to_tx),
+        .sram_read_port_in(sram_dequeue_port_out),
+        .sram_read_meta_in({sram_read_prefetch_addr, sram_read_cell_id}),
         // sram read data in
-        .sram_read_data_in(sram_read_data),
-        .sram_read_port_in(sram_read_port_in_reg),
-        .sram_read_meta_in(sram_read_meta_in_reg),
-        .sram_read_to_dram_in(sram_read_to_dram_in_reg),
-        .sram_read_to_tx_in(sram_read_to_tx_in_reg),
+        .sram_read_data_in(sram_read_data_in),
+        .sram_read_data_valid_in(sram_read_data_valid_in),
         // sram read data out
         .sram_read_data_out(sram_read_data_out),
         .sram_read_port_out(sram_read_port_out),
@@ -264,14 +241,6 @@ module sram_packet_buffer #(
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
-        // read port
-        .rd_en(sram_read_en),
-        .r_addr(sram_read_addr),
-        .r_data(sram_read_data),
-        // write port
-        .wr_en(sram_write_en),
-        .w_addr(sram_write_addr),
-        .w_data(cell_write_to_sram),
         // alloc port
         .next_free_addr(sram_write_addr),
         .alloc_en(sram_write_en),
@@ -279,7 +248,6 @@ module sram_packet_buffer #(
         .return_addr(sram_read_addr),
         .free_en(sram_read_en),
         .next_allocated_addr(sram_next_allocated_addr),
-        .cell_read_first(sram_read_first),
         // start signal
         .running(on_chip_buffer_running),
         // debug

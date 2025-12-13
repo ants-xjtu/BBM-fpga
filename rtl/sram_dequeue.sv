@@ -23,7 +23,7 @@ module sram_dequeue #(
     // clock and reset
     input clk,
     input rst_n,
-    // sram dequeue
+    // sram dequeue to port
     input sram_read_to_tx_in,
     input [PORT_WIDTH-1:0] sram_dequeue_tx_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
@@ -31,6 +31,7 @@ module sram_dequeue #(
     input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
+    // sram dequeue to dram
     input sram_read_to_dram_in,
     input [PORT_WIDTH-1:0] sram_dequeue_dram_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_in,

@@ -92,16 +92,43 @@ module switch_top_hybrid #(
 
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
 
-    // interface of dram
-    wire [CELL_DATA_WIDTH-1:0] wdata;
-    wire wdata_valid;
-    wire wdata_rdy;
-    wire [REQ_WIDTH-1:0] req;
-    wire req_valid;
-    wire req_rdy;
-    wire [CELL_DATA_WIDTH-1:0] rdata;
-    wire rdata_valid;
-    wire rdata_rdy;
+    // dram req
+    wire dram_req_valid_in;
+    wire [REQ_TYPE_WIDTH-1:0] dram_req_in;
+    wire dram_req_rd_in;
+    wire dram_req_valid_out;
+    wire [REQ_TYPE_WIDTH-1:0] dram_req_out;
+    wire dram_req_rd_out;
+    // dram write data
+    wire dram_write_data_valid_in;
+    wire [CELL_DATA_WIDTH-1:0] dram_write_data_in;
+    wire dram_write_data_rd_in;
+    wire dram_write_data_valid_out;
+    wire [CELL_DATA_WIDTH-1:0] dram_write_data_out;
+    wire dram_write_data_rd_out;
+    // dram read data
+    wire [CELL_DATA_WIDTH-1:0] dram_read_data_in;
+    wire dram_read_data_valid_in;
+    wire [CELL_DATA_WIDTH-1:0] dram_read_data_out;
+    wire dram_read_data_valid_out;
+
+    // sram write req
+    wire sram_write_en_in;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr_in;
+    wire [CELL_DATA_WIDTH-1:0] sram_write_data_in;
+    wire sram_write_en_out;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr_out;
+    wire [CELL_DATA_WIDTH-1:0] sram_write_data_out;
+    // sram read req
+    wire sram_read_en_in;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr_in;
+    wire sram_read_en_out;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr_out;
+    // sram read data
+    wire sram_read_data_valid_in;
+    wire [CELL_DATA_WIDTH-1:0] sram_read_data_in;
+    wire sram_read_data_valid_out;
+    wire [CELL_DATA_WIDTH-1:0] sram_read_data_out;
 
     // start signal
     wire traffic_manager_running;
@@ -176,15 +203,25 @@ module switch_top_hybrid #(
         .port_tx(port_tx),
         .cell_tx(cell_tx),
         // interface of dram
-        .wdata_out(wdata),
-        .wdata_valid_out(wdata_valid),
-        .wdata_rd_out(wdata_rdy),
-        .req_out(req),
-        .req_valid_out(req_valid),
-        .req_rd_out(req_rdy),
-        .rdata_in(rdata),
-        .rdata_valid_in(rdata_valid),
-        .rdata_rd_in(rdata_rdy),
+        .wdata_out(dram_write_data_in),
+        .wdata_valid_out(dram_write_data_valid_in),
+        .wdata_rd_out(dram_write_data_rd_in),
+        .req_out(dram_req_in),
+        .req_valid_out(dram_req_valid_in),
+        .req_rd_out(dram_req_rd_in),
+        .rdata_in(dram_read_data_out),
+        .rdata_valid_in(dram_read_data_valid_out),
+        .rdata_rd_in(1'b1),
+        // sram write req
+        .sram_write_en(sram_write_en_in),
+        .sram_write_addr(sram_write_addr_in),
+        .sram_write_data(sram_write_data_in),
+        // sram read req
+        .sram_read_en(sram_read_en_in),
+        .sram_read_addr(sram_read_addr_in),
+        // sram read data
+        .sram_read_data_valid_in(sram_read_data_valid_out),
+        .sram_read_data_in(sram_read_data_out),
         // congestion manager
         .total_pkt(total_pkt),
         .accepted_pkt(accepted_pkt),
@@ -203,7 +240,75 @@ module switch_top_hybrid #(
         .running(traffic_manager_running)
     );
 
-    hbm_interface #(
+    hybrid_buffer_interface #(
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
+        .TCQ(1)
+    ) hybrid_buffer_interfac_i (
+        // clock and reset
+        .clk(clk),
+        .rst_n(rst_n),
+        // sram write req
+        .sram_write_en_in(sram_write_en_in),
+        .sram_write_addr_in(sram_write_addr_in),
+        .sram_write_data_in(sram_write_data_in),
+        .sram_write_en_out(sram_write_en_out),
+        .sram_write_addr_out(sram_write_addr_out),
+        .sram_write_data_out(sram_write_data_out),
+        // sram read req
+        .sram_read_en_in(sram_read_en_in),
+        .sram_read_addr_in(sram_read_addr_in),
+        .sram_read_en_out(sram_read_en_out),
+        .sram_read_addr_out(sram_read_addr_out),
+        // sram read data
+        .sram_read_data_in(sram_read_data_in),
+        .sram_read_data_valid_in(sram_read_data_valid_in),
+        .sram_read_data_out(sram_read_data_out),
+        .sram_read_data_valid_out(sram_read_data_valid_out),
+        // dram req
+        .dram_req_valid_in(dram_req_valid_in),
+        .dram_req_in(dram_req_in),
+        .dram_req_rd_in(dram_req_rd_in),
+        .dram_req_valid_out(dram_req_valid_out),
+        .dram_req_out(dram_req_out),
+        .dram_req_rd_out(dram_req_rd_out),
+        // dram write data
+        .dram_write_data_valid_in(dram_write_data_valid_in),
+        .dram_write_data_in(dram_write_data_in),
+        .dram_write_data_rd_in(dram_write_data_rd_in),
+        .dram_write_data_valid_out(dram_write_data_valid_out),
+        .dram_write_data_out(dram_write_data_out),
+        .dram_write_data_rd_out(dram_write_data_rd_out),
+        // dram read data
+        .dram_read_data_in(dram_read_data_in),
+        .dram_read_data_valid_in(dram_read_data_valid_in),
+        .dram_read_data_out(dram_read_data_out),
+        .dram_read_data_valid_out(dram_read_data_valid_out)
+    );
+
+    sram_manager #(
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
+        .TCQ(1)
+    ) sram_manager_i (
+        // clock and reset
+        .clk(clk),
+        .rst_n(rst_n),
+        // sram write req
+        .sram_write_en(sram_write_en_out),
+        .sram_write_data(sram_write_data_out),
+        .sram_write_addr(sram_write_addr_out),
+        // sram read req
+        .sram_read_en(sram_read_en_out),
+        .sram_read_addr(sram_read_addr_out),
+        // sram read data
+        .sram_read_data(sram_read_data_in),
+        .sram_read_data_valid(sram_read_data_valid_in)
+    );
+
+    hbm_manager #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
@@ -216,7 +321,7 @@ module switch_top_hybrid #(
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .STACK_WIDTH(STACK_WIDTH),
         .TCQ(1)
-    ) hbm_interface_i (
+    ) hbm_manager_i (
         // debug
         .d_apb_complete(d_apb_complete),
         .d_dlb_running(d_dlb_running),
@@ -227,15 +332,15 @@ module switch_top_hybrid #(
         .rst_n(rst_n),
         .APB_0_PRESET_N(APB_0_PRESET_N),
         // port signal
-        .req_in(req),
-        .req_valid_in(req_valid),
-        .req_rdy_in(req_rdy),
-        .wdata_in(wdata),
-        .wdata_valid_in(wdata_valid),
-        .wdata_rdy_in(wdata_rdy),
-        .rdata_out(rdata),
-        .rdata_valid_out(rdata_valid),
-        .rdata_rdy_out(rdata_rdy),
+        .req_in(dram_req_out),
+        .req_valid_in(dram_req_valid_out),
+        .req_rdy_in(dram_req_rd_out),
+        .wdata_in(dram_write_data_out),
+        .wdata_valid_in(dram_write_data_valid_out),
+        .wdata_rdy_in(dram_write_data_rd_out),
+        .rdata_out(dram_read_data_in),
+        .rdata_valid_out(dram_read_data_valid_in),
+        .rdata_rdy_out(1'b1),
         // temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),

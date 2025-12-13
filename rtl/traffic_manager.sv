@@ -72,6 +72,16 @@ module traffic_manager #(
     input [CELL_DATA_WIDTH-1:0] rdata_in,
     input rdata_valid_in,
     output rdata_rd_in,
+    // sram write req
+    output sram_write_en,
+    output [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
+    output [CELL_DATA_WIDTH-1:0] sram_write_data,
+    // sram read req
+    output sram_read_en,
+    output [SRAM_ADDR_WIDTH-1:0] sram_read_addr,
+    // sram read data
+    input sram_read_data_valid_in,
+    input [CELL_DATA_WIDTH-1:0] sram_read_data_in,
     // congestion manager
     output [PD_NUM_WIDTH-1:0] total_pkt,
     output [PD_NUM_WIDTH-1:0] accepted_pkt,
@@ -225,7 +235,7 @@ module traffic_manager #(
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        // sram dequeue
+        // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer),
@@ -233,6 +243,7 @@ module traffic_manager #(
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first_in(sram_read_to_tx_first),
         .sram_dequeue_tx_in(sram_dequeue_tx),
+        // sram dequeue to dram
         .sram_read_to_dram_in(sram_read_to_dram),
         .sram_dequeue_dram_port_in(sram_dequeue_dram_port),
         .sram_dequeue_dram_start_buffer_in(sram_dequeue_dram_start_buffer),
@@ -260,7 +271,16 @@ module traffic_manager #(
         .rdata_in(rdata_in),
         .rdata_valid_in(rdata_valid_in),
         .rdata_rd_in(rdata_rd_in),
+        // sram write req
+        .sram_write_en(sram_write_en),
+        .sram_write_addr(sram_write_addr),
+        .sram_write_data(sram_write_data),
+        // sram read req
+        .sram_read_en(sram_read_en),
+        .sram_read_addr(sram_read_addr),
         // sram read data
+        .sram_read_data_valid_in(sram_read_data_valid_in),
+        .sram_read_data_in(sram_read_data_in),
         .sram_read_data_out(sram_read_data),
         .sram_read_meta_out(sram_read_meta),
         .sram_read_to_tx_out(sram_read_to_tx_out),

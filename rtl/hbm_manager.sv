@@ -1,6 +1,6 @@
 `timescale 1ns / 1ps
 
-module hbm_interface #(
+module hbm_manager #(
     parameter CELL_DATA_WIDTH = 4096,
     parameter TXN_DATA_WIDTH = 512, // data width in one txn
     parameter HBM_DATA_WIDTH = 256,
