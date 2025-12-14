@@ -17,9 +17,19 @@ module sram_manager #(
     input [SRAM_ADDR_WIDTH-1:0] sram_read_addr,
     // sram read data
     output [CELL_DATA_WIDTH-1:0] sram_read_data,
-    output sram_read_data_valid
+    output sram_read_data_valid,
+    // start signal
+    output reg running
 );
     
+    localparam BRAM_ADDR_WIDTH = 12;
+    localparam BRAM_DATA_WIDTH = 4096;
+
+    wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
+    wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
+    wire [BRAM_DATA_WIDTH-1:0] b_r_data;
+
     reg sram_write_en_reg;
     reg [SRAM_ADDR_WIDTH-1:0] sram_write_addr_reg;
     reg [CELL_DATA_WIDTH-1:0] sram_write_data_reg;
@@ -29,11 +39,23 @@ module sram_manager #(
 
     reg sram_read_data_valid_r1;
     reg sram_read_data_valid_r2;
-    wire [CELL_DATA_WIDTH-1:0] sram_read_data_r1;
-    reg [CELL_DATA_WIDTH-1:0] sram_read_data_r2;
+    reg [CELL_DATA_WIDTH-1:0] sram_read_data_reg;
+
+    assign b_w_data = sram_write_data_reg;
+    assign b_w_addr = sram_write_addr_reg;
+    assign b_r_addr = sram_read_addr_reg;
 
     assign sram_read_data_valid = sram_read_data_valid_r2;
-    assign sram_read_data = sram_read_data_r2;
+    assign sram_read_data = sram_read_data_reg;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= 0;
+        end
+        else begin
+            running <= 1;
+        end
+    end
 
     // control signal
     always @(posedge clk) begin
@@ -72,21 +94,21 @@ module sram_manager #(
             sram_read_data_valid_r1 <= #TCQ sram_read_en_reg;
             sram_read_data_valid_r2 <= #TCQ sram_read_data_valid_r1;
 
-            sram_read_data_r2 <= #TCQ sram_read_data_r1;
+            sram_read_data_reg <= #TCQ b_r_data;
         end
     end
  
     global_cell_mem global_cell_mem_i (
         // read port A
-        .addra(sram_read_addr_reg),
+        .addra(b_r_addr),
         .clka(clk),
-        .douta(sram_read_data_r1),
+        .douta(b_r_data),
         .ena(sram_read_en_reg),
         .wea(1'b0),
         // write port B
-        .addrb(sram_write_addr_reg),
+        .addrb(b_w_addr),
         .clkb(clk),
-        .dinb(sram_write_data_reg),
+        .dinb(b_w_data),
         .enb(sram_write_en_reg),
         .web(sram_write_en_reg)
     );

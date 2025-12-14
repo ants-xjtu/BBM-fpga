@@ -32,14 +32,16 @@ module sram_packet_buffer_tb (
     wire pkt_drop;
     // congestion manager
     wire admission_grant_map [0:PORT_NUM-1];
+    // sram write req
     wire sram_write_en;
-    wire sram_read_en;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr;
+    wire [CELL_DATA_WIDTH-1:0] sram_write_data;
     // sram enqueue
     wire sram_enqueue;
     wire [PORT_WIDTH-1:0] sram_enqueue_port;
     wire [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num;
     wire [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer;
-    // sram dequeue
+    // sram dequeue to port
     reg sram_read_to_tx_in;
     reg [PORT_NUM-1:0] sram_dequeue_tx_port_in;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in;
@@ -47,16 +49,24 @@ module sram_packet_buffer_tb (
     reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in;
     reg sram_read_to_tx_first_in;
     reg sram_dequeue_tx_in;
+    // sram dequeue to dram
     reg sram_read_to_dram_in;
     reg [PORT_NUM-1:0] sram_dequeue_dram_port_in;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_in;
     reg sram_read_to_dram_first_in;
     reg sram_dequeue_dram_in;
     wire sram_read_to_dram_rd_in;
+    // sram read req
+    wire sram_read_en;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr;
+    // sram dequeue
     wire sram_dequeue_out;
     wire [PORT_WIDTH-1:0] sram_dequeue_port_out;
     wire sram_dequeue_to_dram_out;
-    // sram read data
+    // sram read data in
+    reg sram_read_data_valid_in;
+    reg [CELL_DATA_WIDTH-1:0] sram_read_data_in;
+    // sram read data out
     wire sram_read_to_tx_out;
     wire sram_read_to_dram_out;
     wire [CELL_DATA_WIDTH-1:0] sram_read_data_out;
@@ -65,6 +75,8 @@ module sram_packet_buffer_tb (
     // credits
     reg increase_wbuffer_credit;
     reg increase_cell_tx_fifo_credit;
+    // stat
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
     // start signal
     wire running;
     // debug
@@ -98,14 +110,16 @@ module sram_packet_buffer_tb (
         .pkt_drop(pkt_drop),
         // congestion manager
         .admission_grant_map(admission_grant_map),
+        // sram write req
         .sram_write_en(sram_write_en),
-        .sram_read_en(sram_read_en),
+        .sram_write_addr(sram_write_addr),
+        .sram_write_data(sram_write_data),
         // sram enqueue
         .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        // sram dequeue
+        // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
@@ -113,16 +127,24 @@ module sram_packet_buffer_tb (
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
+        // sram dequeue to dram
         .sram_read_to_dram_in(sram_read_to_dram_in),
         .sram_dequeue_dram_port_in(sram_dequeue_dram_port_in),
         .sram_dequeue_dram_start_buffer_in(sram_dequeue_dram_start_buffer_in),
         .sram_read_to_dram_first_in(sram_read_to_dram_first_in),
         .sram_dequeue_dram_in(sram_dequeue_dram_in),
         .sram_read_to_dram_rd_in(sram_read_to_dram_rd_in),
+        // sram read req
+        .sram_read_en(sram_read_en),
+        .sram_read_addr(sram_read_addr),
+        // sram dequeue
         .sram_dequeue_out(sram_dequeue_out),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_to_dram_out(sram_dequeue_to_dram_out),
-        // sram read data
+        // sram read data in
+        .sram_read_data_valid_in(sram_read_data_valid_in),
+        .sram_read_data_in(sram_read_data_in),
+        // sram read data out
         .sram_read_to_tx_out(sram_read_to_tx_out),
         .sram_read_to_dram_out(sram_read_to_dram_out),
         .sram_read_data_out(sram_read_data_out),
@@ -131,6 +153,8 @@ module sram_packet_buffer_tb (
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(running),
         // debug
@@ -203,6 +227,9 @@ module sram_packet_buffer_tb (
 
         increase_wbuffer_credit = 0;
         increase_cell_tx_fifo_credit = 0;
+
+        sram_read_data_in = 100;
+        sram_read_data_valid_in = 0;
 
         #11;
         rst_n = 1;
@@ -474,6 +501,30 @@ module sram_packet_buffer_tb (
                 increase_cell_tx_fifo_credit = 1;
                 #120;
                 increase_cell_tx_fifo_credit = 0;
+            end
+
+            begin
+                #200;
+                repeat (12) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #20;
+                repeat (9) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #110;
+                repeat (6) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
             end
         join
     end

@@ -30,10 +30,10 @@ module hybrid_buffer_interface #(
     output sram_read_data_valid_out,
     // dram req
     input dram_req_valid_in,
-    input [REQ_TYPE_WIDTH-1:0] dram_req_in,
+    input [REQ_WIDTH-1:0] dram_req_in,
     output dram_req_rd_in,
     output dram_req_valid_out,
-    output [REQ_TYPE_WIDTH-1:0] dram_req_out,
+    output [REQ_WIDTH-1:0] dram_req_out,
     input dram_req_rd_out,
     // dram write data
     input dram_write_data_valid_in,
@@ -83,11 +83,11 @@ module hybrid_buffer_interface #(
 
     assign dram_req_valid_out = dram_req_valid_reg;
     assign dram_req_out = dram_req_reg;
-    assign dram_req_rd_out = dram_req_rd_in;
+    assign dram_req_rd_in = (dram_req_valid_reg) ?  dram_req_rd_out : 1'b1;
 
     assign dram_write_data_out = dram_write_data_reg;
     assign dram_write_data_valid_out = dram_write_data_valid_reg;
-    assign dram_write_data_rd_in = dram_write_data_rd_out;
+    assign dram_write_data_rd_in = (dram_write_data_valid_reg) ? dram_write_data_rd_out : 1'b1;
 
     assign dram_read_data_valid_out = dram_read_data_valid_reg;
     assign dram_read_data_out = dram_read_data_reg;

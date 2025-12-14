@@ -13,21 +13,20 @@ module sram_data_distribution_tb (
     // clock and reset
     reg clk;
     reg rst_n;
-    // sram read data in
-    wire sram_read_rd;
+    // sram read meta in
     reg sram_read_to_dram_in;
     reg sram_read_to_tx_in;
-    reg [CELL_DATA_WIDTH-1:0] sram_read_data_in;
     reg [PORT_WIDTH-1:0] sram_read_port_in;
     reg [SRAM_READ_META_WIDTH-1:0] sram_read_meta_in;
+    // sram read data in
+    reg [CELL_DATA_WIDTH-1:0] sram_read_data_in;
+    reg sram_read_data_valid_in;
     // sram read data out
     wire [CELL_DATA_WIDTH-1:0] sram_read_data_out;
     wire [PORT_WIDTH-1:0] sram_read_port_out;
     wire [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out;
     wire sram_read_to_dram_out;
     wire sram_read_to_tx_out;
-    reg sram_read_to_dram_rd_out;
-    reg sram_read_to_tx_rd_out;
     // start signal
     wire running;
 
@@ -40,21 +39,20 @@ module sram_data_distribution_tb (
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
-        // sram read data in
-        .sram_read_rd(sram_read_rd),
+        // sram read meta in
         .sram_read_to_dram_in(sram_read_to_dram_in),
         .sram_read_to_tx_in(sram_read_to_tx_in),
-        .sram_read_data_in(sram_read_data_in),
         .sram_read_port_in(sram_read_port_in),
         .sram_read_meta_in(sram_read_meta_in),
+        // sram read data in
+        .sram_read_data_in(sram_read_data_in),
+        .sram_read_data_valid_in(sram_read_data_valid_in),
         // sram read data out
         .sram_read_data_out(sram_read_data_out),
         .sram_read_port_out(sram_read_port_out),
         .sram_read_meta_out(sram_read_meta_out),
         .sram_read_to_dram_out(sram_read_to_dram_out),
         .sram_read_to_tx_out(sram_read_to_tx_out),
-        .sram_read_to_dram_rd_out(sram_read_to_dram_rd_out),
-        .sram_read_to_tx_rd_out(sram_read_to_tx_rd_out),
         // start signal
         .running(running)
     );
@@ -73,18 +71,18 @@ module sram_data_distribution_tb (
 
     initial begin
         rst_n = 0;
-        sram_read_to_dram_rd_out = 1;
-        sram_read_to_tx_rd_out = 1;
         sram_read_to_dram_in = 0;
         sram_read_to_tx_in = 0;
         sram_read_data_in = {CELL_DATA_WIDTH/2{2'b01}};
         sram_read_meta_in = 100;
+        sram_read_data_valid_in = 0;
 
         #11
         rst_n = 1;
 
         #10
         fork
+            // sram read meta in
             begin
                 repeat (3) begin
                     sram_read_to_tx_in = 1;
@@ -95,7 +93,7 @@ module sram_data_distribution_tb (
                 sram_read_to_tx_in = 0;
 
                 #20;
-                repeat (9) begin
+                repeat (6) begin
                     sram_read_to_dram_in = 1;
                     sram_read_port_in = 1;
                     sram_read_meta_in += 100;
@@ -106,57 +104,56 @@ module sram_data_distribution_tb (
                 sram_read_port_in = 2;
                 sram_read_meta_in += 100;
                 #10;
-                repeat (2) begin
+                repeat (5) begin
                     sram_read_to_tx_in = 1;
                     sram_read_port_in = 2;
                     sram_read_meta_in += 100;
-                    #40;
+                    #10;
                 end
                 sram_read_to_tx_in = 0;
                 sram_read_to_dram_in = 1;
                 sram_read_port_in = 3;
                 sram_read_meta_in += 100;
-                #40;
-                repeat (8) begin
+                #10;
+                repeat (5) begin
                     sram_read_to_dram_in = 1;
                     sram_read_port_in = 3;
                     sram_read_meta_in += 100;
-                    #20;
+                    #10;
                 end
                 sram_read_to_dram_in = 0;
             end
 
-            // rd
+            // sram read data
             begin
-                #40;
-                sram_read_to_tx_rd_out = 0;
-                #140;
-                sram_read_to_tx_rd_out = 1;
-                #10
-                sram_read_to_tx_rd_out = 0;
+                #80
+                repeat (3) begin
+                    sram_read_data_in += 1;
+                    sram_read_data_valid_in = 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
                 #30;
-
-                repeat (2) begin
-                    sram_read_to_tx_rd_out = 1;
-                    #10;
-                    sram_read_to_tx_rd_out = 0;
-                    #30;
-                end
-                sram_read_to_tx_rd_out = 1;
-            end
-
-            begin
-                #150;
-                sram_read_to_dram_rd_out = 0;
-                #130;
-
-                repeat(9) begin
-                    sram_read_to_dram_rd_out = 1;
-                    #10;
-                    sram_read_to_dram_rd_out = 0;
+                repeat (6) begin
+                    sram_read_data_in += 1;
+                    sram_read_data_valid_in = 1;
                     #10;
                 end
-                sram_read_to_dram_rd_out = 1;
+                sram_read_data_valid_in = 0;
+                #10;
+                repeat (6) begin
+                    sram_read_data_in += 1;
+                    sram_read_data_valid_in = 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #30;
+                repeat (6) begin
+                    sram_read_data_in += 1;
+                    sram_read_data_valid_in = 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
             end
         join
     end

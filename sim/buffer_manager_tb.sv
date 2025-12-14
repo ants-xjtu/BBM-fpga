@@ -44,7 +44,7 @@ module buffer_manager_tb (
     wire [PORT_WIDTH-1:0] sram_enqueue_port;
     wire [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num;
     wire [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer;
-    // sram dequeue
+    // sram dequeue to port
     reg sram_read_to_tx_in;
     reg [PORT_WIDTH-1:0] sram_dequeue_tx_port_in;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in;
@@ -52,6 +52,7 @@ module buffer_manager_tb (
     reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in;
     reg sram_read_to_tx_first_in;
     reg sram_dequeue_tx_in;
+    // sram dequeue to dram
     reg sram_read_to_dram_in;
     reg [PORT_WIDTH-1:0] sram_dequeue_dram_port_in;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_in;
@@ -79,7 +80,16 @@ module buffer_manager_tb (
     reg [CELL_DATA_WIDTH-1:0] rdata_in;
     reg rdata_valid_in;
     wire rdata_rd_in;
+    // sram write req
+    wire sram_write_en;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr;
+    wire [CELL_DATA_WIDTH-1:0] sram_write_data;
+    // sram read req
+    wire sram_read_en;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr;
     // sram read data
+    reg sram_read_data_valid_in;
+    reg [CELL_DATA_WIDTH-1:0] sram_read_data_in;
     wire [CELL_DATA_WIDTH-1:0] sram_read_data_out;
     wire [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out;
     wire sram_read_to_tx_out;
@@ -103,6 +113,8 @@ module buffer_manager_tb (
     // credits manager
     reg increase_cell_tx_fifo_credit;
     wire increase_dram_voq_credit [0:PORT_NUM-1];
+    // stat
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
     // start signal
     wire running;
 
@@ -131,6 +143,7 @@ module buffer_manager_tb (
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_PD_NUM(PACKED_PD_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH)
     ) UUT (
         // clock and reset
@@ -149,7 +162,7 @@ module buffer_manager_tb (
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        // sram dequeue
+        // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
@@ -157,6 +170,7 @@ module buffer_manager_tb (
         .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
+        // sram dequeue to dram
         .sram_read_to_dram_in(sram_read_to_dram_in),
         .sram_dequeue_dram_port_in(sram_dequeue_dram_port_in),
         .sram_dequeue_dram_start_buffer_in(sram_dequeue_dram_start_buffer_in),
@@ -184,7 +198,16 @@ module buffer_manager_tb (
         .rdata_in(rdata_in),
         .rdata_valid_in(rdata_valid_in),
         .rdata_rd_in(rdata_rd_in),
+        // sram write req
+        .sram_write_en(sram_write_en),
+        .sram_write_addr(sram_write_addr),
+        .sram_write_data(sram_write_data),
+        // sram read req
+        .sram_read_en(sram_read_en),
+        .sram_read_addr(sram_read_addr),
         // sram read data
+        .sram_read_data_valid_in(sram_read_data_valid_in),
+        .sram_read_data_in(sram_read_data_in),
         .sram_read_data_out(sram_read_data_out),
         .sram_read_meta_out(sram_read_meta_out),
         .sram_read_to_tx_out(sram_read_to_tx_out),
@@ -208,6 +231,8 @@ module buffer_manager_tb (
         // credits manager
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         .increase_dram_voq_credit(increase_dram_voq_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(running)
     );
@@ -253,6 +278,9 @@ module buffer_manager_tb (
         dram_read_to_tx_rd_out = 1;
 
         increase_cell_tx_fifo_credit = 0;
+
+        sram_read_data_valid_in = 0;
+        sram_read_data_in = 100;
 
         #11;
         rst_n = 1;
@@ -552,6 +580,30 @@ module buffer_manager_tb (
                 increase_cell_tx_fifo_credit = 1;
                 #30;
                 increase_cell_tx_fifo_credit = 0;
+            end
+
+            begin
+                #200;
+                repeat (12) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #20;
+                repeat (9) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #160;
+                repeat (6) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
             end
         join
     end

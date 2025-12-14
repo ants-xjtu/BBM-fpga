@@ -22,7 +22,6 @@ module on_chip_buffer #(
     );
 
     localparam BRAM_ADDR_WIDTH = 12;
-    localparam BRAM_DATA_WIDTH = 4096;
 
     // internal reg
     // need reset

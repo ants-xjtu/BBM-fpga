@@ -193,6 +193,8 @@ module sram_dequeue #(
         // credit
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(sram_read_scheduler_running)
     );

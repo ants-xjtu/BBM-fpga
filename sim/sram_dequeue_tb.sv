@@ -44,6 +44,8 @@ module sram_dequeue_tb (
     // credit
     reg increase_wbuffer_credit;
     reg increase_cell_tx_fifo_credit;
+    // stat
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
     // start signal
     wire running;
     // debug
@@ -102,6 +104,8 @@ module sram_dequeue_tb (
         // credit
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        // stat
+        .wbuffer_usage(wbuffer_usage),
         // start signal
         .running(running)
     );

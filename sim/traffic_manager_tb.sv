@@ -5,7 +5,7 @@ module traffic_manager_tb (
 );
 
     parameter PD_WIDTH = 40;
-    parameter CELL_DATA_WIDTH = 4096;
+    parameter CELL_DATA_WIDTH = 8;
     parameter SRAM_ADDR_WIDTH = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter PORT_NUM = 4;
@@ -59,6 +59,16 @@ module traffic_manager_tb (
     reg [CELL_DATA_WIDTH-1:0] rdata_in;
     reg rdata_valid_in;
     wire rdata_rd_in;
+    // sram write req
+    wire sram_write_en;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr;
+    wire [CELL_DATA_WIDTH-1:0] sram_write_data;
+    // sram read req
+    wire sram_read_en;
+    wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr;
+    // sram read data
+    reg sram_read_data_valid_in;
+    reg [CELL_DATA_WIDTH-1:0] sram_read_data_in;
     // congestion manager
     wire [PD_NUM_WIDTH-1:0] total_pkt;
     wire [PD_NUM_WIDTH-1:0] accepted_pkt;
@@ -78,9 +88,11 @@ module traffic_manager_tb (
     wire d_decrease_egress_queue_credit [0:PORT_NUM-1];
     wire [SRAM_ADDR_WIDTH:0] d_drop_th;
     wire [SRAM_ADDR_WIDTH:0] d_evict_th;
-
-    reg req_type;
-    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
+    wire d_dram_enqueue;
+    wire [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1];
+ 
+    wire req_type;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
 
     assign {req_addr, req_type} = req_out;
 
@@ -116,6 +128,8 @@ module traffic_manager_tb (
         .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
         .d_drop_th(d_drop_th),
         .d_evict_th(d_evict_th),
+        .d_dram_enqueue(d_dram_enqueue),
+        .d_egress_queue_balance(d_egress_queue_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -141,6 +155,16 @@ module traffic_manager_tb (
         .rdata_in(rdata_in),
         .rdata_valid_in(rdata_valid_in),
         .rdata_rd_in(rdata_rd_in),
+        // sram write req
+        .sram_write_en(sram_write_en),
+        .sram_write_addr(sram_write_addr),
+        .sram_write_data(sram_write_data),
+        // sram read req
+        .sram_read_en(sram_read_en),
+        .sram_read_addr(sram_read_addr),
+        // sram read data
+        .sram_read_data_valid_in(sram_read_data_valid_in),
+        .sram_read_data_in(sram_read_data_in),
         // congestion manager
         .total_pkt(total_pkt),
         .accepted_pkt(accepted_pkt),
@@ -188,6 +212,9 @@ module traffic_manager_tb (
         rdata_valid_in = 0;
         rdata_in = 100;
 
+        sram_read_data_in = 100;
+        sram_read_data_valid_in = 0;
+
         #11;
         rst_n = 1;
         req_rd_out = 1;
@@ -221,6 +248,31 @@ module traffic_manager_tb (
                 pkt_valid = 0;
                 #30;
                 cell_valid_in = 0;
+            end
+
+            // sram read data
+            begin
+                #200;
+                repeat (12) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #100;
+                repeat (6) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
+                #150;
+                repeat (6) begin
+                    sram_read_data_valid_in = 1;
+                    sram_read_data_in += 1;
+                    #10;
+                end
+                sram_read_data_valid_in = 0;
             end
 
             begin

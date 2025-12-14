@@ -46,7 +46,7 @@ SYN_FILES += rtl/dram_packet_buffer.sv
 SYN_FILES += rtl/dram_queue_manager.sv
 SYN_FILES += rtl/fwft_fifo.sv
 SYN_FILES += rtl/hb_switch.sv
-SYN_FILES += rtl/hbm_interface.sv
+SYN_FILES += rtl/hbm_manager.sv
 SYN_FILES += rtl/hbm_top.sv
 SYN_FILES += rtl/hbm_traffic_generator.sv
 SYN_FILES += rtl/integration.sv
@@ -79,6 +79,8 @@ SYN_FILES += rtl/traffic_manager.sv
 SYN_FILES += rtl/wbuffer.sv
 SYN_FILES += rtl/wr_engine.sv
 SYN_FILES += rtl/input_port.sv
+SYN_FILES += rtl/sram_manager.sv
+SYN_FILES += rtl/hybrid_buffer_interface.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
@@ -146,6 +148,8 @@ SIM_FILES += sim/fwft_fifo_tb.sv
 SIM_FILES += sim/prbs_tb.sv
 SIM_FILES += sim/input_port_tb.sv
 SIM_FILES += sim/switch_traffic_generator_tb.sv
+SIM_FILES += sim/sram_manager_tb.sv
+SIM_FILES += sim/hybrid_buffer_interface_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

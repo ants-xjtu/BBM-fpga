@@ -47,6 +47,8 @@ module traffic_manager #(
     output d_cell_rdy_map,
     output d_update_map,
     output d_dram_write_en,
+    output d_dram_enqueue,
+    output [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -190,6 +192,7 @@ module traffic_manager #(
     assign d_qm_running = queue_manager_running;
     assign d_s2d_running = sram_to_dram_dequeue_running;
     assign d_pb_running = prefetch_buffer_manager_running;
+    assign d_dram_enqueue = dram_enqueue;
 
     buffer_manager #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -330,6 +333,7 @@ module traffic_manager #(
         // debug
         .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
         .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
+        .d_egress_queue_balance(d_egress_queue_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

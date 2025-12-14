@@ -61,6 +61,15 @@ module sram_data_distribution #(
     assign sram_read_port_out = sram_read_port_reg;
     assign sram_read_data_out = sram_read_data_reg;
 
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= 0;
+        end
+        else begin
+            running <= 1;
+        end
+    end
+
     always @(*) begin
         if (~sram_read_data_valid_reg) begin
             sram_read_data_rd = 1;
