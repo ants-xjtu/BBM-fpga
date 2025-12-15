@@ -113,7 +113,7 @@ module sram_dequeue_scheduler #(
     assign d_decrease_wbuffer_credit = decrease_wbuffer_credit;
     assign d_decrease_cell_tx_credit = decrease_cell_tx_fifo_credit;
 
-    assign wbuffer_usage = wbuffer_balance;
+    assign wbuffer_usage = WBUFFER_SIZE - wbuffer_balance;
 
     reg next_gnt;
     assign sram_read_to_tx_rd = sram_read_to_tx_rd_reg && sram_read_to_tx_credit_grant && sram_read_to_tx_in;

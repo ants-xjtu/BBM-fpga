@@ -306,7 +306,7 @@ module hb_switch (
     localparam CELL_NUM_WIDTH = 5;
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
-    localparam PD_NUM_WIDTH = 64;
+    localparam PD_NUM_WIDTH = 48;
     localparam DRAM_BUCKET_ADDR_WIDTH = 15;
     localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
@@ -322,7 +322,7 @@ module hb_switch (
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
-    localparam VOQ_DEPTH_WIDTH = 17;
+    localparam VOQ_DEPTH_WIDTH = 16;
     localparam MAX_DRAM_VOQ_DEPTH = 1 << 12;
     localparam STOP_EVICT_TH = 64;
     localparam AXI_PORT_NUM = 8;

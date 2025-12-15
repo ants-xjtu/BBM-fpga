@@ -53,16 +53,16 @@ create_pblock pblock_hybrid_buffer_infc
 
 # 添加模块
 add_cells_to_pblock [get_pblocks pblock_sram_manager] \
-    [get_cells -hier sram_manager]
+    [get_cells -hier sram_manager_i]
 
 add_cells_to_pblock [get_pblocks pblock_traffic_manager] \
-    [get_cells -hier traffic_manager]
+    [get_cells -hier traffic_manager_i]
 
 add_cells_to_pblock [get_pblocks pblock_hbm_manager] \
-    [get_cells -hier hbm_manager]
+    [get_cells -hier hbm_manager_i]
 
 add_cells_to_pblock [get_pblocks pblock_hybrid_buffer_infc] \
-    [get_cells -hier hybrid_buffer_interface]
+    [get_cells -hier hybrid_buffer_interface_i]
 
 # 限制 SLR
 set_property SLR SLR1 [get_pblocks pblock_sram_manager]
@@ -75,6 +75,12 @@ set_property CONTAIN_ROUTING true [get_pblocks pblock_sram_manager]
 set_property CONTAIN_ROUTING true [get_pblocks pblock_traffic_manager]
 set_property CONTAIN_ROUTING true [get_pblocks pblock_hbm_manager]
 set_property CONTAIN_ROUTING true [get_pblocks pblock_hybrid_buffer_infc]
+
+# 禁止自动扩展
+set_property IS_SOFT false [get_pblocks pblock_sram_manager]
+set_property IS_SOFT false [get_pblocks pblock_traffic_manager]
+set_property IS_SOFT false [get_pblocks pblock_hbm_manager]
+set_property IS_SOFT false [get_pblocks pblock_hybrid_buffer_infc]
 
 # 设置debug核心
 set_property C_USER_SCAN_CHAIN 1 [get_debug_cores dbg_hub]
