@@ -67,9 +67,13 @@ module port_tx_queue_manager #(
         end
     end
 
+    wire [PD_WIDTH-1:0] pd [0:PORT_NUM-1];
+    wire pd_valid [0:PORT_NUM-1];
+    wire pd_rd [0:PORT_NUM-1];
+
     genvar i;
     generate
-        for (i = 0; i < PORT_NUM; i++) begin
+        for (i = 0; i < PORT_NUM; i++) begin: port_tx_queue_set
             fwft_fifo #(
                 .DATA_WIDTH(PD_WIDTH),
                 .DEPTH(PORT_TX_FIFO_DEPTH),
@@ -80,10 +84,29 @@ module port_tx_queue_manager #(
                 .wdata(pd_in_reg[i]),
                 .wdata_valid(pd_valid_in_reg[i]),
                 .wdata_rd(pd_rd_in[i]),
+                .rdata(pd[i]),
+                .rdata_valid(pd_valid[i]),
+                .rdata_rd(pd_rd[i]),
+                .current_depth(prefetch_pd_num[i])
+            );
+        end
+    endgenerate
+
+    generate
+        for (i = 0; i < PORT_NUM; i++) begin: port_tx_pd_skid_buffer_set
+            fwft_fifo #(
+                .DATA_WIDTH(PD_WIDTH),
+                .DEPTH(2),
+                .TYPE("distributed")
+            ) port_tx_pd_skid_buffer_i (
+                .clk(clk),
+                .rst_n(rst_n),
+                .wdata(pd[i]),
+                .wdata_valid(pd_valid[i]),
+                .wdata_rd(pd_rd[i]),
                 .rdata(pd_out[i]),
                 .rdata_valid(pd_valid_out[i]),
-                .rdata_rd(pd_rd_out[i]),
-                .current_depth(prefetch_pd_num[i])
+                .rdata_rd(pd_rd_out[i])
             );
         end
     endgenerate

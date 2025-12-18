@@ -40,47 +40,47 @@ set_property LOC MMCM_X0Y0 [get_cells -hier -filter {NAME =~ u_mmcm_0}]
 # create_waiver  -type CDC -id CDC-4 -user "hbm:1.0"  -description "This is a safe CDC in this design per review with team" -from [get_pins u_atg_vio_*/inst/PROBE_IN_INST/probe_in_reg_reg[*]/C] -to [get_pins u_atg_vio_*/inst/PROBE_IN_INST/data_int_sync1_reg[*]/D]
 
 # 保留层级
-set_property KEEP_HIERARCHY yes [get_cells -hier sram_manager]
-set_property KEEP_HIERARCHY yes [get_cells -hier hybrid_buffer_interface]
-set_property KEEP_HIERARCHY yes [get_cells -hier hbm_manager]
-set_property KEEP_HIERARCHY yes [get_cells -hier traffic_manager]
+# set_property KEEP_HIERARCHY yes [get_cells -hier sram_manager_i]
+# set_property KEEP_HIERARCHY yes [get_cells -hier hybrid_buffer_interface_i]
+# set_property KEEP_HIERARCHY yes [get_cells -hier hbm_manager_i]
+# set_property KEEP_HIERARCHY yes [get_cells -hier traffic_manager_i]
 
-# 创建 pblock
-create_pblock pblock_sram_manager
-create_pblock pblock_traffic_manager
-create_pblock pblock_hbm_manager
-create_pblock pblock_hybrid_buffer_infc
+# # 创建 pblock
+# create_pblock pblock_sram_manager
+# create_pblock pblock_traffic_manager
+# create_pblock pblock_hbm_manager
+# create_pblock pblock_hybrid_buffer_infc
 
-# 添加模块
-add_cells_to_pblock [get_pblocks pblock_sram_manager] \
-    [get_cells -hier sram_manager_i]
+# # 添加模块
+# add_cells_to_pblock [get_pblocks pblock_sram_manager] \
+#     [get_cells -hier sram_manager_i]
 
-add_cells_to_pblock [get_pblocks pblock_traffic_manager] \
-    [get_cells -hier traffic_manager_i]
+# add_cells_to_pblock [get_pblocks pblock_traffic_manager] \
+#     [get_cells -hier traffic_manager_i]
 
-add_cells_to_pblock [get_pblocks pblock_hbm_manager] \
-    [get_cells -hier hbm_manager_i]
+# add_cells_to_pblock [get_pblocks pblock_hbm_manager] \
+#     [get_cells -hier hbm_manager_i]
 
-add_cells_to_pblock [get_pblocks pblock_hybrid_buffer_infc] \
-    [get_cells -hier hybrid_buffer_interface_i]
+# add_cells_to_pblock [get_pblocks pblock_hybrid_buffer_infc] \
+#     [get_cells -hier hybrid_buffer_interface_i]
 
 # 限制 SLR
-set_property SLR SLR1 [get_pblocks pblock_sram_manager]
-set_property SLR SLR0 [get_pblocks pblock_traffic_manager]
-set_property SLR SLR0 [get_pblocks pblock_hbm_manager]
-set_property SLR SLR0 [get_pblocks pblock_hybrid_buffer_infc]
+# resize_pblock pblock_sram_manager -add {SLR1}
+# resize_pblock pblock_traffic_manager -add {SLR0}
+# resize_pblock pblock_hbm_manager -add {SLR0}
+# resize_pblock pblock_hybrid_buffer_infc -add {SLR0}
 
-# 限制路由
-set_property CONTAIN_ROUTING true [get_pblocks pblock_sram_manager]
-set_property CONTAIN_ROUTING true [get_pblocks pblock_traffic_manager]
-set_property CONTAIN_ROUTING true [get_pblocks pblock_hbm_manager]
-set_property CONTAIN_ROUTING true [get_pblocks pblock_hybrid_buffer_infc]
+# # 限制路由
+# set_property CONTAIN_ROUTING true [get_pblocks pblock_sram_manager]
+# set_property CONTAIN_ROUTING true [get_pblocks pblock_traffic_manager]
+# set_property CONTAIN_ROUTING true [get_pblocks pblock_hbm_manager]
+# set_property CONTAIN_ROUTING true [get_pblocks pblock_hybrid_buffer_infc]
 
-# 禁止自动扩展
-set_property IS_SOFT false [get_pblocks pblock_sram_manager]
-set_property IS_SOFT false [get_pblocks pblock_traffic_manager]
-set_property IS_SOFT false [get_pblocks pblock_hbm_manager]
-set_property IS_SOFT false [get_pblocks pblock_hybrid_buffer_infc]
+# # 禁止自动扩展
+# set_property IS_SOFT false [get_pblocks pblock_sram_manager]
+# set_property IS_SOFT false [get_pblocks pblock_traffic_manager]
+# set_property IS_SOFT false [get_pblocks pblock_hbm_manager]
+# set_property IS_SOFT false [get_pblocks pblock_hybrid_buffer_infc]
 
 # 设置debug核心
 set_property C_USER_SCAN_CHAIN 1 [get_debug_cores dbg_hub]

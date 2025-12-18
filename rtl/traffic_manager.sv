@@ -32,8 +32,8 @@ module traffic_manager #(
     parameter TCQ = 1
 ) (
     // debug
-    output d_decrease_egress_queue_credit [0:PORT_NUM-1],
-    output d_decrease_dram_voq_credit [0:PORT_NUM-1],
+    output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
+    output [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1],
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
     output [SRAM_ADDR_WIDTH:0] d_evict_th,
     output d_bm_running,
@@ -48,7 +48,6 @@ module traffic_manager #(
     output d_update_map,
     output d_dram_write_en,
     output d_dram_enqueue,
-    output [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -157,7 +156,6 @@ module traffic_manager #(
     // credits
     wire increase_cell_tx_fifo_credit;
     wire increase_egress_buffer_credit [0:PORT_NUM-1];
-    wire increase_dram_voq_credit [0:PORT_NUM-1];
 
     // start signal
     wire buffer_manager_running;
@@ -306,7 +304,6 @@ module traffic_manager #(
         .voq_state(voq_state),
         // credits manager
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
-        .increase_dram_voq_credit(increase_dram_voq_credit),
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal
@@ -331,9 +328,8 @@ module traffic_manager #(
         .TCQ(TCQ)
     ) queue_manager_i (
         // debug
-        .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
-        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
-        .d_egress_queue_balance(d_egress_queue_balance),
+        .d_decrease_egress_buffer_credit(d_decrease_egress_buffer_credit),
+        .d_egress_buffer_balance(d_egress_buffer_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -356,8 +352,7 @@ module traffic_manager #(
         .pd_to_tx(pd_to_tx),
         .pd_to_tx_rd(pd_to_tx_rd),
         // credit
-        .increase_egress_queue_credit(increase_egress_buffer_credit),
-        .increase_dram_voq_credit(increase_dram_voq_credit),
+        .increase_egress_buffer_credit(increase_egress_buffer_credit),
         // voq state
         .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),

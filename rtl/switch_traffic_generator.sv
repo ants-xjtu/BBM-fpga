@@ -248,41 +248,22 @@ module switch_traffic_generator #(
     reg last_tx_done;
     integer turn;
 
-    reg [PORT_WIDTH-1:0] port_out_reg;
-    reg [CELL_NUM_WIDTH-1:0] cell_num_out_reg;
-    reg pkt_valid_out_reg;
-    reg next_pkt_reg;
+    wire next_pkt_reg;
 
-    assign port_out = port_out_reg;
-    assign cell_num_out = cell_num_out_reg;
-    assign pkt_valid_out = pkt_valid_out_reg;
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            pkt_valid_out_reg <= 0;
-        end
-        else begin
-            if (next_pkt_reg) begin
-                if (found) begin
-                    pkt_valid_out_reg <= 1;
-                    port_out_reg <= port[next_gnt];
-                    cell_num_out_reg <= cell_num[next_gnt];
-                end
-                else begin
-                    pkt_valid_out_reg <= 0;
-                end
-            end
-        end
-    end
-
-    always @(*) begin
-        if (~pkt_valid_out_reg) begin
-            next_pkt_reg = 1;
-        end
-        else begin
-            next_pkt_reg = next_pkt_out;
-        end
-    end
+    fwft_fifo #(
+        .DATA_WIDTH(CELL_NUM_WIDTH + PORT_WIDTH),
+        .DEPTH(2),
+        .TYPE("distributed")
+    ) pkt_skid_buffer_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wdata({port[next_gnt], cell_num[next_gnt]}),
+        .wdata_valid(found),
+        .wdata_rd(next_pkt_reg),
+        .rdata({port_out, cell_num_out}),
+        .rdata_valid(pkt_valid_out),
+        .rdata_rd(next_pkt_out)
+    );
 
     integer j;
     always @(*) begin

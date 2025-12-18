@@ -11,9 +11,6 @@ module sram_to_dram_credit_scheduler #(
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 14, // 64K buckets
     parameter TCQ = 1
 ) (
-    // debug
-    output [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1],
-    output d_decrease_dram_voq_credit [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -28,8 +25,6 @@ module sram_to_dram_credit_scheduler #(
     input sram_to_dram_pd_rd,
     // voq state
     input voq_state [0:PORT_NUM-1],
-    // credit
-    input increase_dram_voq_credit [0:PORT_NUM-1],
     // start signal
     output reg running // need reset
 );
@@ -37,12 +32,8 @@ module sram_to_dram_credit_scheduler #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    // credit
-    reg [$clog2(MAX_DRAM_VOQ_DEPTH):0] dram_voq_balance [0:PORT_NUM-1];
+    reg voq_state_reg [0:PORT_NUM-1];
 
-    // credit manager
-    reg decrease_dram_voq_credit [0:PORT_NUM-1];
-    reg sram_to_dram_credit_grant [0:PORT_NUM-1];
     reg port_can_be_scheduled [0:PORT_NUM-1];
 
     // internal reg
@@ -60,12 +51,22 @@ module sram_to_dram_credit_scheduler #(
     reg port_fetch_next_pd [0:PORT_NUM-1];
 
     integer i;
-    
-    // debug
-    assign d_dram_voq_balance = dram_voq_balance;
-    assign d_decrease_dram_voq_credit = decrease_dram_voq_credit;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                voq_state_reg[i] <= #TCQ STABLE;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                voq_state_reg[i] <= #TCQ voq_state[i];
+            end
+        end
+    end
 
     wire port_rd [0:PORT_NUM-1];
+    
     genvar j;
     generate
         for (j = 0; j < PORT_NUM; j++) begin: voq_pd_skid_buffer_set
@@ -86,49 +87,12 @@ module sram_to_dram_credit_scheduler #(
         end
     endgenerate
 
-    // credit manager
-    always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            decrease_dram_voq_credit[i] = port_can_be_scheduled[i] && port_rd[i] && (batch_cnt[i] == PACKED_PD_NUM - 1);
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                dram_voq_balance[i] <= #TCQ MAX_DRAM_VOQ_DEPTH - 1;
-            end
-        end
-        else begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                if (increase_dram_voq_credit[i] && ~decrease_dram_voq_credit[i]) begin
-                    dram_voq_balance[i] <= #TCQ dram_voq_balance[i] + 1;
-                end
-                else if (~increase_dram_voq_credit[i] && decrease_dram_voq_credit[i]) begin
-                    dram_voq_balance[i] <= #TCQ dram_voq_balance[i] - 1;
-                end
-            end
-        end
-    end
-
-    // whether port can be scheduled
-    always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            if (voq_state[i] == CONGEST) begin
-                sram_to_dram_credit_grant[i] = (dram_voq_balance[i] > 0);
-            end
-            else begin
-                sram_to_dram_credit_grant[i] = 0;
-            end
-        end
-    end
-
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             if (batch_cnt[i] == 0) begin
                 // start new batch
-                if (voq_state[i] == CONGEST) begin
-                    port_can_be_scheduled[i] = pd_valid_in[i] & sram_to_dram_credit_grant[i] & (sram_voq_depth[i] >= PACKED_PD_NUM);
+                if (voq_state_reg[i] == CONGEST) begin
+                    port_can_be_scheduled[i] = pd_valid_in[i] & (sram_voq_depth[i] >= PACKED_PD_NUM);
                 end
                 else begin
                     port_can_be_scheduled[i] = 0;
@@ -146,7 +110,7 @@ module sram_to_dram_credit_scheduler #(
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             if (batch_cnt[i] == 0) begin
-                if (voq_state[i] == STABLE) begin
+                if (voq_state_reg[i] == STABLE) begin
                     pd_rd_in[i] = 0;
                 end
                 else begin

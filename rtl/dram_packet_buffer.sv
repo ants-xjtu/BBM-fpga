@@ -57,7 +57,6 @@ module dram_packet_buffer #(
     output rdata_rd_in,
     // credits
     output increase_wbuffer_credit,
-    output reg increase_dram_voq_credit [0:PORT_NUM-1],
     // start signal
     output reg running
 );
@@ -108,20 +107,6 @@ module dram_packet_buffer #(
                 dram_control_running &
                 dram_bucket_list_running &
                 dram_bucket_ref_cnt_running;
-        end
-    end
-
-    integer i;
-
-    // credit
-    always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            if (i == dram_dequeue_port_out && dram_dequeue) begin
-                increase_dram_voq_credit[i] = 1;
-            end
-            else begin
-                increase_dram_voq_credit[i] = 0;
-            end
         end
     end
 

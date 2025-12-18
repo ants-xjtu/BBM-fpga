@@ -6,6 +6,7 @@ module port_tx_scheduler #(
     parameter PORT_NUM = 16,
     parameter CELL_NUM_WIDTH = 5,
     parameter PREFETCH_ADDR_WIDTH = 10,
+    parameter PD_CELL_NUM = 3,
     parameter string PORT_RATE = "100G",
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
@@ -138,7 +139,7 @@ module port_tx_scheduler #(
         end
         else begin
             if (port_tx_in) begin
-                if (cell_cnt[port_tx_r4] == cell_num_in[port_tx_r4] - 1) begin
+                if (cell_cnt[port_tx_r4] == PD_CELL_NUM - 1) begin
                     cell_cnt[port_tx_r4] <= #TCQ 0;
                 end
                 else begin

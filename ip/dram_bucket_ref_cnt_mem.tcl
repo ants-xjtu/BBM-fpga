@@ -4,7 +4,7 @@ create_ip -vendor xilinx.com -library ip -name blk_mem_gen -version 8.4 -module_
 set_property -dict [list \
     CONFIG.Memory_Type {True_Dual_Port_RAM} \
     CONFIG.Write_Width_A {5} \
-    CONFIG.Write_Depth_A {32768} \
+    CONFIG.Write_Depth_A {16384} \
     CONFIG.Read_Width_A {5} \
     CONFIG.Register_PortA_Output_of_Memory_Primitives {FALSE} \
     CONFIG.Write_Width_B {5} \

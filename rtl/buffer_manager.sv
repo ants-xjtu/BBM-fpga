@@ -114,7 +114,6 @@ module buffer_manager #(
     output voq_state [0:PORT_NUM-1],
     // credits manager
     input increase_cell_tx_fifo_credit,
-    output increase_dram_voq_credit [0:PORT_NUM-1],
     // stat
     output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
@@ -294,7 +293,6 @@ module buffer_manager #(
         .rdata_rd_in(rdata_rd_in),
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
-        .increase_dram_voq_credit(increase_dram_voq_credit),
         // start signal
         .running(dram_packet_buffer_running)
     );

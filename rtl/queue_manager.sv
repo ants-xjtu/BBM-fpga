@@ -19,10 +19,8 @@ module queue_manager #(
     parameter TCQ = 1
 ) (
     // debug 
-    output d_decrease_egress_queue_credit [0:PORT_NUM-1],
-    output d_decrease_dram_voq_credit [0:PORT_NUM-1],
-    output [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1],
-    output [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1],
+    output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
+    output [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1],
     output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
     output reg d_sram_to_dram_rd [0:PORT_NUM-1],
     output reg d_port_tx_rd [0:PORT_NUM-1],
@@ -50,8 +48,7 @@ module queue_manager #(
     output [PD_WIDTH-1:0] pd_to_tx,
     input pd_to_tx_rd,
     // credit
-    input increase_egress_queue_credit [0:PORT_NUM-1],
-    input increase_dram_voq_credit [0:PORT_NUM-1],
+    input increase_egress_buffer_credit [0:PORT_NUM-1],
     // voq state
     input voq_state [0:PORT_NUM-1],
     input [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
@@ -174,9 +171,6 @@ module queue_manager #(
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .TCQ(TCQ)
     ) sram_to_dram_credit_scheduler_i (
-        // debug
-        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
-        .d_dram_voq_balance(d_dram_voq_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -189,8 +183,6 @@ module queue_manager #(
         .sram_to_dram_pd(pd_to_dram),
         .sram_to_dram_pd_valid(sram_to_dram_dequeue),
         .sram_to_dram_pd_rd(pd_to_dram_rd),
-        // credit
-        .increase_dram_voq_credit(increase_dram_voq_credit),
         // voq state
         .voq_state(voq_state),
         // start signal
@@ -209,8 +201,8 @@ module queue_manager #(
         .TCQ(TCQ)
     ) port_tx_credit_scheduler_i (
         // debug
-        .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
-        .d_egress_queue_balance(d_egress_queue_balance),
+        .d_decrease_egress_buffer_credit(d_decrease_egress_buffer_credit),
+        .d_egress_buffer_balance(d_egress_buffer_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -226,7 +218,7 @@ module queue_manager #(
         .port_tx_pd_valid(port_tx_dequeue),
         .port_tx_pd_rd(pd_to_tx_rd),
         // credit
-        .increase_egress_queue_credit(increase_egress_queue_credit),
+        .increase_egress_buffer_credit(increase_egress_buffer_credit),
         // queue state
         .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),

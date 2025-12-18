@@ -27,7 +27,7 @@ module prefetch_buffer_enqueue #(
     output read_to_tx_out,
     input read_to_tx_rd_out,
     // credit
-    output increase_cell_tx_fifo_credit,
+    output reg increase_cell_tx_fifo_credit,
     // start signal
     output reg running // need reset
 );
@@ -62,7 +62,14 @@ module prefetch_buffer_enqueue #(
     assign sram_read_meta_rd = sram_read_data_valid & sram_read_meta_valid & sram_read_to_tx_rd_out;
     assign dram_read_meta_rd = dram_read_data_valid & dram_read_meta_valid & dram_read_to_tx_rd_out;
 
-    assign increase_cell_tx_fifo_credit = sram_read_data_rd;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            increase_cell_tx_fifo_credit <= #TCQ 0;
+        end
+        else begin
+            increase_cell_tx_fifo_credit <= #TCQ sram_read_data_rd;
+        end
+    end
 
     // start signal
     wire sram_cell_arbitrator_running;

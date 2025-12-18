@@ -114,12 +114,19 @@ module prefetch_buffer_manager #(
 
     // credit
     always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            if (i == port_tx) begin
-                increase_egress_buffer_credit[i] = cell_tx;
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                increase_egress_buffer_credit[i] <= #TCQ 0;
             end
-            else begin
-                increase_egress_buffer_credit[i] = 0;
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (i == port_tx) begin
+                    increase_egress_buffer_credit[i] <= cell_tx;
+                end
+                else begin
+                    increase_egress_buffer_credit[i] <= 0;
+                end
             end
         end
     end
@@ -338,6 +345,7 @@ module prefetch_buffer_manager #(
         .PORT_NUM(PORT_NUM),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE(PORT_RATE),
         .TCQ(TCQ)
     ) port_tx_scheduler_i (

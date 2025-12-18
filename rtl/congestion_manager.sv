@@ -9,7 +9,9 @@ module congestion_manager #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 16,
     parameter VOQ_DEPTH_WIDTH = 20,
     parameter PACKED_PD_NUM = 10,
-    parameter STOP_EVICT_TH = 64, // num of cells
+    parameter PD_CELL_NUM = 3,
+    parameter STOP_EVICT_TH = 20, // num of pkts
+    parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1
 ) (
     // debug
@@ -81,6 +83,85 @@ module congestion_manager #(
     
     reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
 
+    // sram enqueue
+    reg sram_enqueue_reg;
+    reg sram_write_en_reg;
+    reg [PORT_WIDTH-1:0] sram_enqueue_port_reg;
+    // sram dequeue
+    reg sram_dequeue_reg;
+    reg sram_read_en_reg;
+    reg [PORT_WIDTH-1:0] sram_dequeue_port_reg;
+    reg sram_dequeue_to_dram_reg;
+    // dram enqueue
+    reg dram_enqueue_reg;
+    reg dram_write_en_reg;
+    reg [PORT_WIDTH-1:0] dram_enqueue_port_reg;
+    // dram dequeue
+    reg dram_dequeue_reg;
+    reg dram_read_en_reg;
+    reg [PORT_WIDTH-1:0] dram_dequeue_port_reg;
+    // pkt drop
+    reg pkt_drop_reg;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            sram_enqueue_reg <= 0;
+            sram_write_en_reg <= 0;
+        end
+        else begin
+            sram_enqueue_reg <= sram_enqueue;
+            sram_write_en_reg <= sram_write_en;
+            sram_enqueue_port_reg <= sram_enqueue_port;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            sram_dequeue_reg <= 0;
+            sram_read_en_reg <= 0;
+            sram_dequeue_to_dram_reg <= 0;
+        end
+        else begin
+            sram_dequeue_reg <= sram_dequeue;
+            sram_read_en_reg <= sram_read_en;
+            sram_dequeue_port_reg <= sram_dequeue_port;
+            sram_dequeue_to_dram_reg <= sram_dequeue_to_dram;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_enqueue_reg <= 0;
+            dram_write_en_reg <= 0;
+        end
+        else begin
+            dram_enqueue_reg <= dram_enqueue;
+            dram_write_en_reg <= dram_write_en;
+            dram_enqueue_port_reg <= dram_enqueue_port;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_dequeue_reg <= 0;
+            dram_read_en_reg <= 0;
+        end
+        else begin
+            dram_dequeue_reg <= dram_dequeue;
+            dram_read_en_reg <= dram_read_en;
+            dram_dequeue_port_reg <= dram_dequeue_port;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            pkt_drop_reg <= 0;
+        end
+        else begin
+            pkt_drop_reg <= pkt_drop;
+        end
+    end
+
     // output
     assign total_pkt = accepted_pkt_reg + total_dropped_pkt_reg;
     assign accepted_pkt = accepted_pkt_reg;
@@ -132,7 +213,11 @@ module congestion_manager #(
             if (admission_request) begin
                 for (i = 0; i < PORT_NUM; i++) begin
                     if (admission_port == i) begin
-                        if (free_sram_cells <= admission_cell_num) begin
+                        if (voq_len_reg[i] >= AQM_DROP_TH * PD_CELL_NUM) begin
+                            // aqm drop
+                            admission_grant_map[admission_port] <= #TCQ DROP;
+                        end
+                        else if (free_sram_cells <= admission_cell_num) begin
                             // no enough space
                             admission_grant_map[admission_port] <= #TCQ DROP;
                         end
@@ -171,7 +256,7 @@ module congestion_manager #(
                 end
                 else begin
                     // congest -> stable
-                    if (voq_len_reg[i] < STOP_EVICT_TH) begin
+                    if (voq_len_reg[i] < STOP_EVICT_TH * PD_CELL_NUM) begin
                         voq_state_reg[i] <= #TCQ STABLE;
                     end
                 end
@@ -184,7 +269,7 @@ module congestion_manager #(
             accepted_pkt_reg <= #TCQ 0;
         end
         else begin
-            if (sram_enqueue) begin
+            if (sram_enqueue_reg) begin
                 accepted_pkt_reg <= #TCQ accepted_pkt_reg + 1;
             end
         end
@@ -198,9 +283,9 @@ module congestion_manager #(
             total_dropped_pkt_reg <= #TCQ 0;
         end
         else begin
-            if (pkt_drop) begin
+            if (pkt_drop_reg) begin
                 total_dropped_pkt_reg <= #TCQ total_dropped_pkt_reg + 1;
-                dropped_pkt_reg[sram_enqueue_port] <= #TCQ dropped_pkt_reg[sram_enqueue_port] + 1;
+                dropped_pkt_reg[sram_enqueue_port_reg] <= #TCQ dropped_pkt_reg[sram_enqueue_port_reg] + 1;
             end
         end
     end
@@ -242,25 +327,25 @@ module congestion_manager #(
             end
         end
         else begin
-            if (sram_write_en && sram_read_en) begin
+            if (sram_write_en_reg && sram_read_en_reg) begin
                 free_sram_cells_reg <= #TCQ free_sram_cells_reg;
-                if (sram_enqueue_port != sram_dequeue_port) begin
+                if (sram_enqueue_port_reg != sram_dequeue_port_reg) begin
                     // increase both sram voq and voq length
-                    sram_voq_len_reg[sram_enqueue_port] <= #TCQ sram_voq_len_reg[sram_enqueue_port] + 1;
+                    sram_voq_len_reg[sram_enqueue_port_reg] <= #TCQ sram_voq_len_reg[sram_enqueue_port_reg] + 1;
                     // decrease sram voq length
-                    sram_voq_len_reg[sram_dequeue_port] <= #TCQ sram_voq_len_reg[sram_dequeue_port] - 1;
+                    sram_voq_len_reg[sram_dequeue_port_reg] <= #TCQ sram_voq_len_reg[sram_dequeue_port_reg] - 1;
                     // if state is stable, decrease voq length too
                 end
             end
-            else if (sram_write_en) begin
+            else if (sram_write_en_reg) begin
                 free_sram_cells_reg <= #TCQ free_sram_cells_reg - 1;
                 // increase both sram voq and voq length
-                sram_voq_len_reg[sram_enqueue_port] <= #TCQ sram_voq_len_reg[sram_enqueue_port] + 1;
+                sram_voq_len_reg[sram_enqueue_port_reg] <= #TCQ sram_voq_len_reg[sram_enqueue_port_reg] + 1;
             end
             else if (sram_read_en) begin
                 free_sram_cells_reg <= #TCQ free_sram_cells_reg + 1;
                 // decrease sram voq length
-                sram_voq_len_reg[sram_dequeue_port] <= #TCQ sram_voq_len_reg[sram_dequeue_port] - 1;
+                sram_voq_len_reg[sram_dequeue_port_reg] <= #TCQ sram_voq_len_reg[sram_dequeue_port_reg] - 1;
             end
         end
     end
@@ -279,43 +364,43 @@ module congestion_manager #(
             end
         end
         else begin
-            if (sram_write_en) begin
-                if (sram_read_en) begin
-                    if (~sram_dequeue_to_dram) begin
+            if (sram_write_en_reg) begin
+                if (sram_read_en_reg) begin
+                    if (~sram_dequeue_to_dram_reg) begin
                         // need dequeue voq
                         // both sram enqueue and dequeue
-                        if (sram_enqueue_port != sram_dequeue_port) begin
+                        if (sram_enqueue_port_reg != sram_dequeue_port_reg) begin
                             // both dequeue and enqueue, but different port
-                            voq_len_reg[sram_enqueue_port] <= #TCQ voq_len_reg[sram_enqueue_port] + 1;
-                            voq_len_reg[sram_dequeue_port] <= #TCQ voq_len_reg[sram_dequeue_port] - 1;
+                            voq_len_reg[sram_enqueue_port_reg] <= #TCQ voq_len_reg[sram_enqueue_port_reg] + 1;
+                            voq_len_reg[sram_dequeue_port_reg] <= #TCQ voq_len_reg[sram_dequeue_port_reg] - 1;
                         end
                     end
                     else begin
                         // only enqueue
-                        voq_len_reg[sram_enqueue_port] <= #TCQ voq_len_reg[sram_enqueue_port] + 1;
+                        voq_len_reg[sram_enqueue_port_reg] <= #TCQ voq_len_reg[sram_enqueue_port_reg] + 1;
                     end
                 end
-                else if (dram_read_en) begin
+                else if (dram_read_en_reg) begin
                     // need dequeue voq
-                    if (sram_enqueue_port != dram_dequeue_port) begin
+                    if (sram_enqueue_port_reg != dram_dequeue_port_reg) begin
                         // both dequeue and enqueue, but different port
-                        voq_len_reg[sram_enqueue_port] <= #TCQ voq_len_reg[sram_enqueue_port] + 1;
-                        voq_len_reg[dram_dequeue_port] <= #TCQ voq_len_reg[dram_dequeue_port] - 1;
+                        voq_len_reg[sram_enqueue_port_reg] <= #TCQ voq_len_reg[sram_enqueue_port_reg] + 1;
+                        voq_len_reg[dram_dequeue_port_reg] <= #TCQ voq_len_reg[dram_dequeue_port_reg] - 1;
                     end
                 end
                 else begin
                     // only enqueue
-                    voq_len_reg[sram_enqueue_port] <= #TCQ voq_len_reg[sram_enqueue_port] + 1;
+                    voq_len_reg[sram_enqueue_port_reg] <= #TCQ voq_len_reg[sram_enqueue_port_reg] + 1;
                 end
             end
             else begin
-                if (sram_read_en && ~sram_dequeue_to_dram) begin
+                if (sram_read_en_reg && ~sram_dequeue_to_dram_reg) begin
                     // dequeue from sram to port
-                    voq_len_reg[sram_dequeue_port] <= #TCQ voq_len_reg[sram_dequeue_port] - 1;
+                    voq_len_reg[sram_dequeue_port_reg] <= #TCQ voq_len_reg[sram_dequeue_port_reg] - 1;
                 end
-                else if (dram_read_en) begin
+                else if (dram_read_en_reg) begin
                     // dequeue from dram to port
-                    voq_len_reg[dram_dequeue_port] <= #TCQ voq_len_reg[dram_dequeue_port] - 1;
+                    voq_len_reg[dram_dequeue_port_reg] <= #TCQ voq_len_reg[dram_dequeue_port_reg] - 1;
                 end
             end
         end

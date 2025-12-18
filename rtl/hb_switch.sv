@@ -183,16 +183,8 @@ module hb_switch (
     end
 
     // 生成内部系统可用的复位信号，该信号释放同步于450Mhz
-    reg sys_rst_n;
-
-    always @(posedge sys_clk or negedge internal_rst_n) begin
-        if (~internal_rst_n) begin
-            sys_rst_n <= 1'b0;
-        end
-        else begin
-            sys_rst_n <= sys_rst_r2_n;
-        end
-    end
+    wire sys_rst_n;
+    assign sys_rst_n = sys_rst_r2_n;
 
     wire sys_rst_n_bufg;
     // 全局分发复位信号
@@ -306,8 +298,8 @@ module hb_switch (
     localparam CELL_NUM_WIDTH = 5;
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
-    localparam PD_NUM_WIDTH = 48;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 15;
+    localparam PD_NUM_WIDTH = 32;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 14;
     localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
@@ -316,14 +308,14 @@ module hb_switch (
     localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam RBUFFER_FIFO_DEPTH = 64;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 12; // 4K PD per dram voq
-    localparam SRAM_VOQ_FIFO_DEPTH = 2048;
+    localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
+    localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
     localparam PORT_TX_FIFO_DEPTH = 32; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 10;
     localparam PD_CELL_NUM = 3;
-    localparam VOQ_DEPTH_WIDTH = 16;
-    localparam MAX_DRAM_VOQ_DEPTH = 1 << 12;
+    localparam VOQ_DEPTH_WIDTH = 15;
+    localparam MAX_DRAM_VOQ_DEPTH = 1 << 11;
     localparam STOP_EVICT_TH = 64;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
@@ -406,95 +398,113 @@ module hb_switch (
     wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
 
     // signal for ila
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_0;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_1;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_2;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_3;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_4;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_5;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_6;
-    wire [SRAM_ADDR_WIDTH-1:0] sram_voq_len_7;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_0;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_1;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_2;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_3;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_4;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_5;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_6;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_7;
 
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_0;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_1;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_2;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_3;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_4;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_5;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_6;
-    wire [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_7;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_0;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_1;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_2;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_3;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_4;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_5;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_6;
+    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_7;
 
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_0;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_1;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_2;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_3;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_4;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_5;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_6;
-    wire [VOQ_DEPTH_WIDTH-1:0] voq_len_7;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_0;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_1;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_2;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_3;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_4;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_5;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_6;
+    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_7;
 
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_0;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_1;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_2;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_3;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_4;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_5;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_6;
-    wire [PD_NUM_WIDTH-1:0] dropped_pkt_7;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_0;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_1;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_2;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_3;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_4;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_5;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_6;
+    reg [PD_NUM_WIDTH-1:0] dropped_pkt_7;
 
-    wire voq_state_0;
-    wire voq_state_1;
-    wire voq_state_2;
-    wire voq_state_3;
-    wire voq_state_4;
-    wire voq_state_5;
-    wire voq_state_6;
-    wire voq_state_7;
+    reg voq_state_0;
+    reg voq_state_1;
+    reg voq_state_2;
+    reg voq_state_3;
+    reg voq_state_4;
+    reg voq_state_5;
+    reg voq_state_6;
+    reg voq_state_7;
 
-    assign sram_voq_len_0 = sram_voq_len[0];
-    assign sram_voq_len_1 = sram_voq_len[1];
-    assign sram_voq_len_2 = sram_voq_len[2];
-    assign sram_voq_len_3 = sram_voq_len[3];
-    assign sram_voq_len_4 = sram_voq_len[4];
-    assign sram_voq_len_5 = sram_voq_len[5];
-    assign sram_voq_len_6 = sram_voq_len[6];
-    assign sram_voq_len_7 = sram_voq_len[7];
+    always @(posedge sys_clk) begin
+        sram_voq_len_0 <= sram_voq_len[0];
+        sram_voq_len_1 <= sram_voq_len[1];
+        sram_voq_len_2 <= sram_voq_len[2];
+        sram_voq_len_3 <= sram_voq_len[3];
+        sram_voq_len_4 <= sram_voq_len[4];
+        sram_voq_len_5 <= sram_voq_len[5];
+        sram_voq_len_6 <= sram_voq_len[6];
+        sram_voq_len_7 <= sram_voq_len[7];
+    end    
 
-    assign dram_voq_len_0 = dram_voq_len[0];
-    assign dram_voq_len_1 = dram_voq_len[1];
-    assign dram_voq_len_2 = dram_voq_len[2];
-    assign dram_voq_len_3 = dram_voq_len[3];
-    assign dram_voq_len_4 = dram_voq_len[4];
-    assign dram_voq_len_5 = dram_voq_len[5];
-    assign dram_voq_len_6 = dram_voq_len[6];
-    assign dram_voq_len_7 = dram_voq_len[7];
+    always @(posedge sys_clk) begin
+        dram_voq_len_0 <= dram_voq_len[0];
+        dram_voq_len_1 <= dram_voq_len[1];
+        dram_voq_len_2 <= dram_voq_len[2];
+        dram_voq_len_3 <= dram_voq_len[3];
+        dram_voq_len_4 <= dram_voq_len[4];
+        dram_voq_len_5 <= dram_voq_len[5];
+        dram_voq_len_6 <= dram_voq_len[6];
+        dram_voq_len_7 <= dram_voq_len[7];
+    end
 
-    assign voq_len_0 = voq_len[0];
-    assign voq_len_1 = voq_len[1];
-    assign voq_len_2 = voq_len[2];
-    assign voq_len_3 = voq_len[3];
-    assign voq_len_4 = voq_len[4];
-    assign voq_len_5 = voq_len[5];
-    assign voq_len_6 = voq_len[6];
-    assign voq_len_7 = voq_len[7];
+    always @(posedge sys_clk) begin
+        voq_len_0 <= voq_len[0];
+        voq_len_1 <= voq_len[1];
+        voq_len_2 <= voq_len[2];
+        voq_len_3 <= voq_len[3];
+        voq_len_4 <= voq_len[4];
+        voq_len_5 <= voq_len[5];
+        voq_len_6 <= voq_len[6];
+        voq_len_7 <= voq_len[7];
+    end
 
-    assign dropped_pkt_0 = dropped_pkt[0];
-    assign dropped_pkt_1 = dropped_pkt[1];
-    assign dropped_pkt_2 = dropped_pkt[2];
-    assign dropped_pkt_3 = dropped_pkt[3];
-    assign dropped_pkt_4 = dropped_pkt[4];
-    assign dropped_pkt_5 = dropped_pkt[5];
-    assign dropped_pkt_6 = dropped_pkt[6];
-    assign dropped_pkt_7 = dropped_pkt[7];
-    
-    assign voq_state_0 = voq_state[0];
-    assign voq_state_1 = voq_state[1];
-    assign voq_state_2 = voq_state[2];
-    assign voq_state_3 = voq_state[3];
-    assign voq_state_4 = voq_state[4];
-    assign voq_state_5 = voq_state[5];
-    assign voq_state_6 = voq_state[6];
-    assign voq_state_7 = voq_state[7];
+    always @(posedge sys_clk) begin
+        dropped_pkt_0 <= dropped_pkt[0];
+        dropped_pkt_1 <= dropped_pkt[1];
+        dropped_pkt_2 <= dropped_pkt[2];
+        dropped_pkt_3 <= dropped_pkt[3];
+        dropped_pkt_4 <= dropped_pkt[4];
+        dropped_pkt_5 <= dropped_pkt[5];
+        dropped_pkt_6 <= dropped_pkt[6];
+        dropped_pkt_7 <= dropped_pkt[7];
+    end
+
+    always @(posedge sys_clk) begin
+        voq_state_0 <= voq_state[0];
+        voq_state_1 <= voq_state[1];
+        voq_state_2 <= voq_state[2];
+        voq_state_3 <= voq_state[3];
+        voq_state_4 <= voq_state[4];
+        voq_state_5 <= voq_state[5];
+        voq_state_6 <= voq_state[6];
+        voq_state_7 <= voq_state[7];
+    end
+
+    reg sys_rst_top_r1_n;
+    reg sys_rst_top_r2_n;
+
+    always @(posedge sys_clk) begin
+        sys_rst_top_r1_n <= sys_rst_n_bufg;
+        sys_rst_top_r2_n <= sys_rst_top_r1_n;
+    end
 
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -505,7 +515,7 @@ module hb_switch (
     ) switch_traffic_generator_i (
         // clock and reset
         .clk(sys_clk),
-        .rst_n(sys_rst_n_bufg),
+        .rst_n(sys_rst_top_r2_n),
         // start and stop
         .start_traffic(start_traffic),
         // pkt to switch
@@ -567,7 +577,7 @@ module hb_switch (
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
         .APB_0_PRESET_N(APB_0_PRESET_N), // 100mhz同步释放
         .clk(sys_clk),
-        .rst_n(sys_rst_n_bufg),
+        .rst_n(sys_rst_top_r2_n),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),

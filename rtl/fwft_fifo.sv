@@ -139,7 +139,7 @@ module fwft_fifo #(
     end
     else if (TYPE == "distributed") begin
         // 声明分布式内存
-        (* ram_style = "distributed" *) reg [DATA_WIDTH-1:0] ram [0:DEPTH-1] = '{default: 0};
+        (* ram_style = "register" *) reg [DATA_WIDTH-1:0] ram [0:DEPTH-1] = '{default: 0};
         
         // internal register
         // need reset

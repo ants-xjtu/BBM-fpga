@@ -51,7 +51,7 @@ module dram_control_unit #(
     output req_valid,
     input req_rd,
     // sram to dram credit send
-    output increase_wbuffer_credit,
+    output reg increase_wbuffer_credit,
     // start signal
     output reg running
     );
@@ -155,7 +155,14 @@ module dram_control_unit #(
     assign wbuffer_read_en = wbuffer_read_req_fifo_rdata_valid & wbuffer_read_rd;
 
     // credits
-    assign increase_wbuffer_credit = wbuffer_read_en;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            increase_wbuffer_credit <= #TCQ 0;
+        end
+        else begin
+            increase_wbuffer_credit <= #TCQ wbuffer_read_en;
+        end
+    end
 
     // read meta data enqueue
     assign read_meta_fifo_dram_wdata_valid = req_valid & (~req_type) & req_rd;
