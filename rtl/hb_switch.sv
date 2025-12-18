@@ -316,7 +316,8 @@ module hb_switch (
     localparam PD_CELL_NUM = 3;
     localparam VOQ_DEPTH_WIDTH = 15;
     localparam MAX_DRAM_VOQ_DEPTH = 1 << 11;
-    localparam STOP_EVICT_TH = 64;
+    localparam STOP_EVICT_TH = 20; // num pkts
+    localparam AQM_DROP_TH = 1 << 13; // 8k pkts
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
     localparam MAX_AXI_PORT_NUM = 16;
@@ -554,6 +555,7 @@ module hb_switch (
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .STOP_EVICT_TH(STOP_EVICT_TH),
+        .AQM_DROP_TH(AQM_DROP_TH),
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),

@@ -13,7 +13,7 @@ module sram_to_dram_credit_scheduler_tb (
     parameter SRAM_VOQ_FIFO_DEPTH = 32;
     parameter PACKED_PD_NUM = 2;
     parameter PD_CELL_NUM = 3;
-    parameter MAX_DRAM_VOQ_DEPTH = 3;
+    parameter MAX_DRAM_VOQ_DEPTH = 6;
 
     // clock and reset
     reg clk;
@@ -27,15 +27,10 @@ module sram_to_dram_credit_scheduler_tb (
     wire [PD_WIDTH-1:0] sram_to_dram_pd;
     wire sram_to_dram_pd_valid;
     reg sram_to_dram_pd_rd;
-    // credit
-    reg increase_dram_voq_credit [0:PORT_NUM-1];
     // voq state
     reg voq_state [0:PORT_NUM-1];
     // start signal
     wire running;
-    // debug
-    wire [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1];
-    wire d_decrease_dram_voq_credit [0:PORT_NUM-1];
 
     localparam PD_ID_WIDTH = 16;
 
@@ -125,16 +120,12 @@ module sram_to_dram_credit_scheduler_tb (
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .PD_WIDTH(PD_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH)
     ) UUT (
-        // debug
-        .d_dram_voq_balance(d_dram_voq_balance),
-        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -147,8 +138,6 @@ module sram_to_dram_credit_scheduler_tb (
         .sram_to_dram_pd(sram_to_dram_pd),
         .sram_to_dram_pd_valid(sram_to_dram_pd_valid),
         .sram_to_dram_pd_rd(sram_to_dram_pd_rd),
-        // credit
-        .increase_dram_voq_credit(increase_dram_voq_credit),
         // queue state
         .voq_state(voq_state),
         // start signal
@@ -171,7 +160,6 @@ module sram_to_dram_credit_scheduler_tb (
         rst_n = 0;
 
         for (i = 0; i < PORT_NUM; i++) begin
-            increase_dram_voq_credit[i] = 0;
             sram_voq_depth[i] = 0;
             voq_state[i] = STABLE;
         end
@@ -198,34 +186,34 @@ module sram_to_dram_credit_scheduler_tb (
 
             // pd num
             begin
-                #20;
+                #30;
                 sram_voq_depth[1] = 6;
                 #10;
                 sram_voq_depth[1] -= 1; // 5
                 #10;
                 sram_voq_depth[1] -= 1; // 4
-                #30;
+                #10;
                 sram_voq_depth[1] -= 1; // 3
                 #30;
                 sram_voq_depth[1] -= 1; // 2
-                #320;
+                #30;
                 sram_voq_depth[1] -= 1; // 1
-                #10;
+                #30;
                 sram_voq_depth[1] -= 1; // 0
             end
 
             begin
                 #100;
                 sram_voq_depth[3] = 5;
-                #30;
+                #20;
                 sram_voq_depth[3] -= 1; // 4
-                #30;
+                #10;
                 sram_voq_depth[3] -= 1; // 3
-                #30;
+                #110;
                 sram_voq_depth[3] -= 1; // 2
                 #30;
                 sram_voq_depth[3] -= 1; // 1
-                #420;
+                #130;
                 sram_voq_depth[3] += 1; // 2
                 #10;
                 sram_voq_depth[3] -= 1; // 1
@@ -233,28 +221,28 @@ module sram_to_dram_credit_scheduler_tb (
                 sram_voq_depth[3] -= 1; // 0
             end
 
-            begin
-                #400;
-                // port 1
-                increase_dram_voq_credit[1] = 1;
-                #10;
-                increase_dram_voq_credit[1] = 0;
-                // port 3
-                #50;
-                increase_dram_voq_credit[3] = 1;
-                #10;
-                increase_dram_voq_credit[3] = 0;
-                // port 1
-                #110;
-                increase_dram_voq_credit[1] = 1;
-                #10;
-                increase_dram_voq_credit[1] = 0;
-                // port 3
-                #50;
-                increase_dram_voq_credit[3] = 1;
-                #10;
-                increase_dram_voq_credit[3] = 0;
-            end
+            // begin
+            //     #400;
+            //     // port 1
+            //     increase_dram_voq_credit[1] = 1;
+            //     #10;
+            //     increase_dram_voq_credit[1] = 0;
+            //     // port 3
+            //     #50;
+            //     increase_dram_voq_credit[3] = 1;
+            //     #10;
+            //     increase_dram_voq_credit[3] = 0;
+            //     // port 1
+            //     #110;
+            //     increase_dram_voq_credit[1] = 1;
+            //     #10;
+            //     increase_dram_voq_credit[1] = 0;
+            //     // port 3
+            //     #50;
+            //     increase_dram_voq_credit[3] = 1;
+            //     #10;
+            //     increase_dram_voq_credit[3] = 0;
+            // end
         join
     end
     

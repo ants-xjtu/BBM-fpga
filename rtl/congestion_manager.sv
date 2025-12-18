@@ -213,21 +213,21 @@ module congestion_manager #(
             if (admission_request) begin
                 for (i = 0; i < PORT_NUM; i++) begin
                     if (admission_port == i) begin
-                        if (voq_len_reg[i] >= AQM_DROP_TH * PD_CELL_NUM) begin
+                        if (voq_len_reg[i] + admission_cell_num > AQM_DROP_TH * PD_CELL_NUM) begin
                             // aqm drop
-                            admission_grant_map[admission_port] <= #TCQ DROP;
+                            admission_grant_map[i] <= #TCQ DROP;
                         end
                         else if (free_sram_cells <= admission_cell_num) begin
                             // no enough space
-                            admission_grant_map[admission_port] <= #TCQ DROP;
+                            admission_grant_map[i] <= #TCQ DROP;
                         end
-                        else if (sram_voq_len[admission_port] + admission_cell_num > drop_th) begin
+                        else if (sram_voq_len[i] + admission_cell_num > drop_th) begin
                             // DT drop, alpha = 1
-                            admission_grant_map[admission_port] <= #TCQ DROP;
+                            admission_grant_map[i] <= #TCQ DROP;
                         end
                         else begin
                             // DT admit
-                            admission_grant_map[admission_port] <= #TCQ ADMIT;
+                            admission_grant_map[i] <= #TCQ ADMIT;
                         end
                     end
                     else begin
@@ -342,7 +342,7 @@ module congestion_manager #(
                 // increase both sram voq and voq length
                 sram_voq_len_reg[sram_enqueue_port_reg] <= #TCQ sram_voq_len_reg[sram_enqueue_port_reg] + 1;
             end
-            else if (sram_read_en) begin
+            else if (sram_read_en_reg) begin
                 free_sram_cells_reg <= #TCQ free_sram_cells_reg + 1;
                 // decrease sram voq length
                 sram_voq_len_reg[sram_dequeue_port_reg] <= #TCQ sram_voq_len_reg[sram_dequeue_port_reg] - 1;

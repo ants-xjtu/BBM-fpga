@@ -19,7 +19,7 @@ module dram_bucket_list #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_dram_bucket_addr_tail
     );
 
-    localparam BRAM_ADDR_WIDTH = 16;
+    localparam BRAM_ADDR_WIDTH = 14;
 
     // internal reset
     // need reset

@@ -29,7 +29,8 @@ module traffic_manager_tb (
     parameter PACKED_CELL_NUM = 6;
     parameter VOQ_DEPTH_WIDTH = 20;
     parameter MAX_DRAM_VOQ_DEPTH = 3;
-    parameter STOP_EVICT_TH = 2;
+    parameter STOP_EVICT_TH = 1;
+    parameter AQM_DROP_TH = 6;
     parameter string PORT_RATE = "400G";
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
@@ -84,12 +85,11 @@ module traffic_manager_tb (
     // start signal
     wire running;
     // debug
-    wire d_decrease_dram_voq_credit [0:PORT_NUM-1];
-    wire d_decrease_egress_queue_credit [0:PORT_NUM-1];
+    wire d_decrease_egress_buffer_credit [0:PORT_NUM-1];
     wire [SRAM_ADDR_WIDTH:0] d_drop_th;
     wire [SRAM_ADDR_WIDTH:0] d_evict_th;
     wire d_dram_enqueue;
-    wire [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1];
+    wire [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1];
  
     wire req_type;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
@@ -121,15 +121,15 @@ module traffic_manager_tb (
         .PD_CELL_NUM(PD_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .STOP_EVICT_TH(STOP_EVICT_TH),
-        .PORT_RATE(PORT_RATE)
+        .PORT_RATE(PORT_RATE),
+        .AQM_DROP_TH(AQM_DROP_TH)
     ) UUT (
         // debug
-        .d_decrease_dram_voq_credit(d_decrease_dram_voq_credit),
-        .d_decrease_egress_queue_credit(d_decrease_egress_queue_credit),
+        .d_decrease_egress_buffer_credit(d_decrease_egress_buffer_credit),
         .d_drop_th(d_drop_th),
         .d_evict_th(d_evict_th),
         .d_dram_enqueue(d_dram_enqueue),
-        .d_egress_queue_balance(d_egress_queue_balance),
+        .d_egress_buffer_balance(d_egress_buffer_balance),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

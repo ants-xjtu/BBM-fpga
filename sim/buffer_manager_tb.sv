@@ -23,8 +23,9 @@ module buffer_manager_tb (
     parameter VOQ_DEPTH_WIDTH = 20;
     parameter PD_CELL_NUM = 3;
     parameter PACKED_PD_NUM = 2;
-    parameter STOP_EVICT_TH = 3; // num of cells
+    parameter STOP_EVICT_TH = 1; // num of cells
     parameter PACKED_CELL_NUM = 6;
+    parameter AQM_DROP_TH = 6;
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
 
@@ -112,7 +113,6 @@ module buffer_manager_tb (
     wire voq_state [0:PORT_NUM-1];
     // credits manager
     reg increase_cell_tx_fifo_credit;
-    wire increase_dram_voq_credit [0:PORT_NUM-1];
     // stat
     wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
     // start signal
@@ -144,7 +144,8 @@ module buffer_manager_tb (
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .STOP_EVICT_TH(STOP_EVICT_TH)
+        .STOP_EVICT_TH(STOP_EVICT_TH),
+        .AQM_DROP_TH(AQM_DROP_TH)
     ) UUT (
         // clock and reset
         .clk(clk),
@@ -230,7 +231,6 @@ module buffer_manager_tb (
         .voq_state(voq_state),
         // credits manager
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
-        .increase_dram_voq_credit(increase_dram_voq_credit),
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal

@@ -25,7 +25,8 @@ module switch_top_hybrid #(
     parameter PD_CELL_NUM = 3,
     parameter VOQ_DEPTH_WIDTH = 20,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 14,
-    parameter STOP_EVICT_TH = 64,
+    parameter STOP_EVICT_TH = 20, // num of pkts
+    parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter AXI_PORT_NUM = 8,
     parameter AXI_PORT_WIDTH = 4,
     parameter MAX_AXI_PORT_NUM = 16,
@@ -204,6 +205,7 @@ module switch_top_hybrid #(
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .STOP_EVICT_TH(STOP_EVICT_TH),
+        .AQM_DROP_TH(AQM_DROP_TH),
         .PORT_RATE(PORT_RATE),
         .TCQ(1)
     ) traffic_manager_i (

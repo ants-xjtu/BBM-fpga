@@ -21,7 +21,8 @@ module buffer_manager #(
     parameter PD_CELL_NUM = 3,
     parameter PACKED_PD_NUM = 10,
     parameter PACKED_CELL_NUM = 30,
-    parameter STOP_EVICT_TH = 64, // num of cells
+    parameter STOP_EVICT_TH = 20, // num of packets
+    parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     parameter TCQ = 1
@@ -306,7 +307,9 @@ module buffer_manager #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
+        .PD_CELL_NUM(PD_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
+        .AQM_DROP_TH(AQM_DROP_TH),
         .TCQ(TCQ)
     ) congestion_manager_i (
         // debug

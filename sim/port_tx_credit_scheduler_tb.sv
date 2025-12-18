@@ -31,11 +31,11 @@ module port_tx_credit_scheduler_tb (
     reg voq_state [0:PORT_NUM-1];
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1];
     // credit
-    reg increase_egress_queue_credit [0:PORT_NUM-1];
+    reg increase_egress_buffer_credit [0:PORT_NUM-1];
     // start signal
     wire running;
     // debug
-    wire [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1];
+    wire [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1];
     wire d_port_can_be_scheduled [0:PORT_NUM-1];
     wire [PORT_WIDTH-1:0] d_next_gnt;
     wire [PORT_WIDTH-1:0] d_last_gnt;
@@ -180,7 +180,7 @@ module port_tx_credit_scheduler_tb (
         .PACKED_CELL_NUM(PACKED_CELL_NUM)
     ) UUT (
         // debug
-        .d_egress_queue_balance(d_egress_queue_balance),
+        .d_egress_buffer_balance(d_egress_buffer_balance),
         .d_port_can_be_scheduled(d_port_can_be_scheduled),
         .d_next_gnt(d_next_gnt),
         .d_last_gnt(d_last_gnt),
@@ -202,7 +202,7 @@ module port_tx_credit_scheduler_tb (
         .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),
         // credit
-        .increase_egress_queue_credit(increase_egress_queue_credit),
+        .increase_egress_buffer_credit(increase_egress_buffer_credit),
         // start signal
         .running(running)
     );
@@ -225,7 +225,7 @@ module port_tx_credit_scheduler_tb (
             voq_state[i] = STABLE;
             dram_voq_len[i] = 0;
 
-            increase_egress_queue_credit[i] = 0;
+            increase_egress_buffer_credit[i] = 0;
         end
         port_tx_pd_rd = 1;
 
@@ -254,19 +254,19 @@ module port_tx_credit_scheduler_tb (
             begin
                 #200;
                 repeat (20) begin
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[0] = 1;
                     #10;
-                    increase_egress_queue_credit[0] = 0;
-                    increase_egress_queue_credit[1] = 1;
+                    increase_egress_buffer_credit[0] = 0;
+                    increase_egress_buffer_credit[1] = 1;
                     #10;
-                    increase_egress_queue_credit[1] = 0;
-                    increase_egress_queue_credit[2] = 1;
+                    increase_egress_buffer_credit[1] = 0;
+                    increase_egress_buffer_credit[2] = 1;
                     #10;
-                    increase_egress_queue_credit[2] = 0;
-                    increase_egress_queue_credit[3] = 1;
+                    increase_egress_buffer_credit[2] = 0;
+                    increase_egress_buffer_credit[3] = 1;
                     #10;
-                    increase_egress_queue_credit[3] = 0;
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[3] = 0;
+                    increase_egress_buffer_credit[0] = 1;
                 end
             end
         join

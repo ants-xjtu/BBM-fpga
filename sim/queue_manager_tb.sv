@@ -18,7 +18,7 @@ module queue_manager_tb (
     parameter PD_CELL_NUM = 3;
     parameter PACKED_CELL_NUM = 6;
     parameter VOQ_DEPTH_WIDTH = 20;
-    parameter MAX_DRAM_VOQ_DEPTH = 3;
+    parameter MAX_DRAM_VOQ_DEPTH = 6;
 
     // clock and reset
     reg clk;
@@ -42,16 +42,14 @@ module queue_manager_tb (
     wire [PD_WIDTH-1:0] pd_to_tx;
     reg pd_to_tx_rd;
     // credit
-    reg increase_egress_queue_credit [0:PORT_NUM-1];
-    reg increase_dram_voq_credit [0:PORT_NUM-1];
+    reg increase_egress_buffer_credit [0:PORT_NUM-1];
     // voq state
     reg voq_state [0:PORT_NUM-1];
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1];
     // start signal
     wire running;
     // debug
-    wire [PREFETCH_ADDR_WIDTH:0] d_egress_queue_balance [0:PORT_NUM-1];
-    wire [$clog2(MAX_DRAM_VOQ_DEPTH):0] d_dram_voq_balance [0:PORT_NUM-1];
+    wire [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1];
     wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1];
     wire d_sram_to_dram_rd [0:PORT_NUM-1];
     wire d_port_tx_rd [0:PORT_NUM-1];
@@ -164,8 +162,7 @@ module queue_manager_tb (
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH)
     ) UUT (
         // debug
-        .d_egress_queue_balance(d_egress_queue_balance),
-        .d_dram_voq_balance(d_dram_voq_balance),
+        .d_egress_buffer_balance(d_egress_buffer_balance),
         .d_sram_voq_depth(d_sram_voq_depth),
         .d_sram_to_dram_rd(d_sram_to_dram_rd),
         .d_port_tx_rd(d_port_tx_rd),
@@ -193,8 +190,7 @@ module queue_manager_tb (
         .pd_to_tx(pd_to_tx),
         .pd_to_tx_rd(pd_to_tx_rd),
         // credit
-        .increase_egress_queue_credit(increase_egress_queue_credit),
-        .increase_dram_voq_credit(increase_dram_voq_credit),
+        .increase_egress_buffer_credit(increase_egress_buffer_credit),
         // voq state
         .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),
@@ -219,8 +215,7 @@ module queue_manager_tb (
         sram_enqueue = 0;
         dram_enqueue = 0;
         for (i = 0; i < PORT_NUM; i++) begin
-            increase_egress_queue_credit[i] = 0;
-            increase_dram_voq_credit[i] = 0;
+            increase_egress_buffer_credit[i] = 0;
             voq_state[i] = STABLE;
             dram_voq_len[i] = 0;
         end
@@ -315,41 +310,40 @@ module queue_manager_tb (
             begin
                 #200;
                 repeat (6) begin
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[0] = 1;
                     #10;
-                    increase_egress_queue_credit[0] = 0;
-                    increase_egress_queue_credit[1] = 1;
+                    increase_egress_buffer_credit[0] = 0;
+                    increase_egress_buffer_credit[1] = 1;
                     #10;
-                    increase_egress_queue_credit[1] = 0;
-                    increase_egress_queue_credit[2] = 1;
+                    increase_egress_buffer_credit[1] = 0;
+                    increase_egress_buffer_credit[2] = 1;
                     #10;
-                    increase_egress_queue_credit[2] = 0;
-                    increase_egress_queue_credit[3] = 1;
+                    increase_egress_buffer_credit[2] = 0;
+                    increase_egress_buffer_credit[3] = 1;
                     #10;
-                    increase_egress_queue_credit[3] = 0;
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[3] = 0;
+                    increase_egress_buffer_credit[0] = 1;
                 end
                 repeat (3) begin
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[0] = 1;
                     #10;
-                    increase_egress_queue_credit[0] = 0;
-                    increase_egress_queue_credit[2] = 1;
+                    increase_egress_buffer_credit[0] = 0;
+                    increase_egress_buffer_credit[2] = 1;
                     #10;
-                    increase_egress_queue_credit[2] = 0;
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[2] = 0;
+                    increase_egress_buffer_credit[0] = 1;
                 end
                 repeat (9) begin
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[0] = 1;
                     #10;
-                    increase_egress_queue_credit[0] = 0;
-                    increase_egress_queue_credit[2] = 1;
+                    increase_egress_buffer_credit[0] = 0;
+                    increase_egress_buffer_credit[2] = 1;
                     #10;
-                    increase_egress_queue_credit[2] = 0;
-                    increase_egress_queue_credit[0] = 1;
+                    increase_egress_buffer_credit[2] = 0;
+                    increase_egress_buffer_credit[0] = 1;
                 end
-                increase_egress_queue_credit[0] = 0;
+                increase_egress_buffer_credit[0] = 0;
             end
-            
         join
     end
 

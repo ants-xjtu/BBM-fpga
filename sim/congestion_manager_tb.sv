@@ -12,7 +12,9 @@ module congestion_manager_tb(
     parameter CELL_NUM_WIDTH = 5;
     parameter VOQ_DEPTH_WIDTH = 8;
     parameter PACKED_PD_NUM = 2;
-    parameter STOP_EVICT_TH = 6;
+    parameter PD_CELL_NUM = 3;
+    parameter STOP_EVICT_TH = 2;
+    parameter AQM_DROP_TH = 6;
     
     // clock and reset
     reg clk;
@@ -72,7 +74,8 @@ module congestion_manager_tb(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
-        .STOP_EVICT_TH(STOP_EVICT_TH)
+        .STOP_EVICT_TH(STOP_EVICT_TH),
+        .AQM_DROP_TH(AQM_DROP_TH)
     ) UUT (
         // clock and reset
         .clk(clk),
@@ -172,7 +175,7 @@ module congestion_manager_tb(
                 #10;
                 admission_request = 0;
 
-                repeat (10) begin
+                repeat (30) begin
                     #20;
                     admission_request = 1;
                     admission_port = 1;

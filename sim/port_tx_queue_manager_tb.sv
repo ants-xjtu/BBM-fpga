@@ -93,7 +93,7 @@ module port_tx_queue_manager_tb (
             end
 
             begin
-                #40
+                #50
                 pd_rd_out[0] = 0;
 
                 #10

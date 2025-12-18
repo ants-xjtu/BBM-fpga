@@ -56,7 +56,6 @@ module dram_packet_buffer_tb (
     wire rdata_rd_in;
     // credits
     wire increase_wbuffer_credit;
-    wire increase_dram_voq_credit [0:PORT_NUM-1];
     // start signal
     wire running;
     // debug
@@ -119,7 +118,6 @@ module dram_packet_buffer_tb (
         .rdata_rd_in(rdata_rd_in),
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
-        .increase_dram_voq_credit(increase_dram_voq_credit),
         // start signal
         .running(running)
     );

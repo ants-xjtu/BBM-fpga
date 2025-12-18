@@ -23,7 +23,7 @@ module dram_bucket_ref_cnt #(
 
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
-    localparam BRAM_ADDR_WIDTH = 16;
+    localparam BRAM_ADDR_WIDTH = 14;
     localparam BRAM_DATA_WIDTH = 5;
 
     localparam RST = 1'b0;

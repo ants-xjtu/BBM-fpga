@@ -25,7 +25,8 @@ module traffic_manager #(
     parameter PD_CELL_NUM = 3,
     parameter VOQ_DEPTH_WIDTH = 20,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 14,
-    parameter STOP_EVICT_TH = 64,
+    parameter STOP_EVICT_TH = 20, // num of pkts
+    parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter string PORT_RATE = "100G",
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
@@ -214,6 +215,7 @@ module traffic_manager #(
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
+        .AQM_DROP_TH(AQM_DROP_TH),
         .TCQ(TCQ)
     ) buffer_manager_i (
         // debug

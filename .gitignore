@@ -1,6 +1,7 @@
 *.log
 *.jou
 *.pb
+*.zip
 fpga/*.tcl
 fpga/*.bit
 fpga/*.xpr

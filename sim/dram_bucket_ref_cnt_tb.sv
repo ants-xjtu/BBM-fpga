@@ -6,7 +6,7 @@ module dram_bucket_ref_cnt_tb (
     
     parameter DRAM_BUCKET_ADDR_WIDTH = 3;
     parameter CELL_NUM_WIDTH = 5;
-    parameter PACKED_CELL_NUM = 5;
+    parameter PACKED_CELL_NUM = 6;
 
     // clock and reset
     reg clk;
