@@ -64,7 +64,7 @@ set_property LOC MMCM_X0Y0 [get_cells -hier -filter {NAME =~ u_mmcm_0}]
 # add_cells_to_pblock [get_pblocks pblock_hybrid_buffer_infc] \
 #     [get_cells -hier hybrid_buffer_interface_i]
 
-# 限制 SLR
+# # 限制 SLR
 # resize_pblock pblock_sram_manager -add {SLR1}
 # resize_pblock pblock_traffic_manager -add {SLR0}
 # resize_pblock pblock_hbm_manager -add {SLR0}

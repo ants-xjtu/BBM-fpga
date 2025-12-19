@@ -29,10 +29,9 @@
 * `DPB` = Dram Packet Buffer
 * `CGM` = Congesion Manager
 * `QM` = Queue Manager
-* `QIM` = Queue Info Manager
 * `SQM` = Sram Queue Manager
 * `DQM` = Dram Queue Manager
-* `Credit Sched` = Credit Scheduler
+* `Credit Scheduler` = Credit Scheduler
 * `S2D DEQ` = Sram to Dram Dequeue
 * `PBM` = Prefetch Buffer Manager
 * `Port TX DEQ` = Port Transmit Dequeue
@@ -54,20 +53,21 @@
 * `D ENQ` = Dram Enqueue
 * `D DEQ` = Dram Dequeue
 * `DCU` = Dram Control Unit
-* `DLB` = Dram Load Balance
 * `RF Sched` = Read First Scheduler
 * `DCA` = Dram Cell Arbitrator
 * `D W Req FIFO` = Dram Write Request FIFO
 * `D R Req FIFO` = Dram Read Request FIFO
 * `W R Req FIFO` = WBuffer Read Request FIFO
-* `WRD FIFO` = WBuffer Read Data FIFO
 * `DRD FIFO` = Dram Read Data FIFO
 
 数据通路：
 
 * Ingress to SRAM: 数据包进入SPB模块，SPB根据CGM的统计数据以及缓存管理算法决定数据包进行入队/丢包操作，如果数据包入队，其数据分成固定大小的cell写入SRAM内存，一个数据包可能会有多个cell，多个cell组织成一个链表，待最后一个cell写入完成之后，向SQM发送入队请求，并附加上数据包的cell个数，cell起始地址，目的端口等信息。SPB为其分配一个PD并放入对应的队列
+
 * SRAM to Port: Credit调度器根据Credit的值选择一个队列进行出队，出队的PD进入Port Tx DEQ模块，从中解析数据包的信息，向SPB发送读取请求，并同时分配Prefetch Buffer内存，修改PD数据后放入解对应的Port Tx Queue。SPB解析读取请求，读取SRAM，并指示将读出的数据发往SR FIFO，经调度后写入Prefetch Buffer
-* SRAM to DRAM: CGM根据队列长度判断当前队列是否拥塞，若拥塞则需要将数据放入DRAM, Credit调度器调度到一个拥塞队列时，连续出队多个PD，PD出队后送往S2D DEQ模块，该模块解析PD信息，向SPB发送读取请求，该请求优先级小于正常片上请求，SPB根据优先级调度该请求，读取SRAM，并指示将数据发往DPB，DPB将多个PD的数据按照Dram Bucket的大小（16KB）组合到一起，写入HBM，随后向DQM发送入队请求，多个PD将聚合成一个PD放入对应的队列。数据将写入多个HBM Channel，每个Channel按照64B为最小单位进行读写。
+
+* SRAM to DRAM: CGM根据队列长度判断当前队列是否拥塞，若拥塞则需要将数据放入DRAM, Credit调度器调度到一个拥塞队列时，连续出队多个PD，PD出队后送往S2D DEQ模块，该模块解析PD信息，向SPB发送读取请求，该请求优先级小于正常片上请求，SPB根据优先级调度该请求，读取SRAM，并指示将数据发往DPB，DPB将多个PD的数据按照Dram Bucket的大小（16KB）组合到一起，写入HBM，随后向DQM发送入队请求，多个PD将聚合成一个PD放入对应的队列。数据将写入多个HBM Channel，每个Channel按照64B为最小单位进行读写
+
 * DRAM to Port: Credit调度器从Dram队列调度出一个PD时，PD出队后送往Port Tx DEQ，该模块根据PD信息生成读取请求发送给DPB，DPB将读取请求发送给HBM进行读取。HBM数据返回之后，送往DR FIFO，经调度后写入Prefect Buffer。一个Dram Bucket的数据将一次性读出，DPB为每个Dram Bucket维护一个引用计数，待某个Dram Bucket的数据全部读出之后，释放这个Dram Bucket
 
 ### Modules
@@ -88,6 +88,10 @@ HBM顶层模块，用于单独测试HBM，包括HBM接口，流量生成和时�
   
 数据包流量生成器，作为路由器顶层模块的输入
 
+#### `input_port` module
+
+每个端口的流量发生器，可以配置`100G`, `200G`, `400G`和`800G`四个速率，支持`STABLE`，`ON-OFF`和`CONGEST`三种模式
+
 #### `hbm_traffic_generator` module
 
 HBM流量生成器，用于单独测试HBM
@@ -98,7 +102,7 @@ HBM流量生成器，用于单独测试HBM
 
 #### `fwft_fifo` module
 
-FWFT模式工作的队列模板
+FWFT模式工作的队列模板，底层存储支持block ram或者寄存器数组
 
 #### `traffic_manager` module
 
@@ -126,7 +130,7 @@ FWFT模式工作的队列模板
 
 #### `on_chip_buffer` module
 
-片上缓存模块，包括片上内存，空闲链表和cell链表三块内存
+片上缓存索引模块，包括空闲链表和cell链表
 
 #### `sram_data_distribution` module
 
@@ -164,25 +168,13 @@ FWFT模式工作的队列模板
 
 实现HBM读写请求调度算法，读请求优先，并且支持按照batch进行调度
 
-#### `dram_cell_arbitrator` module
-
-将从片外内存读取的数据进行仲裁，按照上层分配的cell id进行仲裁，cell id小的优先
-
-#### `dram_load_balance` module
-
-将要写入片外的数据平均分配到所有通道，进行负载均衡
-
 #### `congestion_manager` module
 
-拥塞管理模块，维护有关缓存的使用量，队列长度等信息
+拥塞管理和全局的统计量模块，维护有关缓存的使用量，队列长度，状态等信息
 
 #### `queue_manager` module
 
 队列管理模块，包括片上队列管理，片外队列管理，队列信息管理和调度模块
-
-#### `queue_info_manager` module
-
-队列信息管理模块，管理队列状态，credits等
 
 #### `sram_queue_manager` module
 
@@ -232,9 +224,21 @@ SRAM to DRAM出队模块，向缓存管理模块发送出队信号，并指示�
 
 端口发包调度模块，所有端口通过TDM的方式进行轮询
 
-#### `hbm_interface` module
+#### `hybrid_buffer_interface` module
 
-HBM接口顶层模块，包括多个读写引擎和HBM IP
+异构缓存的全局接口，传递请求和数据
+
+#### `sram_manager` module
+
+SRAM管理模块，负责SRAM的实际写入和读取操作
+
+#### `hbm_manager` module
+
+HBM管理模块，包括负载均衡，读写引擎和HBM IP模块
+
+#### `dram_load_balance` module
+
+将要写入片外的数据平均分配到所有通道，进行负载均衡
 
 #### `wr_engine` module
 
@@ -258,6 +262,7 @@ HBM接口顶层模块，包括多个读写引擎和HBM IP
 hybrid buffer router
 ├── hb_switch.sv                                        : hb_switch module
 │   ├── switch_traffic_generator.sv                     : switch_traffic_generator module
+│   │   └── input_port.sv                               : input_port module
 │   └── switch_top_hybrid.sv                            : switch_top_hybrid module
 │       ├── traffic_manager.sv                          : traffic_manager module
 │       │    ├── buffer_manager.sv                      : buffer_manager module 
@@ -275,11 +280,8 @@ hybrid buffer router
 │       │    │       ├── dram_bucket_ref_cnt.sv         : dram_bucket_ref_cnt module
 │       │    │       ├── dram_control_unit.sv           : dram_control_unit module
 │       │    │       │   ├── wbuffer.sv                 : wbuffer module
-│       │    │       │   ├── read_first_scheduler.sv    : read_first_scheduler module
-│       │    │       │   └── dram_cell_arbitartor.sv    : dram_cell_arbitrator module
-│       │    │       └── dram_load_balance.sv           : dram_load_balance module
+│       │    │       │   └── read_first_scheduler.sv    : read_first_scheduler module
 │       │    ├── queue_manager.sv                       : queue_manager module
-│       │    │   ├── queue_info_manager.sv              : queue_info_manager module
 │       │    │   ├── sram_queue_manager.sv              : sram_queue_manager module
 │       │    │   ├── dram_queue_manager.sv              : dram_queue_manager module
 │       │    │   ├── port_tx_credit_scheduler.sv        : port_tx_queue_manager module
@@ -289,55 +291,64 @@ hybrid buffer router
 │       │    │   ├── prefetch_buffer.sv                 : prefetch_buffer module
 │       │    │   ├── port_tx_queue_manager.sv           : port_tx_queue_manager module
 │       │    │   ├── port_tx_scheduler.sv               : port_tx_scheduler module
-│       │    │   └── prefetch_buffer_enqueue.sv         : port_tx_scheduler module
+│       │    │   └── prefetch_buffer_enqueue.sv         : prefetch_buffer_enqueue module
 │       │    │       └── sram_cell_arbitrator.sv        : sram_cell_arbitrator module
 │       │    └── sram_to_dram_dequeue.sv                : sram_to_dram_dequeue module
-│       └── hbm_interface.sv                            : hbm_interface module
+│       ├── hybrid_buffer_interface.sv                  : hybrid_buffer_interface module
+│       ├── sram_manager.sv                             : sram_manager module
+│       └── hbm_manager.sv                              : hbm_manager module
+│           ├── dram_load_balance.sv                    : dram_load_balance module
 │           └── wr_eng.sv                               : wr_engine module
 │               ├── segmentation.sv                     : segmentation module
 │               ├── integration.sv                      : integration module
 │               └── req2axi.sv                          : req2axi module
 └── hbm_top.sv                                          : switch_top_sram module
-    ├── hbm_traffic_generator.sv                        : hbm traffic generator
-    └── hbm_interface.sv                                : hbm_interface module
+    └── hbm_traffic_generator.sv                        : hbm traffic generator
 ```
+
+### Module Hierarchy
+
+![Hierarchy](./pic/hierarchy.svg)
 
 ### Parameters
 
 | name | default | exploration |
 |:----:|:----:|:-------------------:|
-| PD_WIDTH | 40 | 数据包描述符的宽度 |
-| CELL_DATA_WIDTH | 4096 | 单个cell的数据宽度 |
-| SRAM_ADDR_WIDTH | 12 | SRAM地址宽度 |
-| CELL_NUM_WIDTH | 6 | PD中cell个数的表示宽度 |
-| PORT_NUM | 16 | 路由器端口数量 |
-| PORT_WIDTH | 4 | 路由器端口数量宽度 |
-| PD_NUM_WIDTH | 64 | PD个数宽度 |
+| PD_WIDTH | 32 | 数据包描述符的宽度 |
+| CELL_DATA_WIDTH | 4096 | 单个cell的数据宽度（bit） |
+| SRAM_ADDR_WIDTH | 12 | SRAM地址宽度|
+| CELL_NUM_WIDTH | 5 | PD中cell个数的表示宽度 |
+| PORT_NUM | 8 | 路由器端口数量 |
+| PORT_WIDTH | 3 | 路由器端口数量宽度 |
+| PD_NUM_WIDTH | 32 | PD的个数表示宽度 |
+| DRAM_BUCKET_ADDR_WIDTH | 14 | dram bucket地址宽度 |
+| HBM_ADDR_WIDTH_PER_PORT | 23 | HBM地址宽度 |
+| REQ_TYPE_WIDTH | 1 | 请求类型宽度 |
+| PREFETCH_ADDR_WIDTH | 9 | 预取缓存地址宽度 |
+| CELL_ID_WIDTH | 64 | cell id的表示宽度 |
+| SRAM_READ_REQ_FIFO_DEPTH | 512 | SRAM读请求队列深度 |
+| RBUFFER_ADDR_WIDTH | 64 | DRAM读数据队列深度 |
+| DRAM_READ_REQ_FIFO_DEPTH | 512 | DRAM读请求队列深度 |
+| DRAM_VOQ_FIFO_DEPTH | 2048 | dram voq队列深度 |
+| SRAM_VOQ_FIFO_DEPTH | 1024 | sram voq队列深度 |
+| PORT_TX_FIFO_DEPTH | 32 | 端口发送队列深度 |
+| READ_DATA_FIFO_DEPTH | 64 | SRAM/DRAM读数据队列深度 |
+| PACKED_PD_NUM | 10 | dram bucket批量读写的PD数量 |
+| PD_CELL_NUM | 3 | 一个PD表示的cell数量 |
+| VOQ_DEPTH_WIDTH | 15 | voq队列深度的表示宽度 |
+| MAX_DRAM_VOQ_DEPTH | 2048 | dram voq的最大深度 |
+| STOP_EVICT_TH | 20 | voq停止搬移（evict）的长度（包数，每个包固定1.5KB，则20表示30KB），一个拥塞状态的voq总长度小于这个值之后停止搬移 |
+| AQM_DROP_TH | 8192 | AQM丢包阈值（包数，每个包固定1.5KB，默认8192个包，大约12MB），当一个voq的总长度大于这个值之后执行AQM丢包 |
 | AXI_PORT_NUM | 8 | HBM伪通道数量 |
 | AXI_PORT_WIDTH | 4 | HBM伪通道数量表示宽度 |
 | MAX_AXI_PORT_NUM | 16 | HBM伪通道最大数量 |
 | STACK_WIDTH | 1 | HBM堆栈数量 |
-| DRAM_BUCKET_ADDR_WIDTH | 16 | dram bucket地址宽度 |
 | TXN_DATA_WIDTH | 512 | 单个AXI事务的数据宽度 |
-| WBUFFER_ADDR_WIDTH | 8 | 写入缓存地址宽度 |
-| HBM_ADDR_WIDTH_PER_PORT | 23 | HBM地址宽度 |
-| REQ_TYPE_WIDTH | 1 | 请求类型宽度 |
-| BURST_SIZE | 5 | HBM数据突发大小（字节） |
+| WBUFFER_ADDR_WIDTH | 6 | 写入缓存地址宽度 |
+| BURST_SIZE | 5 | HBM数据突发大小（字节数，5表示2的5次方，即32字节） |
 | BURST_LENGTH | 4 | AXI事务突发宽度 |
-| PREFETCH_ADDR_WIDTH | 8 | 预取缓存地址宽度 |
-| CELL_ID_WIDTH | 64 | cell id的表示宽度 |
-| SRAM_READ_REQ_FIFO_DEPTH | 32 | SRAM读请求队列深度 |
-| RBUFFER_ADDR_WIDTH | 5 | DRAM读数据队列深度 |
-| DRAM_READ_REQ_FIFO_DEPTH | 256 | DRAM读请求队列深度 |
-| DRAM_WRITE_REQ_FIFO_DEPTH | 256 | DRAM写请求队列深度 |
-| WBUFFER_READ_REQ_FIFO_DEPTH | 256 | wbuffer读请求队列深度 |
-| DRAM_VOQ_FIFO_DEPTH | 65536 | dram voq队列深度 |
-| SRAM_VOQ_FIFO_DEPTH | 2048 | sram voq队列深度 |
-| PORT_TX_FIFO_DEPTH | 64 | 端口发送队列深度 |
-| READ_DATA_FIFO_DEPTH | 32 | SRAM/DRAM读数据队列深度 |
-| PACKED_CELL_NUM | 30 | dram bucket每次读写的cell总数 |
-| CONGEST_HIGH_TH | 3072 | sram voq进入拥塞状态的阈值（cell个数），当sram voq的长度高于这个阈值时，队列进入拥塞状态，需要将数据包写入dram |
-| CONGEST_LOW_TH | 512 | sram voq解除拥塞的阈值，当一个拥塞的sram voq队列长度低于这个阈值时，队列解除拥塞状态，数据包无需再搬移到dram |
+| HBM_DATA_WIDTH | 256 | HBM一次读写的数据宽度 |
+| PORT_RATE | "100G" | 字符串类型，表示路由器出端口的速率（目前出端口速率一致，不支持不同的速率），默认100Gbps |
 
 ## Process
 
@@ -362,10 +373,7 @@ hybrid buffer router
 | dram_control_unit.sv | ✅ | ✅ |
 | wbuffer.sv | ✅ | ✅ |
 | read_first_scheduler.sv | ✅ | ✅ |
-| dram_cell_arbitrator.sv | ✅ | ✅ |
-| dram_load_balance.sv | ✅ | ✅ |
 | queue_manager.sv | ✅ | ✅ |
-| queue_info_manager.sv | ✅ | ✅ |
 | sram_queue_manager.sv | ✅ | ✅ |
 | dram_queue_manager.sv | ✅ | ✅ |
 | port_tx_credit_scheduler.sv | ✅ | ✅ |
@@ -379,12 +387,16 @@ hybrid buffer router
 | sram_cell_arbitrator.sv | ✅ | ✅ |
 | sram_to_dram_dequeue.sv | ✅ | ✅ |
 | fwft_fifo.sv | ✅ | ✅ |
-| hbm_interface.sv | ✅ | 🚫 |
+| hybrid_buffer_interface.sv | ✅ | ✅ |
+| sram_manager.sv | ✅ | ✅ |
+| hbm_manager.sv | ✅ | 🚫 |
+| dram_load_balance.sv | ✅ | ✅ |
 | wr_eng.sv | ✅ | ✅ |
 | segmentation.sv | ✅ | ✅ |
 | integration.sv | ✅ | ✅ |
 | req2axi.sv | ✅ | ✅ |
-| switch_traffic_generator.sv | ✅ | 🚫 |
+| switch_traffic_generator.sv | ✅ | ✅ |
+| input_port.sv | ✅ | ✅ |
 | hbm_traffic_generator.sv | ✅ | 🚫 |
 
 符号说明：
@@ -393,17 +405,133 @@ hybrid buffer router
 * 🚧：待完成
 * 🚫：忽略
 
-Todo List
+## Simulation
 
-* 运行实现，生产bits流文件测试
-* 完善文档
+仿真文件位于`sim/`目录下，命名为`module_tb.sv`的形式，用于模块的行为级仿真。可以采用`vivado simulator`或者其他模拟器运行。
 
-## Testing
+若使用vivado，在项目根目录下，运行：
 
-Todo List:
+```bash
+make vivado
+```
 
-* 学习testbench的写法，如何覆盖所有情况（《FPGA之道》）
-* cocotb的使用
+之后vivado将会启动（注意不要远程启动，否则没有图形化界面）
+
+vivado启动之后按照正常的仿真流程操作即可。
+
+## Switch Traffic Generator Configuration
+
+`Switch Traffic Generator`模块支持配置各个端口的发包速率，以模拟不同的场景，需要满足以下要求：
+
+* 路由器默认为8打8端口
+
+* 出端口速度默认100Gbps（支持100G，200G和400G），注意所有出端口速率总和不得超过1.6Tbps
+
+* 入端口速度默认100Gbps（支持100G，200G，400G和800Gbps），注意所有入端口速率总和不得超过1.6Tbps
+
+其中，入端口流量模式可以选择`STABLE`，`ON-OFF`和`CONGEST`三种模式：
+
+* `STABLE`模式下会 **持续发包**，注意此模式下，入端口速率和出端口速率应保持一致，用于模拟 **稳定流量**
+
+* `CONGEST`模式下用于模拟长时间的 **拥塞流量**，此模式下数据包 **持续发送**，且注意配置入端口速率 **大于** 出端口速率，拥塞流量最终在路由器中会因为`AQM`而丢包。
+
+* `ON-OFF`模式用于模拟 **突发流量**，此模式下将发送一定数量的数据包（ON），然后停止一段时间（OFF），注意配置入端口速率 **大于** 出端口速率，以及OFF的值需要 **大于等于** ON的值，以保证突发平均带宽不超过路由器的承受范围
+
+具体配置可以查看`rtl/switch_traffic_generator.sv`：
+
+```verilog
+// input port 0
+input_port #(
+    .PORT_WIDTH(PORT_WIDTH),
+    .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    .PD_CELL_NUM(PD_CELL_NUM),
+    .PORT_RATE("200G"),
+    .TYPE("ON-OFF"),
+    .DEST_PORT(0),
+    .ON(600),
+    .OFF(600)
+) input_port_i_0 (
+    // clock and reset
+    .clk(clk),
+    .rst_n(rst_n),
+    // start
+    .start_traffic(start_traffic),
+    // pkt out
+    .pkt_valid(pkt_valid_in[0]),
+    .port_out(port_in[0]),
+    .cell_num_out(cell_num_in[0])
+);
+```
+
+修改`input_port`模块的参数即可：
+
+* `PORT_RATE`用于配置端口速率：可选范围为`100G`，`200G`，`400G`和`800G`
+
+* `TYPE`用于配置端口流量模式：可选范围为`STABLE`，`ON-OFF`和`CONGEST`
+
+* `ON`和`OFF`只在`ON-OFF`模式下生效，传入的参数表示 **数据包的数量**，上述代码中600表示持续发送600个包，然后停止600个包的间隔，随后再次发送600个包，以此往复。若一个数据包1.5KB，则此配置表示累计900KB的突发流，并且将会造成450KB的队列积累（200G -> 100G）
+
+> 建议使用 **8个端口稳定流** 和 **单个端口拥塞流(400G -> 100G)** 两种实验配置来检查路由器的正确性（观察片上/片外的转发通路，端口线速等）
+
+## Running
+
+`scripts/`目录下放置了用于数据处理和画图的脚本，同时项目根目录下也包括了一键运行和画图的脚本，方便运行和观察结果。
+
+在项目根目录下，首先运行：
+
+```bash
+make
+```
+
+这将执行 **综合** 和 **实现** 流程，可以在本地或者远程服务器上运行。
+
+成功实现之后，项目`fpga/`目录下将会生成一份最新的`.bit`文件等待烧录, 以及综合和实现的一些中间结果。
+
+之后可以运行`run_and_plot_router.sh`脚本运行实现并画图，该脚本需要指定一个实验名称，例如：
+
+```bash
+./run_and_plot_router 8_to_8_all_stable
+```
+
+这会进行烧录然后运行，运行完毕之后自动进行csv文件处理和画图，实验数据和图片会保存在`pic/8_to_8_all_stable`目录下。
+
+> 烧录和运行通过vivado tcl命令行进行, 相应脚本见`hbswitch_dbg.tcl`
+
+> 若脚本卡死并显示`wait on hw_ila_1`等字样，检查复位信号是否正常释放，以及start_traffic信号是否正常拉高，必要时可以修改ila，抓取模块的running信号，检查是否可以正常拉高
+
+注意实验名称和`switch_traffic_generator`的配置相一致，之前的例子中`8_to_8_all_stable`说明8个端口均是稳定流
+
+如果需要检查时序, 该项目提供了tcl脚本, 在项目根目录下运行如下命令:
+
+```bash
+cp time_report.tcl fpga
+cd fpga
+vivado -mode batch -source time_report.tcl 
+```
+
+这将会在`fpga/`目录下生成一个`falling_path.rpt`文件, 里面包含了多条最坏的路径, 如果路径的 `Slack` 为负数, 则说明发生了时序违例
+
+## Custom Module
+
+如果需要添加自定义的模块, 统一在`rtl/`目录下创建一个新的源文件, 比如`my_module.sv`, 然后在`fpga/Makefile`中添加如下内容:
+
+```Makefile
+SYN_FILES += rtl/my_module.sv
+```
+
+如果需要仿真, 将仿真源文件放在`sim/`目录下, 命名为 **模块名_tb** 的形式, 例如`my_module_tb.sv`, 然后在`fpga/Makefile`中添加如下内容:
+
+```Makefile
+SIM_FILES += sim/my_module_tb.sv
+```
+
+然后运行:
+
+```bash
+make vivado
+```
+
+即可打开vivado图形化界面
 
 
 
