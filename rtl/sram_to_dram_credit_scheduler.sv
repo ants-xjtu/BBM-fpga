@@ -26,7 +26,9 @@ module sram_to_dram_credit_scheduler #(
     // voq state
     input voq_state [0:PORT_NUM-1],
     // start signal
-    output reg running // need reset
+    output reg running, // need reset
+
+    output reg [31:0] turn
 );
 
     localparam STABLE = 1'b0;
@@ -135,7 +137,6 @@ module sram_to_dram_credit_scheduler #(
     end
 
     reg found;
-    integer turn;
 
     assign sram_to_dram_pd = pd_in_reg[next_gnt];
     assign sram_to_dram_pd_valid = found;
@@ -146,7 +147,7 @@ module sram_to_dram_credit_scheduler #(
 
         if (last_pkt_tx_done) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                turn = (last_gnt + i + 1) % PORT_NUM;
+                turn = (last_gnt + i) % PORT_NUM;
                 if (pd_valid_in_reg[turn]) begin
                     found = 1;
                     next_gnt = turn;

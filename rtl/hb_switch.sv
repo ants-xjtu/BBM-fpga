@@ -529,6 +529,9 @@ module hb_switch (
         .cell_rd(cell_rd)
     );
 
+    wire [31:0] turn;
+    wire req_valid_in, req_rdy_in, wdata_valid_in, wdata_rdy_in;
+
     switch_top_hybrid #(
         .PD_WIDTH(PD_WIDTH),
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -608,8 +611,18 @@ module hb_switch (
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
         // start signal
-        .running(switch_running)
+        .running(switch_running),
+        // for debugging
+        .start_traffic(start_traffic),
+        .turn(turn),
+        .wbuffer_usage(wbuffer_usage),
+        .dram_req_valid_out(req_valid_in),
+        .dram_req_rd_out(req_rdy_in),
+        .dram_write_data_valid_out(wdata_valid_in),
+        .dram_write_data_rd_out(wdata_rdy_in)
     );
+
+
 
     ila_congest ila_congest_i (
         .clk(sys_clk),
@@ -723,5 +736,15 @@ module hb_switch (
     //         );
     //      end
     // endgenerate
+
+    ila_hbmmgr ila_hbmmgr_i(
+        .clk(sys_clk),
+        .probe0(start_traffic),
+        .probe1(req_valid_in),
+        .probe2(req_rdy_in),
+        .probe3(wdata_valid_in),
+        .probe4(wdata_rdy_in),
+        .probe5(wbuffer_usage)
+    );
 
 endmodule

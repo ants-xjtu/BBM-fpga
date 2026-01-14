@@ -53,7 +53,9 @@ module queue_manager #(
     input voq_state [0:PORT_NUM-1],
     input [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     // start signal
-    output reg running // need reset
+    output reg running, // need reset
+    
+    output [31:0] turn
 );
 
     // start signal
@@ -186,7 +188,9 @@ module queue_manager #(
         // voq state
         .voq_state(voq_state),
         // start signal
-        .running(sram_to_dram_credit_scheduler_running)
+        .running(sram_to_dram_credit_scheduler_running),
+
+        .turn(turn)
     );
 
     port_tx_credit_scheduler #(

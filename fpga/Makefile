@@ -102,6 +102,7 @@ IP_TCL_FILES += ip/ila_sram_voq_len.tcl
 IP_TCL_FILES += ip/ila_voq_state.tcl
 IP_TCL_FILES += ip/ila_voq_len.tcl
 IP_TCL_FILES += ip/ila_dropped_pkt.tcl
+IP_TCL_FILES += ip/ila_hbmmgr.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
 
 # Simulation

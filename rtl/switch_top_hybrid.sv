@@ -88,7 +88,15 @@ module switch_top_hybrid #(
     output DRAM_0_STAT_CATTRIP,
     output [6:0] DRAM_0_STAT_TEMP,
     // start signal
-    output reg running // need reset
+    output reg running, // need reset
+
+    // for debugging
+    input start_traffic,
+    output [31:0] turn,
+    output dram_req_valid_out, // req valid in
+    output dram_req_rd_out, // req rdy in
+    output dram_write_data_valid_out, // wdata valid in
+    output dram_write_data_rd_out // wdata rdy in
     );
 
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
@@ -129,16 +137,12 @@ module switch_top_hybrid #(
     wire dram_req_valid_in;
     wire [REQ_TYPE_WIDTH-1:0] dram_req_in;
     wire dram_req_rd_in;
-    wire dram_req_valid_out;
     wire [REQ_TYPE_WIDTH-1:0] dram_req_out;
-    wire dram_req_rd_out;
     // dram write data
     wire dram_write_data_valid_in;
     wire [CELL_DATA_WIDTH-1:0] dram_write_data_in;
     wire dram_write_data_rd_in;
-    wire dram_write_data_valid_out;
     wire [CELL_DATA_WIDTH-1:0] dram_write_data_out;
-    wire dram_write_data_rd_out;
     // dram read data
     wire [CELL_DATA_WIDTH-1:0] dram_read_data_in;
     wire dram_read_data_valid_in;
@@ -271,7 +275,11 @@ module switch_top_hybrid #(
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal
-        .running(traffic_manager_running)
+        .running(traffic_manager_running),
+
+        .start_traffic(start_traffic),
+
+        .turn(turn)
     );
 
     hybrid_buffer_interface #(
@@ -381,5 +389,10 @@ module switch_top_hybrid #(
         // start signal
         .running(hbm_infc_running)
     );
+
+
+
+
+
 
 endmodule

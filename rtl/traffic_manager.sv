@@ -99,7 +99,10 @@ module traffic_manager #(
     // stat
     output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
-    output reg running // need reset
+    output reg running, // need reset
+
+    input start_traffic,
+    output [31:0] turn
 );
 
     localparam PACKED_CELL_NUM = PACKED_PD_NUM * PD_CELL_NUM;
@@ -359,7 +362,9 @@ module traffic_manager #(
         .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),
         // start signal
-        .running(queue_manager_running)
+        .running(queue_manager_running),
+
+        .turn(turn)
     );
 
     sram_to_dram_dequeue #(
@@ -451,5 +456,4 @@ module traffic_manager #(
         // start signal
         .running(prefetch_buffer_manager_running)
     );
-
 endmodule
