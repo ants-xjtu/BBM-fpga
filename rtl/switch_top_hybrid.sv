@@ -96,7 +96,12 @@ module switch_top_hybrid #(
     output dram_req_valid_out, // req valid in
     output dram_req_rd_out, // req rdy in
     output dram_write_data_valid_out, // wdata valid in
-    output dram_write_data_rd_out // wdata rdy in
+    output dram_write_data_rd_out, // wdata rdy in
+
+    output wdata_valid [0:AXI_PORT_NUM-1],
+    output wdata_rdy [0:AXI_PORT_NUM-1],
+    output req_valid [0:AXI_PORT_NUM-1],
+    output req_rdy [0:AXI_PORT_NUM-1]
     );
 
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
@@ -387,7 +392,12 @@ module switch_top_hybrid #(
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
         // start signal
-        .running(hbm_infc_running)
+        .running(hbm_infc_running),
+
+        .wdata_valid(wdata_valid),
+        .wdata_rdy(wdata_rdy),
+        .req_valid(req_valid),
+        .req_rdy(req_rdy)
     );
 
 

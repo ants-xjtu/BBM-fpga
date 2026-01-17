@@ -41,7 +41,12 @@ module hbm_manager #(
     output reg running, // need reset
     // debug
     output [32:0] d_axi_araddr [0:MAX_AXI_PORT_NUM-1],
-    output d_axi_arready [0:MAX_AXI_PORT_NUM-1]
+    output d_axi_arready [0:MAX_AXI_PORT_NUM-1],
+
+    output wdata_valid [0:AXI_PORT_NUM-1],
+    output wdata_rdy [0:AXI_PORT_NUM-1],
+    output req_valid [0:AXI_PORT_NUM-1],
+    output req_rdy [0:AXI_PORT_NUM-1]
     );
 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
@@ -94,12 +99,8 @@ module hbm_manager #(
 
     // dram load balance
     wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
-    wire wdata_valid [0:AXI_PORT_NUM-1];
-    wire wdata_rdy [0:AXI_PORT_NUM-1];
     wire [REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
     wire [BURST_LENGTH-1:0] burst_length [0:AXI_PORT_NUM-1];
-    wire req_valid [0:AXI_PORT_NUM-1];
-    wire req_rdy [0:AXI_PORT_NUM-1];
     wire [TXN_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
     wire rdata_valid [0:AXI_PORT_NUM-1];
     wire rdata_rdy [0:AXI_PORT_NUM-1];
@@ -220,6 +221,7 @@ module hbm_manager #(
                 .req_valid(req_valid[i]),
                 .req_rdy(req_rdy[i]),
                 .wdata(wdata[i]),
+                .wdata_rdy(wdata_rdy[i]),
                 .wdata_valid(wdata_valid[i]),
                 .rdata(rdata[i]),
                 .rdata_valid(rdata_valid[i]),

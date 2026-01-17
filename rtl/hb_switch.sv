@@ -532,6 +532,26 @@ module hb_switch (
     wire [31:0] turn;
     wire req_valid_in, req_rdy_in, wdata_valid_in, wdata_rdy_in;
 
+    wire wdata_valid [0:AXI_PORT_NUM-1];
+    wire wdata_rdy [0:AXI_PORT_NUM-1];
+    wire req_valid [0:AXI_PORT_NUM-1];
+    wire req_rdy [0:AXI_PORT_NUM-1];
+
+    wire [AXI_PORT_NUM-1:0] wdata_valid_flat;
+    wire [AXI_PORT_NUM-1:0] wdata_rdy_flat;
+    wire [AXI_PORT_NUM-1:0] req_valid_flat;
+    wire [AXI_PORT_NUM-1:0] req_rdy_flat;
+
+    generate
+        genvar ii;
+        for (ii = 0; ii < AXI_PORT_NUM; ii = ii + 1) begin : to_flat_wire
+            assign wdata_valid_flat[ii] = wdata_valid[ii];
+            assign wdata_rdy_flat[ii] = wdata_rdy[ii];
+            assign req_valid_flat[ii] = req_valid[ii];
+            assign req_rdy_flat[ii] = req_rdy[ii];
+        end
+    endgenerate
+
     switch_top_hybrid #(
         .PD_WIDTH(PD_WIDTH),
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -619,75 +639,80 @@ module hb_switch (
         .dram_req_valid_out(req_valid_in),
         .dram_req_rd_out(req_rdy_in),
         .dram_write_data_valid_out(wdata_valid_in),
-        .dram_write_data_rd_out(wdata_rdy_in)
+        .dram_write_data_rd_out(wdata_rdy_in),
+
+        .wdata_valid(wdata_valid),
+        .wdata_rdy(wdata_rdy),
+        .req_valid(req_valid),
+        .req_rdy(req_rdy)
     );
 
 
 
-    ila_congest ila_congest_i (
-        .clk(sys_clk),
-        .probe0(start_traffic),
-        // pkt in
-        .probe1(port_in),
-        .probe2(pkt_valid),
-        // pkt out
-        .probe3(pd_tx),
-        .probe4(port_tx),
-        .probe5(cell_tx),
-        // congest manager
-        .probe6(total_pkt),
-        .probe7(accepted_pkt),
-        .probe8(total_dropped_pkt),
-        .probe9(free_sram_cells),
-        // sram voq len, 8 port
-        .probe10(sram_voq_len_0),
-        .probe11(sram_voq_len_1),
-        .probe12(sram_voq_len_2),
-        .probe13(sram_voq_len_3),
-        .probe14(sram_voq_len_4),
-        .probe15(sram_voq_len_5),
-        .probe16(sram_voq_len_6),
-        .probe17(sram_voq_len_7),
-        // dram voq len, 8 port
-        .probe18(dram_voq_len_0),
-        .probe19(dram_voq_len_1),
-        .probe20(dram_voq_len_2),
-        .probe21(dram_voq_len_3),
-        .probe22(dram_voq_len_4),
-        .probe23(dram_voq_len_5),
-        .probe24(dram_voq_len_6),
-        .probe25(dram_voq_len_7),
-        // voq len, 8 port
-        .probe26(voq_len_0),
-        .probe27(voq_len_1),
-        .probe28(voq_len_2),
-        .probe29(voq_len_3),
-        .probe30(voq_len_4),
-        .probe31(voq_len_5),
-        .probe32(voq_len_6),
-        .probe33(voq_len_7),
-        // dropped pkts, 8 port
-        .probe34(dropped_pkt_0),
-        .probe35(dropped_pkt_1),
-        .probe36(dropped_pkt_2),
-        .probe37(dropped_pkt_3),
-        .probe38(dropped_pkt_4),
-        .probe39(dropped_pkt_5),
-        .probe40(dropped_pkt_6),
-        .probe41(dropped_pkt_7),
-        // voq state, 8 port
-        .probe42(voq_state_0),
-        .probe43(voq_state_1),
-        .probe44(voq_state_2),
-        .probe45(voq_state_3),
-        .probe46(voq_state_4),
-        .probe47(voq_state_5),
-        .probe48(voq_state_6),
-        .probe49(voq_state_7),
-        // stat
-        .probe50(wbuffer_usage),
-        .probe51(d_dram_write_en)
-    );
+    // ila_congest ila_congest_i (
+    //     .clk(sys_clk),
+    //     .probe0(start_traffic),
+    //     // pkt in
+    //     .probe1(port_in),
+    //     .probe2(pkt_valid),
+    //     // pkt out
+    //     .probe3(pd_tx),
+    //     .probe4(port_tx),
+    //     .probe5(cell_tx),
+    //     // congest manager
+    //     .probe6(total_pkt),
+    //     .probe7(accepted_pkt),
+    //     .probe8(total_dropped_pkt),
+    //     .probe9(free_sram_cells),
+    //     // sram voq len, 8 port
+    //     .probe10(sram_voq_len_0),
+    //     .probe11(sram_voq_len_1),
+    //     .probe12(sram_voq_len_2),
+    //     .probe13(sram_voq_len_3),
+    //     .probe14(sram_voq_len_4),
+    //     .probe15(sram_voq_len_5),
+    //     .probe16(sram_voq_len_6),
+    //     .probe17(sram_voq_len_7),
+    //     // dram voq len, 8 port
+    //     .probe18(dram_voq_len_0),
+    //     .probe19(dram_voq_len_1),
+    //     .probe20(dram_voq_len_2),
+    //     .probe21(dram_voq_len_3),
+    //     .probe22(dram_voq_len_4),
+    //     .probe23(dram_voq_len_5),
+    //     .probe24(dram_voq_len_6),
+    //     .probe25(dram_voq_len_7),
+    //     // voq len, 8 port
+    //     .probe26(voq_len_0),
+    //     .probe27(voq_len_1),
+    //     .probe28(voq_len_2),
+    //     .probe29(voq_len_3),
+    //     .probe30(voq_len_4),
+    //     .probe31(voq_len_5),
+    //     .probe32(voq_len_6),
+    //     .probe33(voq_len_7),
+    //     // dropped pkts, 8 port
+    //     .probe34(dropped_pkt_0),
+    //     .probe35(dropped_pkt_1),
+    //     .probe36(dropped_pkt_2),
+    //     .probe37(dropped_pkt_3),
+    //     .probe38(dropped_pkt_4),
+    //     .probe39(dropped_pkt_5),
+    //     .probe40(dropped_pkt_6),
+    //     .probe41(dropped_pkt_7),
+    //     // voq state, 8 port
+    //     .probe42(voq_state_0),
+    //     .probe43(voq_state_1),
+    //     .probe44(voq_state_2),
+    //     .probe45(voq_state_3),
+    //     .probe46(voq_state_4),
+    //     .probe47(voq_state_5),
+    //     .probe48(voq_state_6),
+    //     .probe49(voq_state_7),
+    //     // stat
+    //     .probe50(wbuffer_usage),
+    //     .probe51(d_dram_write_en)
+    // );
 
     // genvar i;
     // generate
@@ -737,14 +762,19 @@ module hb_switch (
     //      end
     // endgenerate
 
-    ila_hbmmgr ila_hbmmgr_i(
+
+    ila_hbm_manager ila_hbm_manager_i(
         .clk(sys_clk),
         .probe0(start_traffic),
         .probe1(req_valid_in),
         .probe2(req_rdy_in),
         .probe3(wdata_valid_in),
         .probe4(wdata_rdy_in),
-        .probe5(wbuffer_usage)
+        .probe5(wdata_valid_flat),
+        .probe6(wdata_rdy_flat),
+        .probe7(req_valid_flat),
+        .probe8(req_rdy_flat),
+        .probe9(wbuffer_usage)
     );
 
 endmodule
