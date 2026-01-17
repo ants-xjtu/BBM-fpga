@@ -536,19 +536,33 @@ module hb_switch (
     wire wdata_rdy [0:AXI_PORT_NUM-1];
     wire req_valid [0:AXI_PORT_NUM-1];
     wire req_rdy [0:AXI_PORT_NUM-1];
+    wire axi_awvalid [0:MAX_AXI_PORT_NUM-1];
+    wire axi_awready [0:MAX_AXI_PORT_NUM-1];
+    wire axi_wvalid [0:MAX_AXI_PORT_NUM-1];
+    wire axi_wready [0:MAX_AXI_PORT_NUM-1];
 
     wire [AXI_PORT_NUM-1:0] wdata_valid_flat;
     wire [AXI_PORT_NUM-1:0] wdata_rdy_flat;
     wire [AXI_PORT_NUM-1:0] req_valid_flat;
     wire [AXI_PORT_NUM-1:0] req_rdy_flat;
+    wire [MAX_AXI_PORT_NUM-1:0] axi_awvalid_flat;
+    wire [MAX_AXI_PORT_NUM-1:0] axi_awready_flat;
+    wire [MAX_AXI_PORT_NUM-1:0] axi_wvalid_flat;
+    wire [MAX_AXI_PORT_NUM-1:0] axi_wready_flat;
 
     generate
         genvar ii;
-        for (ii = 0; ii < AXI_PORT_NUM; ii = ii + 1) begin : to_flat_wire
+        for (ii = 0; ii < AXI_PORT_NUM; ii = ii + 1) begin : to_flat_wire_1
             assign wdata_valid_flat[ii] = wdata_valid[ii];
             assign wdata_rdy_flat[ii] = wdata_rdy[ii];
             assign req_valid_flat[ii] = req_valid[ii];
             assign req_rdy_flat[ii] = req_rdy[ii];
+        end
+        for (ii = 0; ii < MAX_AXI_PORT_NUM; ii = ii + 1) begin : to_flat_wire_2
+            assign axi_awvalid_flat[ii] = axi_awvalid[ii];
+            assign axi_awready_flat[ii] = axi_awready[ii];
+            assign axi_wvalid_flat[ii] = axi_wvalid[ii];
+            assign axi_wready_flat[ii] = axi_wready[ii];
         end
     endgenerate
 
@@ -644,7 +658,11 @@ module hb_switch (
         .wdata_valid(wdata_valid),
         .wdata_rdy(wdata_rdy),
         .req_valid(req_valid),
-        .req_rdy(req_rdy)
+        .req_rdy(req_rdy),
+        .axi_awvalid(axi_awvalid),
+        .axi_awready(axi_awready),
+        .axi_wvalid(axi_wvalid),
+        .axi_wready(axi_wready)
     );
 
 
@@ -774,7 +792,11 @@ module hb_switch (
         .probe6(wdata_rdy_flat),
         .probe7(req_valid_flat),
         .probe8(req_rdy_flat),
-        .probe9(wbuffer_usage)
+        .probe9(axi_awvalid_flat),
+        .probe10(axi_awready_flat),
+        .probe11(axi_wvalid_flat),
+        .probe12(axi_wready_flat),
+        .probe13(wbuffer_usage)
     );
 
 endmodule

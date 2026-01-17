@@ -101,7 +101,11 @@ module switch_top_hybrid #(
     output wdata_valid [0:AXI_PORT_NUM-1],
     output wdata_rdy [0:AXI_PORT_NUM-1],
     output req_valid [0:AXI_PORT_NUM-1],
-    output req_rdy [0:AXI_PORT_NUM-1]
+    output req_rdy [0:AXI_PORT_NUM-1],
+    output axi_awvalid [0:MAX_AXI_PORT_NUM-1],
+    output axi_awready [0:MAX_AXI_PORT_NUM-1],
+    output axi_wvalid [0:MAX_AXI_PORT_NUM-1],
+    output axi_wready [0:MAX_AXI_PORT_NUM-1]
     );
 
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
@@ -397,7 +401,11 @@ module switch_top_hybrid #(
         .wdata_valid(wdata_valid),
         .wdata_rdy(wdata_rdy),
         .req_valid(req_valid),
-        .req_rdy(req_rdy)
+        .req_rdy(req_rdy),
+        .axi_awvalid(axi_awvalid),
+        .axi_awready(axi_awready),
+        .axi_wvalid(axi_wvalid),
+        .axi_wready(axi_wready)
     );
 
 
