@@ -94,7 +94,7 @@ module req2axi #(
     assign axi_arlen = burst_len;
 
     assign axi_awaddr = {stack, engine, addr, {BURST_SIZE{1'b0}}};
-    assign axi_araddr = {stack, stack, addr, {BURST_SIZE{1'b0}}}; 
+    assign axi_araddr = {stack, engine, addr, {BURST_SIZE{1'b0}}}; 
 
     assign axi_awvalid = is_write_req && req_valid;
     assign axi_arvalid = is_read_req && req_valid;

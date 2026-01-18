@@ -125,7 +125,7 @@ module dram_load_balance #(
         for (i = 0, j = 0; i < AXI_PORT_NUM && j < CELL_DATA_WIDTH; i++, j+=TXN_DATA_WIDTH) begin
             wdata_out[i] = wdata_in_reg[j +: TXN_DATA_WIDTH];
             rdata_out[j +: TXN_DATA_WIDTH] = rdata_in_reg[i];
-            req_out[i] = {req_in_reg[REQ_WIDTH-1:BURST_LENGTH+1], req_in_reg[BURST_LENGTH]};
+            req_out[i] = req_in_reg;
             burst_length[i] = burst_len;
         end
     end

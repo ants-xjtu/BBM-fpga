@@ -50,7 +50,9 @@ module hbm_manager #(
     output axi_awvalid [0:MAX_AXI_PORT_NUM-1],
     output axi_awready [0:MAX_AXI_PORT_NUM-1],
     output axi_wvalid [0:MAX_AXI_PORT_NUM-1],
-    output axi_wready [0:MAX_AXI_PORT_NUM-1]
+    output axi_wready [0:MAX_AXI_PORT_NUM-1],
+    output axi_arvalid [0:MAX_AXI_PORT_NUM-1],
+    output axi_arready [0:MAX_AXI_PORT_NUM-1]
     );
 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
@@ -73,12 +75,10 @@ module hbm_manager #(
     wire axi_bvalid [0:MAX_AXI_PORT_NUM-1];
     // read addr
     wire [AXI_ADDR_WIDTH-1:0] axi_araddr [0:MAX_AXI_PORT_NUM-1];
-    wire axi_arvalid [0:MAX_AXI_PORT_NUM-1];
     wire [3:0] axi_arlen [0:MAX_AXI_PORT_NUM-1];
     wire [1:0] axi_arburst [0:MAX_AXI_PORT_NUM-1];
     wire [5:0] axi_arid [0:MAX_AXI_PORT_NUM-1];
     wire [2:0] axi_arsize [0:MAX_AXI_PORT_NUM-1];
-    wire axi_arready [0:MAX_AXI_PORT_NUM-1];
     // read response
     wire axi_rready [0:MAX_AXI_PORT_NUM-1];
     wire [5:0] axi_rid [0:MAX_AXI_PORT_NUM-1];

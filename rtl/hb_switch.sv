@@ -540,6 +540,8 @@ module hb_switch (
     wire axi_awready [0:MAX_AXI_PORT_NUM-1];
     wire axi_wvalid [0:MAX_AXI_PORT_NUM-1];
     wire axi_wready [0:MAX_AXI_PORT_NUM-1];
+    wire axi_arvalid [0:MAX_AXI_PORT_NUM-1];
+    wire axi_arready [0:MAX_AXI_PORT_NUM-1];
 
     wire [AXI_PORT_NUM-1:0] wdata_valid_flat;
     wire [AXI_PORT_NUM-1:0] wdata_rdy_flat;
@@ -549,6 +551,8 @@ module hb_switch (
     wire [MAX_AXI_PORT_NUM-1:0] axi_awready_flat;
     wire [MAX_AXI_PORT_NUM-1:0] axi_wvalid_flat;
     wire [MAX_AXI_PORT_NUM-1:0] axi_wready_flat;
+    wire [MAX_AXI_PORT_NUM-1:0] axi_arvalid_flat;
+    wire [MAX_AXI_PORT_NUM-1:0] axi_arready_flat;
 
     generate
         genvar ii;
@@ -563,6 +567,8 @@ module hb_switch (
             assign axi_awready_flat[ii] = axi_awready[ii];
             assign axi_wvalid_flat[ii] = axi_wvalid[ii];
             assign axi_wready_flat[ii] = axi_wready[ii];
+            assign axi_arvalid_flat[ii] = axi_arvalid[ii];
+            assign axi_arready_flat[ii] = axi_arready[ii];
         end
     endgenerate
 
@@ -662,75 +668,77 @@ module hb_switch (
         .axi_awvalid(axi_awvalid),
         .axi_awready(axi_awready),
         .axi_wvalid(axi_wvalid),
-        .axi_wready(axi_wready)
+        .axi_wready(axi_wready),
+        .axi_arvalid(axi_arvalid),
+        .axi_arready(axi_arready)
     );
 
 
 
-    // ila_congest ila_congest_i (
-    //     .clk(sys_clk),
-    //     .probe0(start_traffic),
-    //     // pkt in
-    //     .probe1(port_in),
-    //     .probe2(pkt_valid),
-    //     // pkt out
-    //     .probe3(pd_tx),
-    //     .probe4(port_tx),
-    //     .probe5(cell_tx),
-    //     // congest manager
-    //     .probe6(total_pkt),
-    //     .probe7(accepted_pkt),
-    //     .probe8(total_dropped_pkt),
-    //     .probe9(free_sram_cells),
-    //     // sram voq len, 8 port
-    //     .probe10(sram_voq_len_0),
-    //     .probe11(sram_voq_len_1),
-    //     .probe12(sram_voq_len_2),
-    //     .probe13(sram_voq_len_3),
-    //     .probe14(sram_voq_len_4),
-    //     .probe15(sram_voq_len_5),
-    //     .probe16(sram_voq_len_6),
-    //     .probe17(sram_voq_len_7),
-    //     // dram voq len, 8 port
-    //     .probe18(dram_voq_len_0),
-    //     .probe19(dram_voq_len_1),
-    //     .probe20(dram_voq_len_2),
-    //     .probe21(dram_voq_len_3),
-    //     .probe22(dram_voq_len_4),
-    //     .probe23(dram_voq_len_5),
-    //     .probe24(dram_voq_len_6),
-    //     .probe25(dram_voq_len_7),
-    //     // voq len, 8 port
-    //     .probe26(voq_len_0),
-    //     .probe27(voq_len_1),
-    //     .probe28(voq_len_2),
-    //     .probe29(voq_len_3),
-    //     .probe30(voq_len_4),
-    //     .probe31(voq_len_5),
-    //     .probe32(voq_len_6),
-    //     .probe33(voq_len_7),
-    //     // dropped pkts, 8 port
-    //     .probe34(dropped_pkt_0),
-    //     .probe35(dropped_pkt_1),
-    //     .probe36(dropped_pkt_2),
-    //     .probe37(dropped_pkt_3),
-    //     .probe38(dropped_pkt_4),
-    //     .probe39(dropped_pkt_5),
-    //     .probe40(dropped_pkt_6),
-    //     .probe41(dropped_pkt_7),
-    //     // voq state, 8 port
-    //     .probe42(voq_state_0),
-    //     .probe43(voq_state_1),
-    //     .probe44(voq_state_2),
-    //     .probe45(voq_state_3),
-    //     .probe46(voq_state_4),
-    //     .probe47(voq_state_5),
-    //     .probe48(voq_state_6),
-    //     .probe49(voq_state_7),
-    //     // stat
-    //     .probe50(wbuffer_usage),
-    //     .probe51(d_dram_write_en)
-    // );
+    ila_congest ila_congest_i (
+        .clk(sys_clk),
+        .probe0(start_traffic),
+        // pkt in
+        .probe1(port_in),
+        .probe2(pkt_valid),
+        // pkt out
+        .probe3(pd_tx),
+        .probe4(port_tx),
+        .probe5(cell_tx),
+        // congest manager
+        .probe6(total_pkt),
+        .probe7(accepted_pkt),
+        .probe8(total_dropped_pkt),
+        .probe9(free_sram_cells),
+        // sram voq len, 8 port
+        .probe10(sram_voq_len_0),
+        .probe11(sram_voq_len_1),
+        .probe12(sram_voq_len_2),
+        .probe13(sram_voq_len_3),
+        .probe14(sram_voq_len_4),
+        .probe15(sram_voq_len_5),
+        .probe16(sram_voq_len_6),
+        .probe17(sram_voq_len_7),
+        // dram voq len, 8 port
+        .probe18(dram_voq_len_0),
+        .probe19(dram_voq_len_1),
+        .probe20(dram_voq_len_2),
+        .probe21(dram_voq_len_3),
+        .probe22(dram_voq_len_4),
+        .probe23(dram_voq_len_5),
+        .probe24(dram_voq_len_6),
+        .probe25(dram_voq_len_7),
+        // voq len, 8 port
+        .probe26(voq_len_0),
+        .probe27(voq_len_1),
+        .probe28(voq_len_2),
+        .probe29(voq_len_3),
+        .probe30(voq_len_4),
+        .probe31(voq_len_5),
+        .probe32(voq_len_6),
+        .probe33(voq_len_7),
+        // dropped pkts, 8 port
+        .probe34(dropped_pkt_0),
+        .probe35(dropped_pkt_1),
+        .probe36(dropped_pkt_2),
+        .probe37(dropped_pkt_3),
+        .probe38(dropped_pkt_4),
+        .probe39(dropped_pkt_5),
+        .probe40(dropped_pkt_6),
+        .probe41(dropped_pkt_7),
+        // voq state, 8 port
+        .probe42(voq_state_0),
+        .probe43(voq_state_1),
+        .probe44(voq_state_2),
+        .probe45(voq_state_3),
+        .probe46(voq_state_4),
+        .probe47(voq_state_5),
+        .probe48(voq_state_6),
+        .probe49(voq_state_7),
+        // stat
+        .probe50(wbuffer_usage),
+        .probe51(d_dram_write_en)
+    );
 
     // genvar i;
     // generate
@@ -781,22 +789,24 @@ module hb_switch (
     // endgenerate
 
 
-    ila_hbm_manager ila_hbm_manager_i(
-        .clk(sys_clk),
-        .probe0(start_traffic),
-        .probe1(req_valid_in),
-        .probe2(req_rdy_in),
-        .probe3(wdata_valid_in),
-        .probe4(wdata_rdy_in),
-        .probe5(wdata_valid_flat),
-        .probe6(wdata_rdy_flat),
-        .probe7(req_valid_flat),
-        .probe8(req_rdy_flat),
-        .probe9(axi_awvalid_flat),
-        .probe10(axi_awready_flat),
-        .probe11(axi_wvalid_flat),
-        .probe12(axi_wready_flat),
-        .probe13(wbuffer_usage)
-    );
+    // ila_hbm_manager ila_hbm_manager_i(
+    //     .clk(sys_clk),
+    //     .probe0(start_traffic),
+    //     .probe1(req_valid_in),
+    //     .probe2(req_rdy_in),
+    //     .probe3(wdata_valid_in),
+    //     .probe4(wdata_rdy_in),
+    //     .probe5(wdata_valid_flat),
+    //     .probe6(wdata_rdy_flat),
+    //     .probe7(req_valid_flat),
+    //     .probe8(req_rdy_flat),
+    //     .probe9(axi_awvalid_flat),
+    //     .probe10(axi_awready_flat),
+    //     .probe11(axi_wvalid_flat),
+    //     .probe12(axi_wready_flat),
+    //     .probe13(axi_arvalid_flat),
+    //     .probe14(axi_arready_flat),
+    //     .probe15(wbuffer_usage)
+    // );
 
 endmodule
