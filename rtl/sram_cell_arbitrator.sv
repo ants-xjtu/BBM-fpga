@@ -90,18 +90,18 @@ module sram_cell_arbitrator #(
 
     always @(*) begin
         if (rdata_valid_0 && rdata_valid_1) begin
-            if (rdata_id_0 < rdata_id_1) begin
+            // if (rdata_id_0 < rdata_id_1) begin
                 rdata_rd_0 = rdata_rd_out;
                 rdata_rd_1 = 0;
                 rdata_out = rdata_0;
                 read_meta_out = read_meta_0;
-            end
-            else begin
-                rdata_out = rdata_1;
-                read_meta_out = read_meta_1;
-                rdata_rd_1 = rdata_rd_out;
-                rdata_rd_0 = 0;
-            end
+            // end
+            // else begin
+            //     rdata_out = rdata_1;
+            //     read_meta_out = read_meta_1;
+            //     rdata_rd_1 = rdata_rd_out;
+            //     rdata_rd_0 = 0;
+            // end
         end
         else if (rdata_valid_0) begin
             rdata_out = rdata_0;
