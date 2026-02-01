@@ -190,13 +190,13 @@ module congestion_manager_tb(
                     
                     #20;
                     admission_request = 1;
-                    admission_port = 0;
+                    admission_port = 1;
                     #10;
                     admission_request = 0;
 
                     #20;
                     admission_request = 1;
-                    admission_port = 3;
+                    admission_port = 1;
                     #10;
                     admission_request = 0;
                 end
@@ -214,20 +214,20 @@ module congestion_manager_tb(
                 
                 repeat (10) begin
                     #30;
+                    sram_enqueue_port = 0;
+                    #30;
                     sram_enqueue_port = 1;
                     #30;
-                    sram_enqueue_port = 3;
+                    sram_enqueue_port = 1;
                     #30;
-                    sram_enqueue_port = 0;
-                    #30;
-                    sram_enqueue_port = 0;
+                    sram_enqueue_port = 1;
                 end
             end
 
             // sram enqueue
             begin
                 #30;
-                repeat (14) begin
+                repeat (40) begin
                     sram_enqueue = (admission_grant_map[sram_enqueue_port] == ADMIT);
                     #10;
                     sram_enqueue = 0;
@@ -253,32 +253,40 @@ module congestion_manager_tb(
                 sram_read_en = 1;
                 sram_dequeue_port = 3;
                 sram_dequeue_to_dram = 0;
-                #90;
-                sram_read_en = 1;
-                sram_dequeue_port = 0;
-                sram_dequeue_to_dram = 1;
                 #30;
                 sram_read_en = 1;
                 sram_dequeue_port = 0;
+                sram_dequeue_to_dram = 0;
+                #30;
+                sram_read_en = 0;
+                #30;
+                #30;
+                sram_read_en = 1;
+                sram_dequeue_port = 0;
+                sram_dequeue_to_dram = 0;
+                #30;
+                sram_read_en = 0;
+                #30;
+                sram_read_en = 1;
+                sram_dequeue_port = 1;
+                sram_dequeue_to_dram = 1;
+                #30;
+                sram_read_en = 1;
+                sram_dequeue_port = 1;
                 sram_dequeue_to_dram = 1;
 
                 repeat (10) begin
                     #30;
                     sram_read_en = 1;
-                    sram_dequeue_port = 1;
+                    sram_dequeue_port = 0;
                     sram_dequeue_to_dram = 0;
                     #30;
-                    sram_read_en = 1;
-                    sram_dequeue_port = 3;
-                    sram_dequeue_to_dram = 0;
-                    #30;
-                    sram_read_en = 1;
-                    sram_dequeue_port = 0;
-                    sram_dequeue_to_dram = 1;
-                    #30;
-                    sram_read_en = 1;
-                    sram_dequeue_port = 0;
-                    sram_dequeue_to_dram = 1;
+                    sram_read_en = 0;
+                    #60;
+                    // #30;
+                    // sram_read_en = 1;
+                    // sram_dequeue_port = 0;
+                    // sram_dequeue_to_dram = 1;
                 end
             end
 
@@ -291,11 +299,30 @@ module congestion_manager_tb(
                     sram_dequeue = 0;
                     #20;
                 end
-                repeat (40) begin
+                sram_dequeue = 1;
+                #10;
+                sram_dequeue = 0;
+                #20;
+                #60;
+                sram_dequeue = 1;
+                #10;
+                sram_dequeue = 0;
+                #20;
+                #30;
+                sram_dequeue = 1;
+                #10;
+                sram_dequeue = 0;
+                #20;
+                sram_dequeue = 1;
+                #10;
+                sram_dequeue = 0;
+                #20;
+                repeat(10) begin
                     sram_dequeue = 1;
                     #10;
                     sram_dequeue = 0;
                     #20;
+                    #90;
                 end
             end
 
@@ -312,10 +339,10 @@ module congestion_manager_tb(
 
             // dram write
             begin
-                #330;
-                repeat (18) begin
+                #480;
+                repeat (6) begin
                     dram_write_en = 1;
-                    dram_enqueue_port = 0;
+                    dram_enqueue_port = 1;
                     #10;
                 end
                 dram_write_en = 0;
@@ -323,8 +350,8 @@ module congestion_manager_tb(
 
             // dram enqueue
             begin
-                #380;
-                repeat (3) begin
+                #530;
+                repeat (1) begin
                     dram_enqueue = 1;
                     #10;
                     dram_enqueue = 0;
@@ -334,10 +361,10 @@ module congestion_manager_tb(
 
             // dram read
             begin
-                #450;
-                repeat (18) begin
+                #630;
+                repeat (6) begin
                     dram_read_en = 1;
-                    dram_dequeue_port = 0;
+                    dram_dequeue_port = 1;
                     #10;
                 end
                 dram_read_en = 0;
@@ -345,8 +372,8 @@ module congestion_manager_tb(
 
             // dram dequeue
             begin
-                #500;
-                repeat (3) begin
+                #680;
+                repeat (1) begin
                     dram_dequeue = 1;
                     #10;
                     dram_dequeue = 0;
