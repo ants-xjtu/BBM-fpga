@@ -190,13 +190,13 @@ module congestion_manager #(
     localparam DROP = 1'b0;
     localparam ADMIT = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] drop_th = free_sram_cells_reg;
+    wire [SRAM_ADDR_WIDTH:0] drop_th = free_sram_cells_reg + free_sram_cells_reg;
 
     // evict control
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = (free_sram_cells_reg >> 1) + (free_sram_cells_reg >> 2);
+    wire [SRAM_ADDR_WIDTH:0] evict_th = free_sram_cells_reg;
 
     // debug
     assign d_drop_th = drop_th;
@@ -221,8 +221,8 @@ module congestion_manager #(
                             // no enough space
                             admission_grant_map[i] <= #TCQ DROP;
                         end
-                        else if (sram_voq_len[i] + admission_cell_num > drop_th) begin
-                            // DT drop, alpha = 1
+                        else if (sram_voq_len[i] + admission_cell_num > {2'b0, free_sram_cells_reg} + {2'b0, free_sram_cells_reg}) begin
+                            // DT drop, alpha = 2
                             admission_grant_map[i] <= #TCQ DROP;
                         end
                         else begin
@@ -250,7 +250,7 @@ module congestion_manager #(
                 if (voq_state_reg[i] == STABLE) begin
                     // stable -> congest
                     if (sram_voq_len[i] > evict_th) begin
-                        // DT, aplha = 3 / 4
+                        // DT, alpha = 1
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                 end

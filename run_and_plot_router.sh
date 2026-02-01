@@ -11,6 +11,7 @@ res_dir="res/${input}"
 
 # clear old data
 rm -f *.csv
+rm -f res/ila_raw_*.csv
 rm -rf "${res_dir}"
 mkdir -p "${res_dir}"
 
@@ -18,9 +19,7 @@ mkdir -p "${res_dir}"
 echo "start programing and testing on FPGA..."
 vivado -mode batch -source hbswitch_dbg.tcl
 
-# copy
-echo "copy result to ${res_dir}..."
-cp hw_ila_1_capture.csv "${res_dir}/ila_raw.csv"
+python scripts/merge.py -i "res/ila_raw_" -o "${res_dir}/ila_raw.csv"
 
 # data preprocess
 echo "preprocessing raw ila data..."

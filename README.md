@@ -68,7 +68,7 @@
 
 * SRAM to DRAM: CGM根据队列长度判断当前队列是否拥塞，若拥塞则需要将数据放入DRAM, Credit调度器调度到一个拥塞队列时，连续出队多个PD，PD出队后送往S2D DEQ模块，该模块解析PD信息，向SPB发送读取请求，该请求优先级小于正常片上请求，SPB根据优先级调度该请求，读取SRAM，并指示将数据发往DPB，DPB将多个PD的数据按照Dram Bucket的大小（16KB）组合到一起，写入HBM，随后向DQM发送入队请求，多个PD将聚合成一个PD放入对应的队列。数据将写入多个HBM Channel，每个Channel按照64B为最小单位进行读写
 
-* DRAM to Port: Credit调度器从Dram队列调度出一个PD时，PD出队后送往Port Tx DEQ，该模块根据PD信息生成读取请求发送给DPB，DPB将读取请求发送给HBM进行读取。HBM数据返回之后，送往DR FIFO，经调度后写入Prefect Buffer。一个Dram Bucket的数据将一次性读出，DPB为每个Dram Bucket维护一个引用计数，待某个Dram Bucket的数据全部读出之后，释放这个Dram Bucket
+* DRAM to Port: Credit调度器从Dram队列调度出一个PD时，PD出队后送往Port Tx DEQ，该模块根据PD信息生成读取请求发送给DPB，DPB将读取请求发送给HBM进行读取。HBM数据返回之后，送往DR FIFO，经调度后写入Prefetch Buffer。一个Dram Bucket的数据将一次性读出，DPB为每个Dram Bucket维护一个引用计数，待某个Dram Bucket的数据全部读出之后，释放这个Dram Bucket
 
 ### Modules
 
@@ -490,10 +490,10 @@ make
 之后可以运行`run_and_plot_router.sh`脚本运行实现并画图，该脚本需要指定一个实验名称，例如：
 
 ```bash
-./run_and_plot_router 8_to_8_all_stable
+./run_and_plot_router -i 8_to_8_all_stable
 ```
 
-这会进行烧录然后运行，运行完毕之后自动进行csv文件处理和画图，实验数据和图片会保存在`pic/8_to_8_all_stable`目录下。
+这会进行烧录然后运行，运行完毕之后自动进行csv文件处理和画图，实验数据和图片会保存在`res/8_to_8_all_stable`目录下。
 
 > 烧录和运行通过vivado tcl命令行进行, 相应脚本见`hbswitch_dbg.tcl`
 

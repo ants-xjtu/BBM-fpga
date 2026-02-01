@@ -81,6 +81,7 @@ SYN_FILES += rtl/wr_engine.sv
 SYN_FILES += rtl/input_port.sv
 SYN_FILES += rtl/sram_manager.sv
 SYN_FILES += rtl/hybrid_buffer_interface.sv
+SYN_FILES += rtl/multiplexer.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
