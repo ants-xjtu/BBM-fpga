@@ -316,8 +316,8 @@ module hb_switch (
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
     localparam PORT_TX_FIFO_DEPTH = 32; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
-    localparam PACKED_PD_NUM = 10;
-    localparam PD_CELL_NUM = 3;
+    localparam PACKED_PD_NUM = 1; // don't do pack
+    localparam PD_CELL_NUM = 16; // 8KB per packet
     localparam VOQ_DEPTH_WIDTH = 15;
     localparam MAX_DRAM_VOQ_DEPTH = 1 << 11;
     localparam STOP_EVICT_TH = 20; // num pkts
