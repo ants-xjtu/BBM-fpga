@@ -25,7 +25,8 @@ module buffer_manager #(
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 )(
     // debug
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -164,6 +165,43 @@ module buffer_manager #(
         end
     end
 
+    buffer_location #(
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
+        .PORT_NUM(PORT_NUM),
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
+    ) buffer_location_i (
+        // clock and reset
+        .clk(clk),
+        .rst_n(rst_n),
+        // pkt in
+        .port_in(port_in),
+        .cell_num_in(cell_num_in),
+        .pkt_valid(pkt_valid),
+        .next_pkt(next_pkt),
+        .pkt_drop(pkt_drop),
+        // cell in
+        .cell_in(cell_in),
+        .cell_valid_in(cell_valid_in),
+        .cell_rd(cell_rd),
+        // cell out
+        .sram_write_en(sram_write_en),
+        .sram_enqueue(sram_enqueue),
+        .dram_write_en(dram_write_en),
+        .cell_write(cell_write),
+        .cell_port(cell_port),
+        // congestion manager
+        .admission_grant_map(admission_grant_map),
+        .rank(rank),
+        .min_rank(min_rank),
+        .max_rank(max_rank),
+        // wbuffer
+        .wbuffer_usage(wbuffer_usage)
+    );
+
     sram_packet_buffer #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
@@ -198,7 +236,6 @@ module buffer_manager #(
         .sram_write_addr(sram_write_addr),
         .sram_write_data(sram_write_data),
         // sram enqueue
-        .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),

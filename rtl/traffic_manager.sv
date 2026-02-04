@@ -359,7 +359,6 @@ module traffic_manager #(
         // credit
         .increase_egress_buffer_credit(increase_egress_buffer_credit),
         // voq state
-        .voq_state(voq_state),
         .dram_voq_len(dram_voq_len),
         // start signal
         .running(queue_manager_running),

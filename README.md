@@ -534,4 +534,7 @@ make vivado
 即可打开vivado图形化界面
 
 
+## TBD
+
+- buffer_location，sram_enqueue，dram_enqueue 的连线
 

@@ -60,7 +60,6 @@ SYN_FILES += rtl/prefetch_buffer_enqueue.sv
 SYN_FILES += rtl/prefetch_buffer_manager.sv
 SYN_FILES += rtl/prefetch_buffer.sv
 SYN_FILES += rtl/queue_manager.sv
-SYN_FILES += rtl/queue_info_manager.sv
 SYN_FILES += rtl/read_first_scheduler.sv
 SYN_FILES += rtl/req2axi.sv
 SYN_FILES += rtl/segmentation.sv
@@ -82,6 +81,8 @@ SYN_FILES += rtl/input_port.sv
 SYN_FILES += rtl/sram_manager.sv
 SYN_FILES += rtl/hybrid_buffer_interface.sv
 SYN_FILES += rtl/multiplexer.sv
+SYN_FILES += rtl/buffer_location.sv
+SYN_FILES += rtl/unified_queue_manager.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
@@ -132,7 +133,6 @@ SIM_FILES += sim/prefetch_buffer_manager_tb.sv
 SIM_FILES += sim/prefetch_buffer_enqueue_tb.sv
 SIM_FILES += sim/port_tx_queue_manager_tb.sv
 SIM_FILES += sim/port_tx_scheduler_tb.sv
-SIM_FILES += sim/queue_info_manager_tb.sv
 SIM_FILES += sim/queue_manager_tb.sv
 SIM_FILES += sim/sram_queue_manager_tb.sv
 SIM_FILES += sim/dram_queue_manager_tb.sv

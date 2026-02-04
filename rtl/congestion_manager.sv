@@ -12,7 +12,8 @@ module congestion_manager #(
     parameter PD_CELL_NUM = 3,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 ) (
     // debug
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -59,6 +60,10 @@ module congestion_manager #(
     input [CELL_NUM_WIDTH-1:0] admission_cell_num,
     input [PORT_WIDTH-1:0] admission_port,
     output reg admission_grant_map [0:PORT_NUM-1],
+    // current rank
+    output reg [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
+    input [RANK_WIDTH-1:0] min_rank,
+    output reg [RANK_WIDTH-1:0] max_rank,
     // start signal
     output reg running
 );
@@ -66,7 +71,7 @@ module congestion_manager #(
     localparam MAX_CELL_NUM = 1 << SRAM_ADDR_WIDTH;
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
-    integer i;
+    integer i, j;
 
     // internal counters
     // need reset
@@ -257,7 +262,7 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = free_sram_cells_reg;
+    wire [SRAM_ADDR_WIDTH:0] evict_th = (free_sram_cells_reg >> 1);
 
     // debug
     assign d_drop_th = drop_th;
@@ -434,6 +439,45 @@ module congestion_manager #(
                 end
                 else if (~sram_write_en_reg[i] && (sram_read_en_reg[i] || dram_read_en_reg[i])) begin
                     voq_len_reg[i] <= #TCQ voq_len_reg[i] - 1;
+                end
+            end
+        end
+    end
+
+    reg [RANK_WIDTH-1:0] lambda [0:PORT_NUM-1];
+    reg [RANK_WIDTH-1:0] mu [0:PORT_NUM-1];
+
+    localparam thes = 1 << 8;
+
+    always @(posedge clk) begin
+        if(~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                lambda[i] <= 0;
+                mu[i] <= 0;
+                rank[i] <= 0;
+            end
+            max_rank <= 0;
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if ((mu[i] + lambda[i]) < thes) begin
+                    if (sram_write_en_reg[i]) begin
+                        lambda[i] <= lambda[i] + 1;
+                    end
+                    if (sram_read_en_reg[i] || dram_read_en_reg[i]) begin
+                        mu[i] <= mu[i] + 1;
+                    end
+                end
+                else begin
+                    mu[i] <= 0;
+                    lambda[i] <= 0;
+                    for (j = 0; j < 8; j++) begin
+                        if (((lambda[i] - mu[i]) << j) >= thes) begin // weight >= 2^{-j} (1, 1/2, 1/4, ...)
+                            rank[i] <= (rank[i] > min_rank ? rank[i] : min_rank) + j + 1;
+                            max_rank[i] <= ((rank[i] > min_rank ? rank[i] : min_rank) + j + 1 > max_rank[i] ? (rank[i] > min_rank ? rank[i] : min_rank) + j + 1, max_rank[i]);
+                            break;
+                        end
+                    end
                 end
             end
         end

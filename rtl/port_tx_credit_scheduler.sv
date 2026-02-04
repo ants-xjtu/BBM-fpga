@@ -21,19 +21,13 @@ module port_tx_credit_scheduler #(
     input clk,
     input rst_n,
     // pd in
-    input [PD_WIDTH-1:0] sram_voq_pd_in [0:PORT_NUM-1],
-    input sram_voq_pd_valid_in [0:PORT_NUM-1],
-    output reg sram_voq_pd_rd_in [0:PORT_NUM-1],
-    input [PD_WIDTH-1:0] dram_voq_pd_in [0:PORT_NUM-1],
-    input dram_voq_pd_valid_in [0:PORT_NUM-1],
-    output reg dram_voq_pd_rd_in [0:PORT_NUM-1],
+    input [PD_WIDTH-1:0] voq_pd_in [0:PORT_NUM-1],
+    input voq_pd_valid_in [0:PORT_NUM-1],
+    output reg voq_pd_rd_in [0:PORT_NUM-1],
     // pd out
     output [PD_WIDTH-1:0] port_tx_pd,
     output port_tx_pd_valid,
     input port_tx_pd_rd,
-    // voq state
-    input voq_state [0:PORT_NUM-1],
-    input [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     // credit
     input increase_egress_buffer_credit [0:PORT_NUM-1],
     // start signal
@@ -41,12 +35,6 @@ module port_tx_credit_scheduler #(
 );
 
     localparam MAX_OQ_SIZE = (1 << PREFETCH_ADDR_WIDTH) / PORT_NUM;
-
-    localparam STABLE = 1'b0;
-    localparam CONGEST = 1'b1;
-
-    reg voq_state_reg [0:PORT_NUM-1];
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_reg [0:PORT_NUM-1];
 
     // credit
     reg [PREFETCH_ADDR_WIDTH:0] egress_buffer_balance [0:PORT_NUM-1];
@@ -73,20 +61,6 @@ module port_tx_credit_scheduler #(
 
     integer i;
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                voq_state_reg[i] <= #TCQ STABLE;
-                dram_voq_len_reg[i] <= #TCQ 0;
-            end
-        end
-        else begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                voq_state_reg[i] <= #TCQ voq_state[i];
-                dram_voq_len_reg[i] <= #TCQ dram_voq_len[i];
-            end
-        end
-    end
 
     wire port_rdy [0:PORT_NUM-1];
     reg [PD_WIDTH-1:0] port_pd [0:PORT_NUM-1];
@@ -127,23 +101,13 @@ module port_tx_credit_scheduler #(
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
                 if (increase_egress_buffer_credit[i] && decrease_egress_buffer_credit[i]) begin
-                    if (voq_state_reg[i] == STABLE && dram_voq_len_reg[i] == 0) begin
-                        egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] - (PD_CELL_NUM - 1);
-                    end
-                    else begin
-                        egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] - (PACKED_CELL_NUM - 1);
-                    end
+                    egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] - (PD_CELL_NUM - 1);
                 end
                 else if (increase_egress_buffer_credit[i]) begin
                     egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] + 1;
                 end
                 else if (~increase_egress_buffer_credit[i] && decrease_egress_buffer_credit[i]) begin
-                    if (voq_state_reg[i] == STABLE && dram_voq_len_reg[i] == 0) begin
-                        egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] - PD_CELL_NUM;
-                    end
-                    else begin
-                        egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] - PACKED_CELL_NUM;
-                    end
+                    egress_buffer_balance[i] <= #TCQ egress_buffer_balance[i] - PD_CELL_NUM;
                 end
             end
         end
@@ -151,16 +115,9 @@ module port_tx_credit_scheduler #(
 
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (voq_state_reg[i] == STABLE && dram_voq_len_reg[i] == 0) begin
-                port_credit_grant[i] = (egress_buffer_balance[i] >= PD_CELL_NUM);
-                port_can_be_scheduled[i] = sram_voq_pd_valid_in[i] & port_credit_grant[i];
-                port_pd[i] = sram_voq_pd_in[i];
-            end
-            else begin
-                port_credit_grant[i] = (egress_buffer_balance[i] >= PACKED_CELL_NUM);
-                port_can_be_scheduled[i] = dram_voq_pd_valid_in[i] & port_credit_grant[i];
-                port_pd[i] = dram_voq_pd_in[i];
-            end
+            port_credit_grant[i] = (egress_buffer_balance[i] >= PD_CELL_NUM);
+            port_can_be_scheduled[i] = voq_pd_valid_in[i] & port_credit_grant[i];
+            port_pd[i] = voq_pd_in[i];
         end
     end
 
@@ -214,14 +171,7 @@ module port_tx_credit_scheduler #(
 
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
-            if (voq_state_reg[i] == STABLE && dram_voq_len_reg[i] == 0) begin
-                sram_voq_pd_rd_in[i] = port_rdy[i] && port_can_be_scheduled[i];
-                dram_voq_pd_rd_in[i] = 0;
-            end
-            else begin
-                sram_voq_pd_rd_in[i] = 0;
-                dram_voq_pd_rd_in[i] = port_rdy[i] && port_can_be_scheduled[i];
-            end
+            voq_pd_rd_in[i] = port_rdy[i] && port_can_be_scheduled[i];
         end
     end
 

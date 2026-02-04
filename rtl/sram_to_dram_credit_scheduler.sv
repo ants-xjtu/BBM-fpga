@@ -55,15 +55,8 @@ module sram_to_dram_credit_scheduler #(
     integer i;
 
     always @(posedge clk) begin
-        if (~rst_n) begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                voq_state_reg[i] <= #TCQ STABLE;
-            end
-        end
-        else begin
-            for (i = 0; i < PORT_NUM; i++) begin
-                voq_state_reg[i] <= #TCQ voq_state[i];
-            end
+        for (i = 0; i < PORT_NUM; i++) begin
+            voq_state_reg[i] <= #TCQ STABLE;
         end
     end
 
