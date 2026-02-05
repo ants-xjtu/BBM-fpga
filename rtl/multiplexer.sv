@@ -1,6 +1,8 @@
 `timescale 1ns / 1ps
 
 module multiplexer (
+    input clk,
+    input rst_n,
     input wire [31:0] probe0,  // start_traffic
     input wire [31:0] probe1,  // port_in
     input wire [31:0] probe2,  // pkt_valid
@@ -59,6 +61,8 @@ module multiplexer (
 
 wire [32 * 52 - 1 : 0] probe_all;
 
+reg [32 * 52 - 1 : 0] probe_all_reg;
+
 assign probe_all = {
     probe51, probe50, probe49, probe48, probe47, probe46, probe45, probe44, probe43, probe42,
     probe41, probe40, probe39, probe38, probe37, probe36, probe35, probe34, probe33, probe32,
@@ -67,8 +71,15 @@ assign probe_all = {
     probe11, probe10, probe9, probe8, probe7, probe6, probe5, probe4, probe3, probe2, probe1, probe0
 };
 
-always @(*) begin
-    out = probe_all[index * 32 +: 32];
+always @(posedge clk) begin
+    if(~rst_n) begin
+        probe_all_reg <= 'b0;
+        out <= 'b0;
+    end
+    else begin
+        probe_all_reg <= probe_all;
+        out <= probe_all_reg[index * 32 +: 32];
+    end
 end
 
 endmodule
