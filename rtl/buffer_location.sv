@@ -61,6 +61,8 @@ module buffer_location #(
     assign cell_write = cell_in;
     assign cell_port = port_in_reg;
 
+    reg decision;
+
     always @(*) begin
         case (state)
             IDLE: begin
@@ -124,8 +126,6 @@ module buffer_location #(
         endcase
     end
 
-    reg decision;
-
     integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -157,7 +157,7 @@ module buffer_location #(
                 PD_JUDGE: begin
                     cnt <= #TCQ cnt + 1;
                     if (pd_judge_result == ADMIT) begin
-                        state <= #TCQ PD_ENQ_SRAM;
+                        state <= #TCQ PD_ENQ;
                     end
                     else begin
                         state <= #TCQ PD_DROP;
@@ -168,7 +168,7 @@ module buffer_location #(
                 PD_ENQ: begin
                     cnt <= #TCQ cnt + 1;
                     if (cnt == cell_num_in_reg - 1) begin
-                        state <= #TCQ PD_ENQ_SRAM_LAST;
+                        state <= #TCQ PD_ENQ_LAST;
                         next_pkt <= #TCQ 1;
                     end
                     else begin

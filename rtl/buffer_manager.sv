@@ -97,6 +97,8 @@ module buffer_manager #(
     output [CELL_DATA_WIDTH-1:0] sram_read_data_out,
     output [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out,
     output sram_read_to_tx_out,
+    // dram write req
+    output dram_write_en,
     // dram read data
     output [CELL_DATA_WIDTH-1:0] dram_read_data_out,
     output [SRAM_READ_META_WIDTH-1:0] dram_read_meta_out,
@@ -141,11 +143,6 @@ module buffer_manager #(
     wire [PORT_WIDTH-1:0] sram_dequeue_port;
     wire free_dram_bucket;
 
-    assign sram_to_dram_credit_received = 1;
-    assign sram_read_to_tx_credit_received = 1;
-    assign sram_read_to_dram_credit_received = 1;
-    assign dram_read_to_tx_credit_received = 1;
-
     // start signal
     wire sram_packet_buffer_running;
     wire dram_packet_buffer_running;
@@ -164,6 +161,14 @@ module buffer_manager #(
                 congestion_manager_running;
         end
     end
+    
+    wire [CELL_DATA_WIDTH-1:0] cell_write;
+    wire [PORT_WIDTH-1:0] cell_port;
+
+    wire [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
+    wire [RANK_WIDTH-1:0] min_rank;
+    wire [RANK_WIDTH-1:0] max_rank;
+    wire [RANK_WIDTH-1:0] current_rank;
 
     buffer_location #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -222,13 +227,10 @@ module buffer_manager #(
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
-        .cell_rd(cell_rd),
         .port_in(port_in),
         .cell_num_in(cell_num_in),
         .pkt_valid(pkt_valid),
-        .next_pkt(next_pkt),
-        // pkt decision
-        .pkt_drop(pkt_drop),
+        .cell_to_sram_port(cell_port),
         // congestion manager
         .admission_grant_map(admission_grant_map),
         // sram write req
@@ -299,9 +301,9 @@ module buffer_manager #(
         .clk(clk),
         .rst_n(rst_n),
         // dram write
-        .dram_write_en(sram_read_to_dram),
-        .cell_sram_to_dram(sram_read_data_out),
-        .cell_sram_to_dram_port(sram_read_port),
+        .dram_write_en(dram_write_en),
+        .cell_sram_to_dram(cell_write),
+        .cell_sram_to_dram_port(cell_port),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
@@ -393,6 +395,10 @@ module buffer_manager #(
         .dram_dequeue_port(dram_dequeue_port),
         // pd drop
         .pkt_drop(pkt_drop),
+        // current rank
+        .rank(rank),
+        .min_rank(min_rank),
+        .max_rank(max_rank),
         // start signal
         .running(congestion_manager_running)
     );

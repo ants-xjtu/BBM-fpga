@@ -536,5 +536,5 @@ make vivado
 
 ## TBD
 
-- buffer_location，sram_enqueue，dram_enqueue 的连线
-
+- min_rank 需在 DCU 算。
+- DCU 需实现 PIFO。

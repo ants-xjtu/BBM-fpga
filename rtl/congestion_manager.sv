@@ -474,7 +474,7 @@ module congestion_manager #(
                     for (j = 0; j < 8; j++) begin
                         if (((lambda[i] - mu[i]) << j) >= thes) begin // weight >= 2^{-j} (1, 1/2, 1/4, ...)
                             rank[i] <= (rank[i] > min_rank ? rank[i] : min_rank) + j + 1;
-                            max_rank[i] <= ((rank[i] > min_rank ? rank[i] : min_rank) + j + 1 > max_rank[i] ? (rank[i] > min_rank ? rank[i] : min_rank) + j + 1, max_rank[i]);
+                            max_rank[i] <= ((rank[i] > min_rank ? rank[i] : min_rank) + j + 1 > max_rank[i] ? (rank[i] > min_rank ? rank[i] : min_rank) + j + 1: max_rank[i]);
                             break;
                         end
                     end

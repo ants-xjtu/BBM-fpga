@@ -27,6 +27,7 @@ module sram_packet_buffer #(
     input [CELL_NUM_WIDTH-1:0] cell_num_in,
     input pkt_valid,
     output next_pkt,
+    input [PORT_WIDTH-1:0] cell_to_sram_port,
     // pkt decision
     output pkt_drop,
     // congestion manager
@@ -34,6 +35,7 @@ module sram_packet_buffer #(
     // sram write req
     input sram_write_en,
     output [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
+    output [CELL_DATA_WIDTH-1:0] sram_write_data,
     // sram enqueue
     output [PORT_WIDTH-1:0] sram_enqueue_port,
     output [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,

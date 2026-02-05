@@ -73,7 +73,7 @@ module switch_traffic_generator #(
         .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE("100G"),
         .TYPE("STABLE"),
-        .DEST_PORT(10),
+        .DEST_PORT(1),
         .ON(600),
         .OFF(6000)
     ) input_port_i_1 (

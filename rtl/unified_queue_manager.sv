@@ -11,8 +11,6 @@ module unified_queue_manager #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 18,
     parameter TCQ = 1
 ) (
-    localparam VOQ_FIFO_DEPTH = SRAM_VOQ_FIFO_DEPTH + DRAM_VOQ_FIFO_DEPTH;
-
     // clock and reset
     input clk,
     input rst_n,
@@ -33,6 +31,8 @@ module unified_queue_manager #(
     // start signal
     output reg running // need reset
 );
+
+    localparam VOQ_FIFO_DEPTH = SRAM_VOQ_FIFO_DEPTH + DRAM_VOQ_FIFO_DEPTH;
     
     integer j;
 
