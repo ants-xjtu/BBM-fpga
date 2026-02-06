@@ -149,7 +149,7 @@ module buffer_manager #(
     wire congestion_manager_running;
 
     // debug
-    assign d_dram_write_en = sram_read_to_dram;
+    assign d_dram_write_en = dram_write_en;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -202,6 +202,7 @@ module buffer_manager #(
         .cell_port(cell_port),
         // congestion manager
         .admission_grant_map(admission_grant_map),
+        .voq_state(voq_state),
         .rank(rank),
         .min_rank(min_rank),
         .max_rank(max_rank),

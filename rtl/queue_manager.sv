@@ -84,7 +84,6 @@ module queue_manager #(
         end
         else begin
             running <= #TCQ sram_queue_manager_running &
-                dram_queue_manager_running &
                 port_tx_credit_scheduler_running;
         end
     end

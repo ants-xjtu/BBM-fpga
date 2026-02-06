@@ -29,6 +29,7 @@ module buffer_location #(
     output reg [PORT_WIDTH-1:0] cell_port,
     // congestion manager
     input admission_grant_map [0:PORT_NUM-1],
+    input voq_state [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] min_rank,
     input [RANK_WIDTH-1:0] max_rank,
@@ -61,6 +62,9 @@ module buffer_location #(
     assign cell_write = cell_in;
     assign cell_port = port_in_reg;
 
+    wire prev_decision;
+    assign prev_decision = ~(voq_state[port_in] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) < min_rank + max_rank));
+    // decision = 0 -> dram_write_en
     reg decision;
 
     always @(*) begin
@@ -83,8 +87,8 @@ module buffer_location #(
                 end
                 else begin
                     pd_judge_result = ADMIT;
-                    sram_write_en = (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) > min_rank + max_rank);
-                    dram_write_en = ~(wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) > min_rank + max_rank);
+                    sram_write_en = prev_decision;
+                    dram_write_en = ~prev_decision;
                     pkt_drop = 0;
                 end
             end
@@ -163,7 +167,7 @@ module buffer_location #(
                         state <= #TCQ PD_DROP;
                     end
 
-                    decision <= (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) > min_rank + max_rank);
+                    decision <= prev_decision;
                 end
                 PD_ENQ: begin
                     cnt <= #TCQ cnt + 1;
