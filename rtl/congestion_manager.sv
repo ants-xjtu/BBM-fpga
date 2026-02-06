@@ -86,7 +86,7 @@ module congestion_manager #(
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_reg [0:PORT_NUM-1];
     reg voq_state_reg [0:PORT_NUM-1];
     
-    reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
+    reg [SRAM_ADDR_WIDTH+2:0] free_sram_cells_reg;
 
     // sram enqueue
     reg sram_enqueue_reg;
@@ -256,13 +256,13 @@ module congestion_manager #(
     localparam DROP = 1'b0;
     localparam ADMIT = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] drop_th = free_sram_cells_reg + free_sram_cells_reg;
+    wire [SRAM_ADDR_WIDTH+2:0] drop_th = free_sram_cells_reg + free_sram_cells_reg;
 
     // evict control
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = (free_sram_cells_reg >> 1);
+    wire [SRAM_ADDR_WIDTH+2:0] evict_th = (free_sram_cells_reg >> 1);
 
     // debug
     assign d_drop_th = drop_th;
@@ -287,7 +287,7 @@ module congestion_manager #(
                             // no enough space
                             admission_grant_map[i] <= #TCQ DROP;
                         end
-                        else if (sram_voq_len[i] + admission_cell_num > {2'b0, free_sram_cells_reg} + {2'b0, free_sram_cells_reg}) begin
+                        else if (sram_voq_len[i] + admission_cell_num > drop_th) begin
                             // DT drop, alpha = 2
                             admission_grant_map[i] <= #TCQ DROP;
                         end
@@ -384,20 +384,10 @@ module congestion_manager #(
     //     end
     // end
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            free_sram_cells_reg <= #TCQ MAX_CELL_NUM;
-        end
-        else begin
-            if (sram_alloc && sram_free) begin
-                free_sram_cells_reg <= #TCQ free_sram_cells_reg;
-            end
-            else if (sram_alloc) begin
-                free_sram_cells_reg <= #TCQ free_sram_cells_reg - 1; 
-            end
-            else if (sram_free) begin
-                free_sram_cells_reg <= #TCQ free_sram_cells_reg + 1;
-            end
+    always @(*) begin
+        free_sram_cells_reg = MAX_CELL_NUM;
+        for (i = 0; i < PORT_NUM; i++) begin
+            free_sram_cells_reg = free_sram_cells_reg - sram_voq_len_reg[i];
         end
     end
 

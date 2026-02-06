@@ -390,8 +390,8 @@ module buffer_manager #(
         .sram_dequeue_to_dram(sram_dequeue_to_dram),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
-        .dram_write_en(sram_read_to_dram),
-        .dram_enqueue_port(sram_read_port),
+        .dram_write_en(dram_write_en),
+        .dram_enqueue_port(cell_port),
         // dram dequeue
         .dram_dequeue(dram_dequeue),
         .dram_read_en(dram_read_en),
