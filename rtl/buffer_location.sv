@@ -2,12 +2,14 @@
 
 module buffer_location #(
     parameter CELL_DATA_WIDTH = 4096,
+    parameter SRAM_ADDR_WIDTH = 12,
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_WIDTH = 3,
     parameter PORT_NUM = 8,
     parameter TCQ = 1,
     parameter RANK_WIDTH = 16,
-    parameter WBUFFER_ADDR_WIDTH = 6
+    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_CELL_NUM = 3
 )(
     input clk,
     input rst_n,
@@ -21,9 +23,14 @@ module buffer_location #(
     input [CELL_DATA_WIDTH-1:0] cell_in,
     input cell_valid_in,
     output reg cell_rd,
-    // cell out
+    // sram write
     output reg sram_write_en,
     output reg sram_enqueue,
+    output reg [PORT_WIDTH-1:0] sram_enqueue_port,
+    output reg [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,
+    output reg [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer,
+    input [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
+    // dram write
     output reg dram_write_en,
     output reg [CELL_DATA_WIDTH-1:0] cell_write,
     output reg [PORT_WIDTH-1:0] cell_port,
@@ -54,17 +61,21 @@ module buffer_location #(
     // do not need reset
     reg [PORT_WIDTH-1:0] port_in_reg = 0;
     reg [CELL_NUM_WIDTH-1:0] cell_num_in_reg = 0;
+    reg [SRAM_ADDR_WIDTH-1:0] start_sram_buffer_reg = 0;
     reg [1:0] pd_judge_result;
 
     localparam DROP = 1'b0;
     localparam ADMIT = 1'b1;
 
+    assign sram_enqueue_cell_num = cell_num_in_reg;
+    assign sram_enqueue_port = port_in_reg;
+    assign sram_enqueue_start_buffer = start_sram_buffer_reg;
+
     assign cell_write = cell_in;
     assign cell_port = port_in_reg;
 
     wire prev_decision;
-    assign prev_decision = ~voq_state[port_in_reg];
-    // assign prev_decision = ~(voq_state[port_in_reg] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) < min_rank + max_rank));
+    assign prev_decision = ~(voq_state[port_in_reg] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) < min_rank + max_rank) && wbuffer_usage < (1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1);
     // decision = 0 -> dram_write_en
     reg decision;
 
@@ -160,6 +171,7 @@ module buffer_location #(
                     end
                 end
                 PD_JUDGE: begin
+                    start_sram_buffer_reg <= #TCQ sram_write_addr;
                     cnt <= #TCQ cnt + 1;
                     if (pd_judge_result == ADMIT) begin
                         state <= #TCQ PD_ENQ;

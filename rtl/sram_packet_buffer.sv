@@ -36,10 +36,6 @@ module sram_packet_buffer #(
     input sram_write_en,
     output [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
     output [CELL_DATA_WIDTH-1:0] sram_write_data,
-    // sram enqueue
-    output [PORT_WIDTH-1:0] sram_enqueue_port,
-    output [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,
-    output [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer,
     // sram dequeue to port tx
     input sram_read_to_tx_in,
     input [PORT_NUM-1:0] sram_dequeue_tx_port_in,
@@ -74,6 +70,7 @@ module sram_packet_buffer #(
     // credits
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
+    input decrease_wbuffer_credit,
     // stat
     output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
@@ -120,12 +117,6 @@ module sram_packet_buffer #(
     // debug
     assign d_sram_write_addr = sram_write_addr;
 
-    // sram enqueue
-    assign sram_write_data = cell_in;
-    assign sram_enqueue_cell_num = cell_num_in;
-    assign sram_enqueue_port = cell_to_sram_port;
-    assign sram_enqueue_start_buffer = sram_write_addr;
-
     sram_dequeue #(
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
@@ -170,6 +161,7 @@ module sram_packet_buffer #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        .decrease_wbuffer_credit(decrease_wbuffer_credit),
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal

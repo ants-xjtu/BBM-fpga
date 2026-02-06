@@ -104,6 +104,11 @@ module congestion_manager #(
     reg [PORT_WIDTH-1:0] dram_dequeue_port_reg;
     // pkt drop
     reg pkt_drop_reg;
+    // dram enqueue
+    reg dram_enqueue_reg;
+    reg dram_write_en_reg [0:PORT_NUM-1];
+    reg [PORT_WIDTH-1:0] dram_enqueue_port_reg;
+    reg dram_alloc;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -128,6 +133,34 @@ module congestion_manager #(
                 end
                 else begin
                     sram_write_en_reg[i] <= #TCQ 0;
+                end
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_enqueue_reg <= #TCQ 0;
+        end
+        else begin
+            dram_enqueue_reg <= #TCQ dram_enqueue;
+            dram_enqueue_port_reg <= #TCQ dram_enqueue_port;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                dram_write_en_reg[i] <= #TCQ 0;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (dram_write_en && (i == dram_enqueue_port)) begin
+                    dram_write_en_reg[i] <= #TCQ 1;
+                end
+                else begin
+                    dram_write_en_reg[i] <= #TCQ 0;
                 end
             end
         end
@@ -424,10 +457,10 @@ module congestion_manager #(
         end
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
-                if (sram_write_en_reg[i] && ~sram_read_en_reg[i] && ~dram_read_en_reg[i]) begin
+                if ((sram_write_en_reg[i] || dram_write_en_reg[i]) && ~sram_read_en_reg[i] && ~dram_read_en_reg[i]) begin
                     voq_len_reg[i] <= #TCQ voq_len_reg[i] + 1;
                 end
-                else if (~sram_write_en_reg[i] && (sram_read_en_reg[i] || dram_read_en_reg[i])) begin
+                else if (~sram_write_en_reg[i] && ~dram_write_en_reg[i] && (sram_read_en_reg[i] || dram_read_en_reg[i])) begin
                     voq_len_reg[i] <= #TCQ voq_len_reg[i] - 1;
                 end
             end

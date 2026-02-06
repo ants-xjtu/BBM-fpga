@@ -51,6 +51,7 @@ module sram_dequeue_scheduler #(
     // credit
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
+    input decrease_wbuffer_credit,
     // stat
     output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
@@ -95,7 +96,6 @@ module sram_dequeue_scheduler #(
     reg [$clog2(READ_DATA_FIFO_DEPTH):0] cell_tx_fifo_balance;
 
     // decrease credit
-    wire decrease_wbuffer_credit;
     wire decrease_cell_tx_fifo_credit;
 
     // whether request can be scheduled
@@ -138,7 +138,6 @@ module sram_dequeue_scheduler #(
     assign sram_read_to_dram_credit_grant = wbuffer_balance >= wbuffer_credit_req;
     assign sram_read_to_tx_credit_grant = cell_tx_fifo_balance >= cell_tx_credit_req;
 
-    assign decrease_wbuffer_credit = sram_read_to_dram_rd_reg && sram_read_to_dram_credit_grant && sram_read_to_dram_in;
     assign decrease_cell_tx_fifo_credit = sram_read_to_tx_rd_reg && sram_read_to_tx_credit_grant && sram_read_to_tx_in;
 
     always @(posedge clk) begin

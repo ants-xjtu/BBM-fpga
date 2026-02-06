@@ -174,12 +174,14 @@ module buffer_manager #(
 
     buffer_location #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
         .TCQ(TCQ),
         .RANK_WIDTH(RANK_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM)
     ) buffer_location_i (
         // clock and reset
         .clk(clk),
@@ -197,6 +199,11 @@ module buffer_manager #(
         // cell out
         .sram_write_en(sram_write_en),
         .sram_enqueue(sram_enqueue),
+        // sram enqueue
+        .sram_enqueue_port(sram_enqueue_port),
+        .sram_enqueue_cell_num(sram_enqueue_cell_num),
+        .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
+        .sram_write_addr(sram_write_addr),
         .dram_write_en(dram_write_en),
         .cell_write(cell_write),
         .cell_port(cell_port),
@@ -240,10 +247,6 @@ module buffer_manager #(
         .sram_write_en(sram_write_en),
         .sram_write_addr(sram_write_addr),
         .sram_write_data(sram_write_data),
-        // sram enqueue
-        .sram_enqueue_port(sram_enqueue_port),
-        .sram_enqueue_cell_num(sram_enqueue_cell_num),
-        .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
         // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
@@ -278,6 +281,7 @@ module buffer_manager #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        .decrease_wbuffer_credit(dram_write_en),
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal
