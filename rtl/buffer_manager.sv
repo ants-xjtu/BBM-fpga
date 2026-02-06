@@ -170,6 +170,8 @@ module buffer_manager #(
     wire [RANK_WIDTH-1:0] max_rank;
     wire [RANK_WIDTH-1:0] current_rank;
 
+    assign min_rank = 0;
+
     buffer_location #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),

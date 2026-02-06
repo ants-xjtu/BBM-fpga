@@ -24,7 +24,7 @@ if { [file isdirectory $REPORTS_DIR] } {
 # ###############################################################################
 
 # 构建设计检查点(DCP)文件的路径
-set dcp_file "./${PROJECT_NAME}.runs/${IMPL_RUN_NAME}/${TOP_MODULE_NAME}_routed.dcp"
+set dcp_file "./hb_switch.runs/impl_1/hb_switch_routed.dcp"
 
 # --- 关键检查: 确认DCP文件是否存在 ---
 if { ![file exists $dcp_file] } {

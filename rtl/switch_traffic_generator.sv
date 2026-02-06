@@ -35,10 +35,10 @@ module switch_traffic_generator #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            cell_out <= 100;
+            cell_out <= 'b0;
         end
         else begin
-            cell_out <= cell_out + 1;
+            cell_out[31:0] <= cell_out[31:0] + 1;
         end
     end
 
