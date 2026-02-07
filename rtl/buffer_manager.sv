@@ -213,6 +213,7 @@ module buffer_manager #(
         .rank(rank),
         .min_rank(min_rank),
         .max_rank(max_rank),
+        .current_rank(current_rank),
         // wbuffer
         .wbuffer_usage(wbuffer_usage)
     );
@@ -302,7 +303,8 @@ module buffer_manager #(
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .TCQ(TCQ)
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH)
     ) dram_packet_buffer_i (
         // clock and reset
         .clk(clk),
@@ -316,6 +318,7 @@ module buffer_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .current_rank(current_rank),
         // dram dequeue
         .dram_read_en(dram_read_en),
         .dram_dequeue_bucket(dram_dequeue_bucket),

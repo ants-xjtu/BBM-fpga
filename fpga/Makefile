@@ -83,6 +83,7 @@ SYN_FILES += rtl/hybrid_buffer_interface.sv
 SYN_FILES += rtl/multiplexer.sv
 SYN_FILES += rtl/buffer_location.sv
 SYN_FILES += rtl/unified_queue_manager.sv
+SYN_FILES += rtl/pifo.sv
 SYN_FILES += rtl/fwft_pifo.sv
 
 # XDC files

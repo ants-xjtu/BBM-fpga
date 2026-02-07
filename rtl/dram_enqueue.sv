@@ -9,7 +9,8 @@ module dram_enqueue #(
     parameter WBUFFER_ADDR_WIDTH = 6,
     parameter PACKED_CELL_NUM = 30,
     localparam PD_META_WIDTH = PORT_WIDTH + CELL_NUM_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 ) (
     // clock and reset
     input clk,
@@ -32,7 +33,9 @@ module dram_enqueue #(
     output [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
     // start signal
-    output reg running // need reset
+    output reg running, // need reset
+    input [RANK_WIDTH-1:0] current_rank,
+    output [RANK_WIDTH-1:0] next_rank
 );
 
     // internal reg
@@ -74,6 +77,8 @@ module dram_enqueue #(
         end
     end
 
+    reg [RANK_WIDTH-1:0] current_rank_reg;
+
     integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -92,6 +97,7 @@ module dram_enqueue #(
             if (dram_write_en) begin
                 wr_en <= #TCQ 1;
                 if (idle || (~idle && cnt == PACKED_CELL_NUM - 1)) begin
+                    current_rank_reg <= current_rank;
                     next_dram_bucket_addr_reg <= #TCQ next_dram_bucket_addr;
                     dram_enqueue_port_reg <= #TCQ cell_sram_to_dram_port; 
                     idle <= #TCQ 0;
@@ -107,7 +113,7 @@ module dram_enqueue #(
     end
 
     fwft_fifo #(
-        .DATA_WIDTH(PD_META_WIDTH),
+        .DATA_WIDTH(PD_META_WIDTH + RANK_WIDTH),
         .DEPTH(16),
         .TYPE("distributed")
     ) pd_enqueue_fifo_i (
@@ -115,11 +121,11 @@ module dram_enqueue #(
         .clk(clk),
         .rst_n(rst_n),
         // read port
-        .rdata({dram_enqueue_bucket, dram_enqueue_port, dram_enqueue_cell_num}),
+        .rdata({next_rank, dram_enqueue_bucket, dram_enqueue_port, dram_enqueue_cell_num}),
         .rdata_valid(pd_meta_valid),
         .rdata_rd(pd_meta_rd),
         // write port
-        .wdata({next_dram_bucket_addr_reg, dram_enqueue_port_reg, dram_cell_num}),
+        .wdata({current_rank_reg, next_dram_bucket_addr_reg, dram_enqueue_port_reg, dram_cell_num}),
         .wdata_valid((cnt == PACKED_CELL_NUM - 1) && wr_en),
         .wdata_rd()
     );

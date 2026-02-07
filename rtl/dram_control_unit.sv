@@ -15,7 +15,8 @@ module dram_control_unit #(
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 )(
     // debug
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
@@ -53,10 +54,11 @@ module dram_control_unit #(
     // sram to dram credit send
     output reg increase_wbuffer_credit,
     // start signal
-    output reg running
+    output reg running,
+    input [RANK_WIDTH-1:0] current_rank
     );
 
-    localparam DRAM_WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
+    localparam DRAM_WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH + RANK_WIDTH;
     localparam DRAM_READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT;
     localparam WBUFFER_READ_REQ_WIDTH = WBUFFER_ADDR_WIDTH + 1;
     localparam DRAM_WRITE_REQ_FIFO_DEPTH = 1 << WBUFFER_ADDR_WIDTH;
@@ -72,6 +74,7 @@ module dram_control_unit #(
     // req sched out
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_dram_addr;
     wire [WBUFFER_ADDR_WIDTH-1:0] req_wbuffer_addr;
+    wire [RANK_WIDTH-1:0] req_wbuffer_rank;
     wire req_type;
     wire [DRAM_READ_META_WIDTH-1:0] req_read_meta;
     wire last_write_cell;
@@ -256,16 +259,17 @@ module dram_control_unit #(
         .running(wbuffer_running)
     );
 
-    fwft_fifo #(
+    fwft_pifo #(
         .DATA_WIDTH(WBUFFER_ADDR_WIDTH + REQ_TYPE_WIDTH),
         .DEPTH(DRAM_WRITE_REQ_FIFO_DEPTH),
-        .TCQ(TCQ)
+        .BATCH(BATCH_SIZE),
+        .RANK_WIDTH(RANK_WIDTH)
     ) fwft_fifo_wbuffer_read_req_i (
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(wbuffer_read_req_fifo_wdata_valid),
         .wdata(wbuffer_read_req_fifo_wdata),
-        .wdata_rd(),
+        .wrank(req_wbuffer_rank),
         .rdata_rd(wbuffer_read_req_fifo_rdata_rd),
         .rdata(wbuffer_read_req_fifo_rdata),
         .rdata_valid(wbuffer_read_req_fifo_rdata_valid)
@@ -279,7 +283,7 @@ module dram_control_unit #(
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(wr_en),
-        .wdata({wr_dram_addr, next_wbuffer_addr}),
+        .wdata({current_rank, wr_dram_addr, next_wbuffer_addr}),
         .wdata_rd(),
         .rdata_rd(wreq_rd),
         .rdata(wreq),
@@ -309,7 +313,8 @@ module dram_control_unit #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .BATCH_SIZE(BATCH_SIZE),
-        .TCQ(TCQ)
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH)
     ) read_first_scheduler_i (
         // clock and reset
         .clk(clk),
@@ -324,6 +329,7 @@ module dram_control_unit #(
         .write_req_rd(wreq_rd),
         // req out
         .wbuffer_addr(req_wbuffer_addr),
+        .wbuffer_rank(req_wbuffer_rank),
         .dram_addr(req_dram_addr),
         .last_write_cell(last_write_cell),
         .read_meta_out(req_read_meta),
