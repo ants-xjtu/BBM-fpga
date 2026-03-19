@@ -23,6 +23,10 @@ if { [file isdirectory $REPORTS_DIR] } {
 # 3. 加载设计并运行分析 (Load Design & Run Analysis)
 # ###############################################################################
 
+set PROJECT_NAME hb_switch
+set IMPL_RUN_NAME impl_1
+set TOP_MODULE_NAME hb_switch
+
 # 构建设计检查点(DCP)文件的路径
 set dcp_file "./${PROJECT_NAME}.runs/${IMPL_RUN_NAME}/${TOP_MODULE_NAME}_routed.dcp"
 

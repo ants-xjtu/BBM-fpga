@@ -38,7 +38,7 @@ module switch_traffic_generator #(
             cell_out <= 100;
         end
         else begin
-            cell_out <= cell_out + 1;
+            cell_out[31:0] <= cell_out[31:0] + 1;
         end
     end
 
@@ -49,8 +49,8 @@ module switch_traffic_generator #(
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("800G"),
-        .TYPE("ON-OFF"),
+        .PORT_RATE("100G"),
+        .TYPE("STABLE"),
         .DEST_PORT(0),
         .ON(1000),
         .OFF(30000)
