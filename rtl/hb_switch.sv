@@ -317,7 +317,7 @@ module hb_switch (
     localparam PORT_TX_FIFO_DEPTH = 32; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 1;
-    localparam PD_CELL_NUM = 3;
+    localparam PD_CELL_NUM = 16;
     localparam VOQ_DEPTH_WIDTH = 15;
     localparam MAX_DRAM_VOQ_DEPTH = 1 << 11;
     localparam STOP_EVICT_TH = 20; // num pkts
@@ -743,55 +743,6 @@ module hb_switch (
         .probe0(start_traffic),
         .probe1(out)
     );
-
-    // genvar i;
-    // generate
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_len_set
-    //         ila_sram_voq_len ila_sram_voq_len_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(sram_voq_len[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_len_set
-    //         ila_dram_voq_len ila_dram_voq_len_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(dram_voq_len[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_voq_len_set
-    //         ila_voq_len ila_voq_len_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(voq_len[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_voq_state_set
-    //         ila_voq_state ila_voq_state_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(voq_state[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_dropped_pkt_set
-    //         ila_dropped_pkt ila_dropped_pkt_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(dropped_pkt[i])
-    //         );
-    //      end
-    // endgenerate
-
 
     // ila_hbm_manager ila_hbm_manager_i(
     //     .clk(sys_clk),
