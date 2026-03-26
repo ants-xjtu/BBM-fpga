@@ -304,17 +304,17 @@ module hb_switch (
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14;
-    localparam WBUFFER_ADDR_WIDTH = 6;
+    localparam WBUFFER_ADDR_WIDTH = 7;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
     localparam PREFETCH_ADDR_WIDTH = 9;
     localparam CELL_ID_WIDTH = 64;
-    localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam RBUFFER_FIFO_DEPTH = 64;
-    localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 1024;
+    localparam RBUFFER_FIFO_DEPTH = 128;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 1024;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
-    localparam PORT_TX_FIFO_DEPTH = 32; // prefetch queue depth
+    localparam PORT_TX_FIFO_DEPTH = 64; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 1;
     localparam PD_CELL_NUM = 16;
@@ -743,55 +743,6 @@ module hb_switch (
         .probe0(start_traffic),
         .probe1(out)
     );
-
-    // genvar i;
-    // generate
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_sram_voq_len_set
-    //         ila_sram_voq_len ila_sram_voq_len_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(sram_voq_len[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_dram_voq_len_set
-    //         ila_dram_voq_len ila_dram_voq_len_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(dram_voq_len[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_voq_len_set
-    //         ila_voq_len ila_voq_len_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(voq_len[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_voq_state_set
-    //         ila_voq_state ila_voq_state_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(voq_state[i])
-    //         );
-    //     end
-
-    //     for (i = 0; i < PORT_NUM; i++) begin: ila_dropped_pkt_set
-    //         ila_dropped_pkt ila_dropped_pkt_i (
-    //             .clk(sys_clk),
-    //             .trig_in(start_traffic),
-    //             .probe0(start_traffic),
-    //             .probe1(dropped_pkt[i])
-    //         );
-    //      end
-    // endgenerate
-
 
     // ila_hbm_manager ila_hbm_manager_i(
     //     .clk(sys_clk),

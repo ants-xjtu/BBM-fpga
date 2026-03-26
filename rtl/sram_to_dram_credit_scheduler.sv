@@ -140,10 +140,11 @@ module sram_to_dram_credit_scheduler #(
 
         if (last_pkt_tx_done) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                turn = (last_gnt + i) % PORT_NUM;
+                turn = (last_gnt + 1 + i) % PORT_NUM;
                 if (pd_valid_in_reg[turn]) begin
                     found = 1;
                     next_gnt = turn;
+                    break;
                 end
             end
         end

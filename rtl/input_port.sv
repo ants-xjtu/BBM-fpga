@@ -11,7 +11,7 @@ module input_port #(
     parameter OFF = 1 << 20 // 2K pkts
 ) (
     // debug
-    output [5:0] d_turn,
+    output [15:0] d_turn,
     output [15:0] d_pkt_on,
     output [15:0] d_pkt_off,
     // clk and reset
@@ -25,7 +25,7 @@ module input_port #(
     output [CELL_NUM_WIDTH-1:0] cell_num_out
 );
 
-    reg [5:0] turn;
+    reg [15:0] turn;
     reg [15:0] pkt_on;
     reg [15:0] pkt_off;
 

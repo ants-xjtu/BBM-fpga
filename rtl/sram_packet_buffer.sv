@@ -9,7 +9,7 @@ module sram_packet_buffer #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
-    parameter PD_CELL_NUM = 3,
+    parameter PD_CELL_NUM = 16,
     parameter PACKED_CELL_NUM = 30,
     parameter WBUFFER_ADDR_WIDTH = 6,
     parameter READ_DATA_FIFO_DEPTH = 64,

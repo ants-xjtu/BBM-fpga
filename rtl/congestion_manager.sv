@@ -85,6 +85,13 @@ module congestion_manager #(
     reg [VOQ_DEPTH_WIDTH-1:0] voq_len_reg [0:PORT_NUM-1];
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_reg [0:PORT_NUM-1];
     reg voq_state_reg [0:PORT_NUM-1];
+    wire [PORT_NUM-1:0] voq_state_reg_flat;
+    generate
+        genvar kk;
+        for (kk = 0; kk < PORT_NUM; kk = kk + 1) begin
+            assign voq_state_reg_flat[kk] = voq_state_reg[kk];
+        end
+    endgenerate
     
     reg [SRAM_ADDR_WIDTH+2:0] free_sram_cells_reg;
 
@@ -351,6 +358,12 @@ module congestion_manager #(
                     if (sram_voq_len[i] > evict_th) begin
                         // DT, alpha = 1
                         voq_state_reg[i] <= #TCQ CONGEST;
+                    end
+                    else begin
+                        if ((|voq_state_reg_flat) && sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > evict_th) begin
+                            // near threshold
+                            voq_state_reg[i] <= #TCQ CONGEST;
+                        end
                     end
                 end
                 else begin
