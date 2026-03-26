@@ -1,7 +1,7 @@
 module pifo ( 
   clk, rst,
   pop_0, oprt_0, ovld_0, opri_0, odout_0,
-  push_1, uprt_1, upri_1, udin_1
+  push_1, uprt_1, upri_1, udin_1, pf_prio_median
 );
 
 parameter NUMPIFO = 64;
@@ -26,6 +26,8 @@ input  [BITPORT-1:0] uprt_1;
 input  [BITPRIO-1:0] upri_1;
 input  [BITDATA-1:0] udin_1;
 
+output [BITPRIO-1:0] pf_prio_median;
+
 wire                pop_0_del;
 wire  [BITPORT-1:0] oprt_0_del;
 wire                push_1_del;
@@ -39,6 +41,8 @@ reg [BITDATA-1:0] pf_data [0:NUMPIFO-1];
 reg [BITPRIO-1:0] pf_prio [0:NUMPIFO-1];
 reg [BITPORT-1:0] pf_port [0:NUMPIFO-1];
 reg [BITPIFO  :0] pf_cnt;
+
+assign pf_prio_median = pf_prio[pf_cnt[BITPIFO : 1]];
 
 reg               pop_0_hit;
 reg [BITPIFO-1:0] pop_0_idx;

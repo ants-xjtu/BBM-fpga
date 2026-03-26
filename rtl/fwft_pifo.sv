@@ -11,7 +11,8 @@ module fwft_pifo #(
     input rdata_rd,
     input [DATA_WIDTH - 1 : 0] wdata,
     input [RANK_WIDTH - 1 : 0] wrank,
-    input wdata_valid
+    input wdata_valid,
+    output [RANK_WIDTH - 1 : 0] current_rank_median
     );
 
     localparam NUMPIFO = (DEPTH + BATCH - 1) / BATCH;
@@ -142,7 +143,8 @@ module fwft_pifo #(
         .push_1(buffered_rdy),
         .uprt_1(0),
         .upri_1(buffered_rank),
-        .udin_1(buffered_wdata)
+        .udin_1(buffered_wdata),
+        .pf_prio_median(current_rank_median)
     );
 
 
