@@ -304,7 +304,7 @@ module hb_switch (
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14;
-    localparam WBUFFER_ADDR_WIDTH = 7;
+    localparam WBUFFER_ADDR_WIDTH = 6;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam REQ_TYPE_WIDTH = 1;
     localparam PREFETCH_ADDR_WIDTH = 9;
@@ -576,6 +576,11 @@ module hb_switch (
         end
     endgenerate
 
+
+    wire [31:0] total_read_bytes;
+    wire [31:0] total_write_bytes;
+
+
     switch_top_hybrid #(
         .PD_WIDTH(PD_WIDTH),
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -674,7 +679,10 @@ module hb_switch (
         .axi_wvalid(axi_wvalid),
         .axi_wready(axi_wready),
         .axi_arvalid(axi_arvalid),
-        .axi_arready(axi_arready)
+        .axi_arready(axi_arready),
+
+        .total_read_bytes(total_read_bytes),
+        .total_write_bytes(total_write_bytes)
     );
 
     wire [31:0] out;
@@ -761,7 +769,9 @@ module hb_switch (
     //     .probe12(axi_wready_flat),
     //     .probe13(axi_arvalid_flat),
     //     .probe14(axi_arready_flat),
-    //     .probe15(wbuffer_usage)
+    //     .probe15(wbuffer_usage),
+    //     .probe16(total_read_bytes),
+    //     .probe17(total_write_bytes)
     // );
 
 endmodule

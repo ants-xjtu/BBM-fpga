@@ -7,6 +7,7 @@ module fwft_pifo #(
     input clk,
     input rst_n,
     output [DATA_WIDTH - 1 : 0] rdata,
+    output reg [RANK_WIDTH - 1 : 0] rrank,
     output rdata_valid,
     input rdata_rd,
     input [DATA_WIDTH - 1 : 0] wdata,
@@ -58,6 +59,7 @@ module fwft_pifo #(
 
     wire pop_valid;
     wire [BITDATA - 1 : 0] pop_data;
+    wire [RANK_WIDTH - 1 : 0] pop_rank;
 
     reg [$clog2(BITDATA) + 2 : 0] cnt_head;
     reg [$clog2(BITDATA) + 2 : 0] cnt_tail;
@@ -121,6 +123,7 @@ module fwft_pifo #(
 
             if (pop_valid) begin
                 prefetch[cnt_tail +: BITDATA] <= pop_data;
+                rrank <= pop_rank;
                 for (i = 0; i < BATCH; i++) begin
                     prefetch_valid[cnt_tail + i * DATA_WIDTH] <= 1;
                 end
@@ -138,7 +141,7 @@ module fwft_pifo #(
         .pop_0(pop),
         .oprt_0(0),
         .ovld_0(pop_valid),
-        .opri_0(),
+        .opri_0(pop_rank),
         .odout_0(pop_data),
         .push_1(buffered_rdy),
         .uprt_1(0),

@@ -167,10 +167,9 @@ module buffer_manager #(
 
     wire [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
     wire [RANK_WIDTH-1:0] min_rank;
+    wire [RANK_WIDTH-1:0] median_rank;
     wire [RANK_WIDTH-1:0] max_rank;
     wire [RANK_WIDTH-1:0] current_rank;
-
-    assign min_rank = 0;
 
     buffer_location #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -212,7 +211,7 @@ module buffer_manager #(
         .voq_state(voq_state),
         .rank(rank),
         .min_rank(min_rank),
-        .max_rank(max_rank),
+        .median_rank(median_rank),
         .current_rank(current_rank),
         // wbuffer
         .wbuffer_usage(wbuffer_usage)
@@ -345,7 +344,9 @@ module buffer_manager #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         // start signal
-        .running(dram_packet_buffer_running)
+        .running(dram_packet_buffer_running),
+        .min_rank(min_rank),
+        .median_rank(median_rank)
     );
 
     congestion_manager #(

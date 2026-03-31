@@ -60,7 +60,9 @@ module dram_packet_buffer #(
     // credits
     output increase_wbuffer_credit,
     // start signal
-    output reg running
+    output reg running,
+    output [RANK_WIDTH-1:0] median_rank,
+    output [RANK_WIDTH-1:0] min_rank
 );
 
     // dram bucket
@@ -271,7 +273,9 @@ module dram_packet_buffer #(
         .increase_wbuffer_credit(increase_wbuffer_credit),
         // start signal
         .running(dram_control_running),
-        .current_rank(current_rank)
+        .current_rank(next_rank),
+        .median_rank(median_rank),
+        .min_rank(min_rank)
     );
 
 endmodule

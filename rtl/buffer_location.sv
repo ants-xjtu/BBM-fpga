@@ -39,7 +39,7 @@ module buffer_location #(
     input voq_state [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] min_rank,
-    input [RANK_WIDTH-1:0] max_rank,
+    input [RANK_WIDTH-1:0] median_rank,
     output reg [RANK_WIDTH-1:0] current_rank,
     // wbuffer
     input [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
@@ -75,7 +75,7 @@ module buffer_location #(
     assign cell_port = port_in_reg;
 
     wire prev_decision;
-    assign prev_decision = ~(voq_state[port_in_reg] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || (current_rank << 1) < min_rank + max_rank) && wbuffer_usage < (1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1);
+    assign prev_decision = ~(voq_state[port_in_reg] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || current_rank < median_rank) && wbuffer_usage < (1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1);
     // decision = 0 -> dram_write_en
     reg decision;
 

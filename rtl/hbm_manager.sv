@@ -52,7 +52,10 @@ module hbm_manager #(
     output axi_wvalid [0:MAX_AXI_PORT_NUM-1],
     output axi_wready [0:MAX_AXI_PORT_NUM-1],
     output axi_arvalid [0:MAX_AXI_PORT_NUM-1],
-    output axi_arready [0:MAX_AXI_PORT_NUM-1]
+    output axi_arready [0:MAX_AXI_PORT_NUM-1],
+
+    output [31:0] total_read_bytes,
+    output [31:0] total_write_bytes
     );
 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
@@ -800,5 +803,33 @@ module hbm_manager #(
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP)
     );
+
+    reg [63:0] total_read_bytes_reg;
+    reg [63:0] total_write_bytes_reg;
+    reg [63:0] read_transaction_count;
+    reg [63:0] write_transaction_count;
+
+    assign total_read_bytes = total_read_bytes_reg[31:0];
+    assign total_write_bytes = total_write_bytes_reg[31:0];
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            total_write_bytes_reg <= #TCQ 0;
+            write_transaction_count <= #TCQ 0;
+        end else if (axi_wvalid[0] && axi_wready[0]) begin
+            total_write_bytes_reg <= #TCQ total_write_bytes_reg + (HBM_DATA_WIDTH/8);
+            write_transaction_count <= #TCQ write_transaction_count + 1;
+        end
+    end
+        
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            total_read_bytes_reg <= #TCQ 0;
+            read_transaction_count <= #TCQ 0;
+        end else if (axi_rvalid[0] && axi_rready[0]) begin
+            total_read_bytes_reg <= #TCQ total_read_bytes_reg + (HBM_DATA_WIDTH/8);
+            read_transaction_count <= #TCQ read_transaction_count + 1;
+        end
+    end
 
 endmodule

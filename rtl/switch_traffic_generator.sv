@@ -35,10 +35,9 @@ module switch_traffic_generator #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            cell_out <= 'b0;
+            cell_out <= 100;
         end
         else begin
-            cell_out[31:0] <= cell_out[31:0] + 1;
             cell_out[31:0] <= cell_out[31:0] + 1;
         end
     end
@@ -72,11 +71,11 @@ module switch_traffic_generator #(
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
+        .PORT_RATE("200G"),
+        .TYPE("ON-OFF"),
         .DEST_PORT(1),
-        .ON(600),
-        .OFF(6000)
+        .ON(152),
+        .OFF(152)
     ) input_port_i_1 (
         // clock and reset
         .clk(clk),

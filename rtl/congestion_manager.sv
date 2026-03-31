@@ -359,12 +359,6 @@ module congestion_manager #(
                         // DT, alpha = 1
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
-                    else begin
-                        if ((|voq_state_reg_flat) && sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > evict_th) begin
-                            // near threshold
-                            voq_state_reg[i] <= #TCQ CONGEST;
-                        end
-                    end
                 end
                 else begin
                     // congest -> stable

@@ -536,5 +536,4 @@ make vivado
 
 ## TBD
 
-- min_rank 需在 DCU 算。
-- DCU 需实现 PIFO。
+- congestion_manager 中重构 step 计算。
