@@ -325,7 +325,6 @@ hybrid buffer router
 | HBM_ADDR_WIDTH_PER_PORT | 23 | HBM地址宽度 |
 | PREFETCH_ADDR_WIDTH | 9 | 预取缓存地址宽度 |
 | SRAM_READ_REQ_FIFO_DEPTH | 512 | SRAM读请求队列深度 |
-| RBUFFER_ADDR_WIDTH | 64 | DRAM读数据队列深度 |
 | DRAM_READ_REQ_FIFO_DEPTH | 512 | DRAM读请求队列深度 |
 | DRAM_VOQ_FIFO_DEPTH | 2048 | dram voq队列深度 |
 | SRAM_VOQ_FIFO_DEPTH | 1024 | sram voq队列深度 |
