@@ -4,10 +4,10 @@ module congestion_manager #(
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter PD_NUM_WIDTH = 64,
+    parameter PD_NUM_WIDTH = 32,
     parameter CELL_NUM_WIDTH = 5,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16,
-    parameter VOQ_DEPTH_WIDTH = 20,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter VOQ_DEPTH_WIDTH = 15,
     parameter PACKED_PD_NUM = 10,
     parameter PD_CELL_NUM = 3,
     parameter STOP_EVICT_TH = 20, // num of pkts

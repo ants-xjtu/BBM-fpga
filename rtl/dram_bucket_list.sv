@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 module dram_bucket_list #(
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter TCQ = 1
 )(
     // clock and reset

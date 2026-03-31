@@ -5,7 +5,6 @@ module req2axi_tb(
     );
 
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_TYPE_WIDTH = 1;
     parameter BURST_LENGTH = 4; 
     parameter BURST_SIZE = 5;
     parameter STACK_WIDTH = 1;
@@ -13,7 +12,7 @@ module req2axi_tb(
     parameter ENGINE_ID = 0;
     parameter STACK_ID = 0; 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE; 
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH; 
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1; 
 
     localparam READ = 0;
     localparam WRITE = 1;
@@ -58,7 +57,6 @@ module req2axi_tb(
 
     req2axi #(
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
         .STACK_WIDTH(STACK_WIDTH),

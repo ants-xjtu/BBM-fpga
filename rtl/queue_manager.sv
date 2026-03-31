@@ -1,21 +1,21 @@
 `timescale 1ns / 1ps
 
 module queue_manager #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
-    parameter PACKED_PD_NUM = 10,
-    parameter PD_CELL_NUM = 3,
+    parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
+    parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
+    parameter PACKED_PD_NUM = 4,
+    parameter PD_CELL_NUM = 4,
     parameter PACKED_CELL_NUM = 30,
-    parameter VOQ_DEPTH_WIDTH = 20,
-    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14, // 64K buckets
+    parameter VOQ_DEPTH_WIDTH = 15,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter TCQ = 1
 ) (
     // debug 
@@ -39,6 +39,7 @@ module queue_manager #(
     input [PORT_WIDTH-1:0] dram_enqueue_port,
     input [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
+    input [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // sram to dram dequeue
     output sram_to_dram_dequeue,
     output [PD_WIDTH-1:0] pd_to_dram,
@@ -144,6 +145,7 @@ module queue_manager #(
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) dram_queue_manager_i (
         // clock and reset
@@ -154,6 +156,7 @@ module queue_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_voq_pd_valid_out(dram_voq_pd_valid),
         .dram_voq_pd_out(dram_voq_pd),

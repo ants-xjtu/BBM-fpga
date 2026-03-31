@@ -2,7 +2,7 @@
 
 module wbuffer #(
     parameter DATA_WIDTH = 4096,
-    parameter ADDR_WIDTH = 8,
+    parameter ADDR_WIDTH = 7,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -33,7 +33,7 @@ module wbuffer #(
     output d_free_w_en
     );
 
-    localparam BRAM_ADDR_WIDTH = 8;
+    localparam BRAM_ADDR_WIDTH = 7;
     localparam BRAM_DATA_WIDTH = 4096;
 
     localparam RST = 1'b0;
@@ -91,7 +91,12 @@ module wbuffer #(
             case (state)
                 RST : begin
                     b_rst_addr <= #TCQ b_rst_addr + 1;
-                    b_rst_data <= #TCQ b_rst_data + 1;
+                    if (b_rst_data == MAX_ADDR - 1) begin
+                        b_rst_data <= #TCQ MAX_ADDR - 1; // cannot wrap around 
+                    end
+                    else begin
+                        b_rst_data <= #TCQ b_rst_data + 1;
+                    end
                     if (b_rst_addr == MAX_ADDR - 1) begin
                         state <= #TCQ RUNNING;
                     end

@@ -4,15 +4,14 @@ module read_first_scheduler_tb(
 
     );
 
-    parameter WBUFFER_ADDR_WIDTH = 4;
+    parameter WBUFFER_ADDR_WIDTH = 6;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter PREFETCH_ADDR_WIDTH = 8;
-    parameter CELL_ID_WIDTH = 8;
     parameter BATCH_SIZE = 4;
     parameter CELL_NUM_WIDTH = 5;
 
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH;
     localparam READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
     localparam WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
@@ -32,7 +31,6 @@ module read_first_scheduler_tb(
     // req out
     wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] dram_addr;
-    wire last_write_cell;
     wire [DRAM_READ_META_WIDTH-1:0] read_meta_out;
     wire req_valid;
     wire req_type;
@@ -43,15 +41,15 @@ module read_first_scheduler_tb(
     // read request
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] read_req_dram_addr;
     reg [PREFETCH_ADDR_WIDTH-1:0] read_req_prefetch_addr;
-    reg [CELL_ID_WIDTH-1:0] read_req_cell_id;
+    reg [WBUFFER_ADDR_WIDTH-1:0] read_req_wbuffer_addr;
     wire [SRAM_READ_META_WIDTH-1:0] read_meta_in;
 
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] read_req_dram_bucket;
     reg [4:0] read_cnt;
 
     assign read_req_dram_addr = {read_req_dram_bucket, read_cnt, 1'b0};
-    assign read_meta_in = {read_req_prefetch_addr, read_req_cell_id};
-    assign read_req_in = {read_meta_in, read_req_dram_addr};
+    assign read_meta_in = {read_req_prefetch_addr};
+    assign read_req_in = {read_meta_in, read_req_dram_addr, read_req_wbuffer_addr};
 
     // write request
     reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] write_req_dram_addr;
@@ -66,16 +64,14 @@ module read_first_scheduler_tb(
     // dram read meta
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_out;
     wire [PREFETCH_ADDR_WIDTH-1:0] prefetch_addr_out;
-    wire [CELL_ID_WIDTH-1:0] cell_id_out;
     
-    assign {dram_bucket_out, prefetch_addr_out, cell_id_out} = read_meta_out;
-
+    assign {dram_bucket_out, prefetch_addr_out} = read_meta_out;
 
     read_first_scheduler #(
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .BATCH_SIZE(BATCH_SIZE),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH)
     ) UUT (
@@ -93,7 +89,6 @@ module read_first_scheduler_tb(
         // req out
         .wbuffer_addr(wbuffer_addr),
         .dram_addr(dram_addr),
-        .last_write_cell(last_write_cell),
         .read_meta_out(read_meta_out),
         .req_valid(req_valid),
         .req_type(req_type),
@@ -126,7 +121,6 @@ module read_first_scheduler_tb(
         write_cnt = 0;
 
         read_req_prefetch_addr = 0;
-        read_req_cell_id = 0;
 
         #11
         req_out_rd = 1;
@@ -162,21 +156,22 @@ module read_first_scheduler_tb(
         read_req_dram_bucket = 1;
         read_cnt = 0;
         read_req_valid = 1;
+        read_req_wbuffer_addr = 0;
 
         #10
         read_cnt += 1; // 1
         read_req_prefetch_addr += 1; // 1
-        read_req_cell_id += 1; // 1
+        read_req_wbuffer_addr += 1; // 1
 
         #10
         read_cnt += 1; // 2
         read_req_prefetch_addr += 1; // 2
-        read_req_cell_id += 1; // 2
+        read_req_wbuffer_addr += 1; // 2
 
         #10
         read_cnt += 1; // 3
         read_req_prefetch_addr += 1; // 3
-        read_req_cell_id += 1; // 3
+        read_req_wbuffer_addr += 1; // 3
 
         #10
         read_req_valid = 0;
@@ -204,7 +199,7 @@ module read_first_scheduler_tb(
         read_req_dram_bucket += 1; // 2
         read_req_valid = 1;
         read_req_prefetch_addr += 1; // 4
-        read_req_cell_id += 1; // 4
+        read_req_wbuffer_addr += 1; // 4
 
         #10
         write_cnt += 1; // 3
@@ -214,7 +209,7 @@ module read_first_scheduler_tb(
         read_cnt += 1; // 1
         read_req_valid = 1;
         read_req_prefetch_addr += 1; // 5
-        read_req_cell_id += 1; // 5
+        read_req_wbuffer_addr += 1; // 5
 
         #10
         // next write batch
@@ -232,13 +227,13 @@ module read_first_scheduler_tb(
         read_cnt += 1; // 2
         read_req_valid = 1;
         read_req_prefetch_addr += 1; // 6
-        read_req_cell_id += 1; // 6
+        read_req_wbuffer_addr += 1; // 6
 
         #10
         read_cnt += 1; // 3
         read_req_valid = 1;
         read_req_prefetch_addr += 1; // 7
-        read_req_cell_id += 1; // 7
+        read_req_wbuffer_addr += 1; // 7
 
         #10
         read_req_valid = 0;
@@ -288,6 +283,55 @@ module read_first_scheduler_tb(
 
         #10
         req_out_rd = 1;
+
+        // test priority
+        #10;
+        write_cnt = 0; // 0
+        write_req_valid = 1;
+        write_req_wbuffer_addr += 1; // 16
+
+        read_cnt = 0; // 0
+        read_req_valid = 1;
+        read_req_prefetch_addr += 1; // 8
+        read_req_wbuffer_addr += 1; // 8
+
+        #10;
+        write_cnt += 1; // 1
+        write_req_valid = 1;
+        write_req_wbuffer_addr += 1; // 17
+
+        read_cnt += 1; // 1
+        read_req_valid = 1;
+        read_req_prefetch_addr += 1; // 9
+        read_req_wbuffer_addr += 1; // 9
+
+        #10;
+        read_cnt += 1; // 2
+        read_req_valid = 1;
+        read_req_prefetch_addr += 1; // 10
+        read_req_wbuffer_addr += 1; // 10
+
+        #10;
+        read_cnt += 1; // 3
+        read_req_valid = 1;
+        read_req_prefetch_addr += 1; // 11
+        read_req_wbuffer_addr += 1; // 11
+
+        #10;
+        read_req_valid = 0;
+
+        #20;
+        write_cnt += 1; // 2
+        write_req_valid = 1;
+        write_req_wbuffer_addr += 1; // 18
+
+        #10;
+        write_cnt += 1; // 3
+        write_req_valid = 1;
+        write_req_wbuffer_addr += 1; // 19
+
+        #10;
+        write_req_valid = 0;
 
         #1000;
         $finish;

@@ -306,12 +306,10 @@ module hb_switch (
     localparam DRAM_BUCKET_ADDR_WIDTH = 14;
     localparam WBUFFER_ADDR_WIDTH = 7;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    localparam REQ_TYPE_WIDTH = 1;
     localparam PREFETCH_ADDR_WIDTH = 9;
-    localparam CELL_ID_WIDTH = 64;
-    localparam SRAM_READ_REQ_FIFO_DEPTH = 1024;
-    localparam RBUFFER_FIFO_DEPTH = 128;
-    localparam DRAM_READ_REQ_FIFO_DEPTH = 1024;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
+    localparam RBUFFER_FIFO_DEPTH = 64;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
     localparam PORT_TX_FIFO_DEPTH = 64; // prefetch queue depth
@@ -587,9 +585,7 @@ module hb_switch (
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),

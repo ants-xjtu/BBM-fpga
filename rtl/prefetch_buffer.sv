@@ -2,7 +2,7 @@
 
 module prefetch_buffer #(
     parameter DATA_WIDTH = 4096,
-    parameter ADDR_WIDTH = 10,
+    parameter ADDR_WIDTH = 9,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -29,7 +29,7 @@ module prefetch_buffer #(
     output [ADDR_WIDTH-1:0] d_last_free_addr
     );
 
-    localparam BRAM_ADDR_WIDTH = 10;
+    localparam BRAM_ADDR_WIDTH = 9;
     localparam BRAM_DATA_WIDTH = 4096;
 
     localparam RST = 1'b0;

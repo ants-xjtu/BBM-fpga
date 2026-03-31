@@ -323,9 +323,7 @@ hybrid buffer router
 | PD_NUM_WIDTH | 32 | PD的个数表示宽度 |
 | DRAM_BUCKET_ADDR_WIDTH | 14 | dram bucket地址宽度 |
 | HBM_ADDR_WIDTH_PER_PORT | 23 | HBM地址宽度 |
-| REQ_TYPE_WIDTH | 1 | 请求类型宽度 |
 | PREFETCH_ADDR_WIDTH | 9 | 预取缓存地址宽度 |
-| CELL_ID_WIDTH | 64 | cell id的表示宽度 |
 | SRAM_READ_REQ_FIFO_DEPTH | 512 | SRAM读请求队列深度 |
 | RBUFFER_ADDR_WIDTH | 64 | DRAM读数据队列深度 |
 | DRAM_READ_REQ_FIFO_DEPTH | 512 | DRAM读请求队列深度 |

@@ -5,12 +5,11 @@ module sram_dequeue_tb (
 );
 
     parameter PORT_NUM = 4;
-    parameter PORT_WIDTH = 4;
+    parameter PORT_WIDTH = 3;
     parameter CELL_NUM_WIDTH = 5;
     parameter SRAM_ADDR_WIDTH = 4;
     parameter SRAM_READ_REQ_FIFO_DEPTH = 8;
     parameter PREFETCH_ADDR_WIDTH = 8;
-    parameter CELL_ID_WIDTH = 8;
     parameter PACKED_CELL_NUM = 6;
     parameter WBUFFER_ADDR_WIDTH = 3;
     parameter READ_DATA_FIFO_DEPTH = 8;
@@ -23,7 +22,6 @@ module sram_dequeue_tb (
     reg [PORT_WIDTH-1:0] sram_dequeue_tx_port_in;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in;
     reg [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_in;
-    reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in;
     reg sram_read_to_tx_first_in;
     reg sram_dequeue_tx_in;
     reg sram_read_to_dram_in;
@@ -36,7 +34,6 @@ module sram_dequeue_tb (
     wire sram_dequeue;
     wire [PORT_WIDTH-1:0] sram_dequeue_port_out;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_prefetch_buffer_out;
-    wire [CELL_ID_WIDTH-1:0] sram_dequeue_cell_id_out;
     wire sram_read_to_dram_out;
     wire sram_read_to_tx_out;
     wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr;
@@ -63,7 +60,6 @@ module sram_dequeue_tb (
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH)
@@ -83,7 +79,6 @@ module sram_dequeue_tb (
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
         .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer_in),
-        .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
         .sram_read_to_dram_in(sram_read_to_dram_in),
@@ -96,7 +91,6 @@ module sram_dequeue_tb (
         .sram_dequeue(sram_dequeue),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_prefetch_buffer_out(sram_dequeue_prefetch_buffer_out),
-        .sram_dequeue_cell_id_out(sram_dequeue_cell_id_out),
         .sram_read_to_dram_out(sram_read_to_dram_out),
         .sram_read_to_tx_out(sram_read_to_tx_out),
         .sram_read_addr(sram_read_addr),
@@ -148,7 +142,6 @@ module sram_dequeue_tb (
                 sram_dequeue_tx_port_in = 0;
                 sram_dequeue_tx_start_buffer_in = 0;
                 sram_dequeue_tx_prefetch_buffer_in = 0;
-                sram_dequeue_tx_cell_id_in = 0;
                 sram_dequeue_tx_in = 0;
 
                 #10
@@ -157,7 +150,6 @@ module sram_dequeue_tb (
                 sram_dequeue_tx_port_in = 0;
                 sram_dequeue_tx_start_buffer_in = 0;
                 sram_dequeue_tx_prefetch_buffer_in = 1;
-                sram_dequeue_tx_cell_id_in = 1;
                 sram_dequeue_tx_in = 0;
 
                 #10
@@ -166,7 +158,6 @@ module sram_dequeue_tb (
                 sram_dequeue_tx_port_in = 0;
                 sram_dequeue_tx_start_buffer_in = 0;
                 sram_dequeue_tx_prefetch_buffer_in = 2;
-                sram_dequeue_tx_cell_id_in = 2;
                 sram_dequeue_tx_in = 1;
 
                 #10
@@ -178,7 +169,6 @@ module sram_dequeue_tb (
                 sram_dequeue_tx_port_in = 2;
                 sram_dequeue_tx_start_buffer_in = 9;
                 sram_dequeue_tx_prefetch_buffer_in = 9;
-                sram_dequeue_tx_cell_id_in = 9;
                 sram_dequeue_tx_in = 0;
 
                 #10;
@@ -187,7 +177,6 @@ module sram_dequeue_tb (
                 sram_dequeue_tx_port_in = 2;
                 sram_dequeue_tx_start_buffer_in = 9;
                 sram_dequeue_tx_prefetch_buffer_in = 10;
-                sram_dequeue_tx_cell_id_in = 10;
                 sram_dequeue_tx_in = 0;
 
                 #10;
@@ -196,7 +185,6 @@ module sram_dequeue_tb (
                 sram_dequeue_tx_port_in = 2;
                 sram_dequeue_tx_start_buffer_in = 9;
                 sram_dequeue_tx_prefetch_buffer_in = 11;
-                sram_dequeue_tx_cell_id_in = 11;
                 sram_dequeue_tx_in = 1;
 
                 #10;

@@ -3,12 +3,12 @@
 module port_tx_credit_scheduler #(
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_NUM_WIDTH = 5,
-    parameter VOQ_DEPTH_WIDTH = 20,
-    parameter PD_CELL_NUM = 3,
-    parameter PACKED_CELL_NUM = 30,
+    parameter VOQ_DEPTH_WIDTH = 15,
+    parameter PD_CELL_NUM = 4,
+    parameter PACKED_CELL_NUM = 16,
     parameter TCQ = 1
 ) (
     // debug

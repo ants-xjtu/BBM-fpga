@@ -60,7 +60,6 @@ SYN_FILES += rtl/prefetch_buffer_enqueue.sv
 SYN_FILES += rtl/prefetch_buffer_manager.sv
 SYN_FILES += rtl/prefetch_buffer.sv
 SYN_FILES += rtl/queue_manager.sv
-SYN_FILES += rtl/queue_info_manager.sv
 SYN_FILES += rtl/read_first_scheduler.sv
 SYN_FILES += rtl/req2axi.sv
 SYN_FILES += rtl/segmentation.sv
@@ -82,6 +81,8 @@ SYN_FILES += rtl/input_port.sv
 SYN_FILES += rtl/sram_manager.sv
 SYN_FILES += rtl/hybrid_buffer_interface.sv
 SYN_FILES += rtl/multiplexer.sv
+SYN_FILES += rtl/check_cache.sv
+SYN_FILES += rtl/wbuffer_tag.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
@@ -105,6 +106,7 @@ IP_TCL_FILES += ip/ila_voq_len.tcl
 IP_TCL_FILES += ip/ila_dropped_pkt.tcl
 IP_TCL_FILES += ip/ila_hbm_manager.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
+IP_TCL_FILES += ip/wbuffer_tag_mem.tcl
 
 # Simulation
 SIM_FILES += sim/traffic_manager_tb.sv
@@ -132,7 +134,6 @@ SIM_FILES += sim/prefetch_buffer_manager_tb.sv
 SIM_FILES += sim/prefetch_buffer_enqueue_tb.sv
 SIM_FILES += sim/port_tx_queue_manager_tb.sv
 SIM_FILES += sim/port_tx_scheduler_tb.sv
-SIM_FILES += sim/queue_info_manager_tb.sv
 SIM_FILES += sim/queue_manager_tb.sv
 SIM_FILES += sim/sram_queue_manager_tb.sv
 SIM_FILES += sim/dram_queue_manager_tb.sv
@@ -152,6 +153,8 @@ SIM_FILES += sim/input_port_tb.sv
 SIM_FILES += sim/switch_traffic_generator_tb.sv
 SIM_FILES += sim/sram_manager_tb.sv
 SIM_FILES += sim/hybrid_buffer_interface_tb.sv
+SIM_FILES += sim/check_cache_tb.sv
+SIM_FILES += sim/wbuffer_tag_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

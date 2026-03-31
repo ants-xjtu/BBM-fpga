@@ -5,22 +5,20 @@ module dram_packet_buffer #(
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
-    parameter RBUFFER_FIFO_DEPTH = 64,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter PACKED_CELL_NUM = 30,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    parameter PACKED_CELL_NUM = 16,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // debug
     output d_free_dram_bucket,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     // clock and reset
     input clk,
     input rst_n,
@@ -33,12 +31,13 @@ module dram_packet_buffer #(
     output [PORT_WIDTH-1:0] dram_enqueue_port,
     output [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
+    output [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // dram dequeue
     input dram_read_en,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
     input [PORT_WIDTH-1:0] dram_dequeue_port,
     input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
-    input [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
+    input [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     output dram_dequeue,
     // dram read data out
     output [CELL_DATA_WIDTH-1:0] dram_read_data_out,
@@ -74,13 +73,17 @@ module dram_packet_buffer #(
     wire [CELL_DATA_WIDTH-1:0] cell_write_to_dram;
     wire wr_en;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
+
+    // wbuffer
     wire [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
+    wire alloc_wbuffer;
 
     // rdata and rreq
     wire rd_en;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr;
     wire [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr;
-    wire [CELL_ID_WIDTH-1:0] rd_cell_id;
+    wire [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr;
 
     // convert dram read meta to sram read meta
     wire [DRAM_READ_META_WIDTH-1:0] dram_read_meta;
@@ -130,16 +133,20 @@ module dram_packet_buffer #(
         // dram bucket buffer alloc
         .next_dram_bucket_addr(next_dram_bucket_addr),
         .alloc_dram_bucket(alloc_dram_bucket),
+        // wbuffer alloc
+        .next_wbuffer_addr(next_wbuffer_addr),
+        .alloc_wbuffer(alloc_wbuffer),
         // data to wbuffer
         .cell_write_out(cell_write_to_dram),
         .wr_en(wr_en),
         .wr_dram_addr(wr_dram_addr),
+        .wr_wbuffer_addr(wr_wbuffer_addr),
         // dram enqueue
-        .dram_enqueue_in(dram_enqueue_in),
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // start signal
         .running(dram_enqueue_running)
     );
@@ -149,9 +156,9 @@ module dram_packet_buffer #(
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) dram_dequeue_i (
         // clock and reset
@@ -161,15 +168,15 @@ module dram_packet_buffer #(
         .dram_read_en(dram_read_en),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_bucket(dram_dequeue_bucket),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue(dram_dequeue),
         .dram_dequeue_port_out(dram_dequeue_port_out),
         // dram read req
         .rd_en(rd_en),
         .rd_dram_addr(rd_dram_addr),
         .rd_prefetch_addr(rd_prefetch_addr),
-        .rd_cell_id(rd_cell_id),
+        .rd_wbuffer_addr(rd_wbuffer_addr),
         // start signal
         .running(dram_dequeue_running)
     );
@@ -222,26 +229,28 @@ module dram_packet_buffer #(
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BATCH_SIZE(PACKED_CELL_NUM),
-        .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .TCQ(TCQ)
     ) dram_control_unit_i (
+        // debug
+        .d_next_wbuffer_addr(d_next_wbuffer_addr),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // wbuffer alloc
+        .next_wbuffer_addr(next_wbuffer_addr),
+        .alloc_wbuffer(alloc_wbuffer),
         // write request
         .wdata_in(cell_write_to_dram),
         .wr_en(wr_en),
         .wr_dram_addr(wr_dram_addr),
-        .dram_enqueue(dram_enqueue_in),
+        .wr_wbuffer_addr(wr_wbuffer_addr),
         // read request
         .rd_en(rd_en),
-        .rd_cell_id(rd_cell_id),
         .rd_prefetch_addr(rd_prefetch_addr),
         .rd_dram_addr(rd_dram_addr),
+        .rd_wbuffer_addr(rd_wbuffer_addr),
         // data read to tx
         .rdata_out(dram_read_data_out),
         .read_meta_out(dram_read_meta),

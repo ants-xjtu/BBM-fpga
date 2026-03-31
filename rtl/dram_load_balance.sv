@@ -7,9 +7,8 @@ module dram_load_balance #(
     parameter AXI_PORT_WIDTH = 4,
     parameter AXI_PORT_NUM = 8,
     parameter BURST_LENGTH = 4,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     parameter TCQ = 1
 ) (
     // clock and reset

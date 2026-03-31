@@ -6,25 +6,22 @@ module buffer_manager #(
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter PD_NUM_WIDTH = 64,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_NUM_WIDTH = 32,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter RBUFFER_FIFO_DEPTH = 64,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter VOQ_DEPTH_WIDTH = 20,
-    parameter PD_CELL_NUM = 3,
-    parameter PACKED_PD_NUM = 10,
-    parameter PACKED_CELL_NUM = 30,
+    parameter VOQ_DEPTH_WIDTH = 15,
+    parameter PD_CELL_NUM = 4,
+    parameter PACKED_PD_NUM = 4,
+    parameter PACKED_CELL_NUM = 16,
     parameter STOP_EVICT_TH = 20, // num of packets
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 )(
     // debug
@@ -52,7 +49,6 @@ module buffer_manager #(
     input [PORT_WIDTH-1:0] sram_dequeue_tx_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
     input [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_in,
-    input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
     // sram dequeue to dram
@@ -67,12 +63,13 @@ module buffer_manager #(
     output [PORT_WIDTH-1:0] dram_enqueue_port,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
     output [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num,
+    output [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // dram dequeue
     input dram_read_en,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
     input [PORT_WIDTH-1:0] dram_dequeue_port,
     input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
-    input [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
+    input [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     // interface of dram
     output [CELL_DATA_WIDTH-1:0] wdata_out,
     output wdata_valid_out,
@@ -130,7 +127,7 @@ module buffer_manager #(
     // sram read
     wire sram_read_to_dram;
     wire sram_read_to_dram_rd;
-    wire [PORT_NUM-1:0] sram_read_port;
+    wire [PORT_WIDTH-1:0] sram_read_port;
     wire sram_dequeue_to_dram;
 
     // congestion manager
@@ -139,11 +136,6 @@ module buffer_manager #(
     wire sram_dequeue;
     wire [PORT_WIDTH-1:0] sram_dequeue_port;
     wire free_dram_bucket;
-
-    assign sram_to_dram_credit_received = 1;
-    assign sram_read_to_tx_credit_received = 1;
-    assign sram_read_to_dram_credit_received = 1;
-    assign dram_read_to_tx_credit_received = 1;
 
     // start signal
     wire sram_packet_buffer_running;
@@ -172,7 +164,6 @@ module buffer_manager #(
         .PORT_WIDTH(PORT_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
@@ -208,7 +199,6 @@ module buffer_manager #(
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
         .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer_in),
-        .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
         // sram dequeue to dram
@@ -251,10 +241,7 @@ module buffer_manager #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
-        .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
@@ -271,12 +258,13 @@ module buffer_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_read_en(dram_read_en),
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         .dram_dequeue(dram_dequeue),
         // dram read data out
         .dram_read_data_out(dram_read_data_out),

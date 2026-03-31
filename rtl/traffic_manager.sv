@@ -1,35 +1,33 @@
 `timescale 1ns / 1ps
 
 module traffic_manager #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter PD_NUM_WIDTH = 64,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_NUM_WIDTH = 32,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter RBUFFER_FIFO_DEPTH = 64,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
-    parameter PORT_TX_FIFO_DEPTH = 64,
+    parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
+    parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
+    parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 10,
-    parameter PD_CELL_NUM = 3,
-    parameter VOQ_DEPTH_WIDTH = 20,
-    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14,
+    parameter PACKED_PD_NUM = 2,
+    parameter PD_CELL_NUM = 4,
+    parameter VOQ_DEPTH_WIDTH = 15,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter string PORT_RATE = "100G",
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // debug
@@ -126,7 +124,6 @@ module traffic_manager #(
     wire [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id;
     wire sram_read_to_tx_first;
     wire sram_dequeue_tx;
 
@@ -143,7 +140,6 @@ module traffic_manager #(
     wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
 
     // sram read data
     wire [CELL_DATA_WIDTH-1:0] sram_read_data;
@@ -206,9 +202,7 @@ module traffic_manager #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
@@ -246,7 +240,6 @@ module traffic_manager #(
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first_in(sram_read_to_tx_first),
         .sram_dequeue_tx_in(sram_dequeue_tx),
         // sram dequeue to dram
@@ -261,12 +254,13 @@ module traffic_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_read_en(dram_read_en),
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // interface of dram
         .wdata_out(wdata_out),
         .wdata_valid_out(wdata_valid_out),
@@ -349,6 +343,7 @@ module traffic_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // sram to dram dequeue
         .sram_to_dram_dequeue(sram_to_dram_dequeue),
         .pd_to_dram(pd_to_dram),
@@ -400,7 +395,6 @@ module traffic_manager #(
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
@@ -408,6 +402,7 @@ module traffic_manager #(
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE(PORT_RATE),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) prefetch_buffer_manager_i (
         // debug
@@ -442,7 +437,6 @@ module traffic_manager #(
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         // dram read
@@ -450,7 +444,7 @@ module traffic_manager #(
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // credit
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         .increase_egress_buffer_credit(increase_egress_buffer_credit),

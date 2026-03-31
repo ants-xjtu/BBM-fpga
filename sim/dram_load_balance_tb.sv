@@ -10,9 +10,8 @@ module dram_load_balance_tb (
     parameter AXI_PORT_NUM = 4;
     parameter AXI_PORT_WIDTH = 4;
     parameter BURST_LENGTH = 4;
-    parameter REQ_TYPE_WIDTH = 1;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
+    parameter REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
 
     // clock and reset
     reg clk;
@@ -67,7 +66,6 @@ module dram_load_balance_tb (
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT)
     ) UUT (
         // clock and reset

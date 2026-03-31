@@ -1,30 +1,28 @@
 `timescale 1ns / 1ps
 
 module switch_top_hybrid #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter PD_NUM_WIDTH = 64,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_NUM_WIDTH = 32,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter RBUFFER_FIFO_DEPTH = 64,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
-    parameter PORT_TX_FIFO_DEPTH = 64,
+    parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
+    parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
+    parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 10,
-    parameter PD_CELL_NUM = 3,
-    parameter VOQ_DEPTH_WIDTH = 20,
-    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14,
+    parameter PACKED_PD_NUM = 4,
+    parameter PD_CELL_NUM = 4,
+    parameter VOQ_DEPTH_WIDTH = 15,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter AXI_PORT_NUM = 8,
@@ -110,7 +108,7 @@ module switch_top_hybrid #(
     output axi_arready [0:MAX_AXI_PORT_NUM-1]
     );
 
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
 
     reg rst_tm_r1_n;
     reg rst_tm_r2_n;
@@ -146,9 +144,9 @@ module switch_top_hybrid #(
 
     // dram req
     wire dram_req_valid_in;
-    wire [REQ_TYPE_WIDTH-1:0] dram_req_in;
+    wire [REQ_WIDTH-1:0] dram_req_in;
     wire dram_req_rd_in;
-    wire [REQ_TYPE_WIDTH-1:0] dram_req_out;
+    wire [REQ_WIDTH-1:0] dram_req_out;
     // dram write data
     wire dram_write_data_valid_in;
     wire [CELL_DATA_WIDTH-1:0] dram_write_data_in;
@@ -205,9 +203,7 @@ module switch_top_hybrid #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
@@ -297,7 +293,6 @@ module switch_top_hybrid #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .TCQ(1)
     ) hybrid_buffer_interfac_i (
         // clock and reset
@@ -366,7 +361,6 @@ module switch_top_hybrid #(
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_SIZE(BURST_SIZE),
         .BURST_LENGTH(BURST_LENGTH),
         .AXI_PORT_NUM(AXI_PORT_NUM),

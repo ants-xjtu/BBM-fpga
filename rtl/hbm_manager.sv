@@ -5,14 +5,13 @@ module hbm_manager #(
     parameter TXN_DATA_WIDTH = 512, // data width in one txn
     parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
-    parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter AXI_PORT_NUM = 8, // number of active AXI ports
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     parameter TCQ = 1
 )(
     // debug
@@ -161,7 +160,7 @@ module hbm_manager #(
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .TCQ(TCQ)
     ) dram_load_balance_i(
         // clock and reset
@@ -205,7 +204,6 @@ module hbm_manager #(
                 .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
                 .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
                 .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
-                .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
                 .BURST_LENGTH(BURST_LENGTH),
                 .BURST_SIZE(BURST_SIZE),
                 .STACK_WIDTH(STACK_WIDTH),

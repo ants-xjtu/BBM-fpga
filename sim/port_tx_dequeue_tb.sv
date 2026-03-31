@@ -4,16 +4,15 @@ module port_tx_dequeue_tb (
 
 );
 
-    parameter PD_WIDTH = 40;
+    parameter PD_WIDTH = 32;
     parameter SRAM_ADDR_WIDTH = 12;
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16;
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14;
     parameter PREFETCH_ADDR_WIDTH = 9;
-    parameter CELL_ID_WIDTH = 8;
     parameter CELL_NUM_WIDTH = 5;
-    parameter PORT_WIDTH = 4;
-    parameter PD_CELL_NUM = 3;
-
-    parameter PACKED_CELL_NUM = 6;
+    parameter PORT_WIDTH = 3;
+    parameter PD_CELL_NUM = 4;
+    parameter WBUFFER_ADDR_WIDTH = 7;
+    parameter PACKED_CELL_NUM = 8;
     
     parameter SRAM = 0;
     parameter DRAM = 1;
@@ -34,7 +33,6 @@ module port_tx_dequeue_tb (
     wire [PORT_WIDTH-1:0] sram_dequeue_tx_port;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id;
     wire sram_read_to_tx_first;
     wire sram_dequeue_tx;
     // dram read
@@ -42,7 +40,7 @@ module port_tx_dequeue_tb (
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
+    wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     // prefetch buffer alloc port
     reg [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr; // next cell write addr of prefetch buffer
     wire alloc_prefetch; // whether allocate one cell room
@@ -55,6 +53,7 @@ module port_tx_dequeue_tb (
     reg location_in = 0;
     reg [SRAM_ADDR_WIDTH-1:0] start_buffer_in;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_in;
+    reg [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr_in;
 
     // pd out
     wire [CELL_NUM_WIDTH-1:0] cell_num_out;
@@ -68,7 +67,7 @@ module port_tx_dequeue_tb (
             pd_in = {start_buffer_in, location_in, port_in, cell_num_in};
         end
         else begin
-            pd_in = {dram_bucket_in, location_in, port_in, cell_num_in};
+            pd_in = {wbuffer_addr_in, dram_bucket_in, location_in, port_in, cell_num_in};
         end
     end
 
@@ -77,10 +76,10 @@ module port_tx_dequeue_tb (
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM)
+        .PD_CELL_NUM(PD_CELL_NUM),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
     ) UUT (
         // clock and reset
         .clk(clk),
@@ -98,7 +97,6 @@ module port_tx_dequeue_tb (
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         // dram read
@@ -106,7 +104,7 @@ module port_tx_dequeue_tb (
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // prefetch buffer alloc port
         .next_prefetch_addr(next_prefetch_addr),
         .alloc_prefetch(alloc_prefetch),
@@ -114,16 +112,29 @@ module port_tx_dequeue_tb (
         .running(running)
     );
 
+    localparam CLOCK_PERIOD = 10;
+
     always begin
         clk = 1;
-        #5;
+        #(CLOCK_PERIOD / 2);
         clk = 0;
-        #5;
+        #(CLOCK_PERIOD / 2);
     end
 
     initial begin
         $dumpfile("port_tx_dequeue_dequeue_tb.vcd");
         $dumpvars(0, port_tx_dequeue_tb);
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            next_prefetch_addr <= 0;
+        end
+        else begin
+            if (alloc_prefetch) begin
+                next_prefetch_addr <= next_prefetch_addr + 1;
+            end
+        end
     end
 
     initial begin
@@ -141,81 +152,62 @@ module port_tx_dequeue_tb (
                 // pd from sram port 0
                 pd_valid_in = 1;
                 location_in = SRAM;
-                cell_num_in = 3;
+                cell_num_in = PD_CELL_NUM;
                 port_in = 0;
                 start_buffer_in = 0;
-                #10;
+                #(CLOCK_PERIOD);
                 pd_valid_in = 0;
 
                 // pd from dram port 1
-                #50;
+                #(CLOCK_PERIOD * 5);
                 pd_valid_in = 1;
                 location_in = DRAM;
                 cell_num_in = PACKED_CELL_NUM;
                 port_in = 1;
                 dram_bucket_in = 0;
-                #10;
+                wbuffer_addr_in = 0;
+                #(CLOCK_PERIOD);
                 pd_valid_in = 0;
                 
                 // pd from sram port 2
-                #140;
+                #(CLOCK_PERIOD * 14);
                 pd_valid_in = 1;
                 location_in = SRAM;
-                cell_num_in = 3;
+                cell_num_in = PD_CELL_NUM;
                 port_in = 2;
-                start_buffer_in = 3;
+                start_buffer_in += PD_CELL_NUM;
                 // pd from sram port 3
-                #10;
+                #(CLOCK_PERIOD);
                 pd_valid_in = 1;
                 location_in = SRAM;
-                cell_num_in = 3;
+                cell_num_in = PD_CELL_NUM;
                 port_in = 3;
-                start_buffer_in = 6;
+                start_buffer_in += PD_CELL_NUM;
                 // pd from dram port 0
-                #30;
+                #(PD_CELL_NUM * CLOCK_PERIOD);
                 pd_valid_in = 1;
                 location_in = DRAM;
                 cell_num_in = PACKED_CELL_NUM;
                 port_in = 0;
                 dram_bucket_in = 1;
-                // pd from dram port 1
-                #30;
+                wbuffer_addr_in += PACKED_CELL_NUM;
+                // pd from dram port 2
+                #(PD_CELL_NUM * CLOCK_PERIOD);
                 pd_valid_in = 1;
                 location_in = DRAM;
-                cell_num_in = 3;
+                cell_num_in = PACKED_CELL_NUM;
+                port_in = 2;
+                dram_bucket_in = 2;
+                wbuffer_addr_in += PACKED_CELL_NUM;
+                #(PACKED_CELL_NUM * 10);
+                // pd from sram port 1
+                pd_valid_in = 1;
+                location_in = SRAM;
+                cell_num_in = PD_CELL_NUM;
                 port_in = 1;
-                start_buffer_in = 3;
-                #120;
+                start_buffer_in = 9;
+                #(PACKED_CELL_NUM * 10);
                 pd_valid_in = 0;
-            end
-
-            // prefetch addr
-            begin
-                #20;
-                repeat (3) begin
-                    next_prefetch_addr += 1;
-                    #10;
-                end
-
-                #30;
-                repeat (PACKED_CELL_NUM) begin
-                    next_prefetch_addr += 1;
-                    #10;
-                end
-
-                #90;
-                repeat (6) begin
-                    next_prefetch_addr += 1;
-                    #10;
-                end
-                repeat (2 * PACKED_CELL_NUM) begin
-                    next_prefetch_addr += 1;
-                    #10;
-                end
-                repeat (3) begin
-                    next_prefetch_addr += 1;
-                    #10;
-                end
             end
         join
     end

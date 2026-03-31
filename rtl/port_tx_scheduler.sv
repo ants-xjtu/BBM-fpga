@@ -1,12 +1,12 @@
 `timescale 1ns / 1ps
 
 module port_tx_scheduler #(
-    parameter PD_WIDTH = 40,
-    parameter PORT_WIDTH = 4,
-    parameter PORT_NUM = 16,
+    parameter PD_WIDTH = 32,
+    parameter PORT_WIDTH = 3,
+    parameter PORT_NUM = 8,
     parameter CELL_NUM_WIDTH = 5,
-    parameter PREFETCH_ADDR_WIDTH = 10,
-    parameter PD_CELL_NUM = 3,
+    parameter PREFETCH_ADDR_WIDTH = 9,
+    parameter PD_CELL_NUM = 4,
     parameter string PORT_RATE = "100G",
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1

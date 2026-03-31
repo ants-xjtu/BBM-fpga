@@ -4,13 +4,13 @@ module queue_manager_tb (
 
 );
     
-    parameter PD_WIDTH = 40;
+    parameter PD_WIDTH = 32;
     parameter PORT_NUM = 4;
-    parameter PORT_WIDTH = 4;
+    parameter PORT_WIDTH = 3;
     parameter CELL_NUM_WIDTH = 5;
     parameter SRAM_ADDR_WIDTH = 12;
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16;
-    parameter WBUFFER_ADDR_WIDTH = 4;
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14;
+    parameter WBUFFER_ADDR_WIDTH = 6;
     parameter PREFETCH_ADDR_WIDTH = 5;
     parameter DRAM_VOQ_FIFO_DEPTH = 16;
     parameter SRAM_VOQ_FIFO_DEPTH = 16;
@@ -33,6 +33,7 @@ module queue_manager_tb (
     reg [PORT_WIDTH-1:0] dram_enqueue_port;
     reg [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket;
+    reg [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer;
     // sram to dram dequeue
     wire sram_to_dram_dequeue;
     wire [PD_WIDTH-1:0] pd_to_dram;
@@ -181,6 +182,7 @@ module queue_manager_tb (
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // sram to dram dequeue
         .sram_to_dram_dequeue(sram_to_dram_dequeue),
         .pd_to_dram(pd_to_dram),
@@ -276,11 +278,13 @@ module queue_manager_tb (
             begin
                 #260;
                 dram_enqueue_bucket = 0;
+                dram_enqueue_wbuffer = 0;
                 repeat (2) begin
                     dram_enqueue = 1;
                     dram_enqueue_port = 1;
                     dram_enqueue_cell_num = PACKED_CELL_NUM;
                     dram_enqueue_bucket += 1;
+                    dram_enqueue_wbuffer += 1;
                     #10;
                     dram_enqueue = 0;
                     #50;
@@ -291,6 +295,7 @@ module queue_manager_tb (
                     dram_enqueue_port = 1;
                     dram_enqueue_cell_num = PACKED_CELL_NUM;
                     dram_enqueue_bucket += 1;
+                    dram_enqueue_wbuffer += 1;
                     #10;
                     dram_enqueue = 0;
                     #50;
@@ -300,6 +305,7 @@ module queue_manager_tb (
                     dram_enqueue_port = 3;
                     dram_enqueue_cell_num = PACKED_CELL_NUM;
                     dram_enqueue_bucket += 1;
+                    dram_enqueue_wbuffer += 1;
                     #10;
                     dram_enqueue = 0;
                     #50;

@@ -2,10 +2,9 @@
 
 module sram_data_distribution #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter PORT_WIDTH = 4,
+    parameter PORT_WIDTH = 3,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // clock and reset

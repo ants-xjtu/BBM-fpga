@@ -6,8 +6,7 @@ module hybrid_buffer_interface_tb (
     parameter CELL_DATA_WIDTH = 8;
     parameter SRAM_ADDR_WIDTH = 8;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_TYPE_WIDTH = 1;
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
     
     // clock and reset
     reg clk;
@@ -54,8 +53,7 @@ module hybrid_buffer_interface_tb (
     hybrid_buffer_interface #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH)
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT)
     ) UUT (
         // clock and reset
         .clk(clk),

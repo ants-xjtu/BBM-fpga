@@ -1,14 +1,14 @@
 `timescale 1ns / 1ps
 
 module port_tx_dequeue #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_WIDTH = 3,
-    parameter PD_CELL_NUM = 3,
+    parameter PD_CELL_NUM = 4,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter TCQ = 1
 )(
     // clk and reset
@@ -27,7 +27,6 @@ module port_tx_dequeue #(
     output [PORT_WIDTH-1:0] sram_dequeue_tx_port,
     output [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer,
-    output reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id = 0, // do not need reset
     output reg sram_read_to_tx_first,
     output reg sram_dequeue_tx,
     // dram read
@@ -35,7 +34,7 @@ module port_tx_dequeue #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
     output [PORT_WIDTH-1:0] dram_dequeue_port,
     output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
-    output reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id = 0, // do not need reset
+    output [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     // prefetch buffer alloc port
     input [PREFETCH_ADDR_WIDTH-1:0] next_prefetch_addr, // next cell write addr of prefetch buffer
     output reg alloc_prefetch, // whether allocate one cell room
@@ -52,11 +51,10 @@ module port_tx_dequeue #(
     localparam PD_LAST = 2'b11;
 
     localparam SRAM_PD_END = SRAM_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
-    localparam DRAM_PD_END = DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
+    localparam DRAM_PD_END = WBUFFER_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + 1 + PORT_WIDTH + CELL_NUM_WIDTH;
 
     // internal reg
     // need reset
-    reg [CELL_ID_WIDTH-1:0] cell_id_gen; // id generator
     reg [1:0] state;
     reg [CELL_NUM_WIDTH-1:0] cell_cnt;
     reg [CELL_NUM_WIDTH-1:0] packed_cell_cnt;
@@ -69,10 +67,12 @@ module port_tx_dequeue #(
     wire location;
     wire [SRAM_ADDR_WIDTH-1:0] sram_start_addr;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_start_addr;
 
     assign {location, port, cell_num} = pd_reg[CELL_NUM_WIDTH + PORT_WIDTH:0];
     assign sram_start_addr = pd_reg[SRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
-    assign dram_bucket_addr = pd_reg[DRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+1];
+    assign dram_bucket_addr = pd_reg[CELL_NUM_WIDTH+PORT_WIDTH+DRAM_BUCKET_ADDR_WIDTH:CELL_NUM_WIDTH+PORT_WIDTH+1];
+    assign wbuffer_start_addr = pd_reg[DRAM_PD_END-1:CELL_NUM_WIDTH+PORT_WIDTH+DRAM_BUCKET_ADDR_WIDTH+1];
 
     // output logic
     assign sram_dequeue_tx_start_buffer = sram_start_addr;
@@ -82,6 +82,7 @@ module port_tx_dequeue #(
     assign dram_dequeue_port = port;
     assign dram_dequeue_prefetch_buffer = next_prefetch_addr;
     assign dram_dequeue_bucket = dram_bucket_addr;
+    assign dram_dequeue_wbuffer = wbuffer_start_addr;
 
     wire [CELL_NUM_WIDTH-1:0] cell_num_out;
     assign cell_num_out = (location == SRAM)? cell_num : PD_CELL_NUM;
@@ -163,7 +164,6 @@ module port_tx_dequeue #(
             state <= #TCQ IDLE;
             pd_rd <= #TCQ 0;
             cell_cnt <= #TCQ 0;
-            cell_id_gen <= #TCQ 0;
             packed_cell_cnt <= #TCQ 0;
             running <= #TCQ 0;
         end
@@ -174,9 +174,6 @@ module port_tx_dequeue #(
                     if (pd_valid_in) begin
                         state <= #TCQ PD_FIRST;
                         pd_reg <= #TCQ pd_in;
-                        sram_dequeue_tx_cell_id <= #TCQ cell_id_gen;
-                        dram_dequeue_cell_id <= #TCQ cell_id_gen;
-                        cell_id_gen <= #TCQ cell_id_gen + 1;
                         cell_cnt <= #TCQ 1;
                         packed_cell_cnt <= #TCQ 1;
                         pd_rd <= #TCQ 0;
@@ -189,17 +186,11 @@ module port_tx_dequeue #(
                     cell_cnt <= #TCQ cell_cnt + 1;
                     packed_cell_cnt <= #TCQ packed_cell_cnt + 1;
                     start_prefetch_buffer_reg <= #TCQ next_prefetch_addr; // update head address
-                    sram_dequeue_tx_cell_id <= #TCQ cell_id_gen;
-                    dram_dequeue_cell_id <= #TCQ cell_id_gen;
-                    cell_id_gen <= #TCQ cell_id_gen + 1;
                     state <= #TCQ PD_MID;
                 end
                 PD_MID: begin
                     cell_cnt <= #TCQ cell_cnt + 1;
                     packed_cell_cnt <= #TCQ packed_cell_cnt + 1;
-                    sram_dequeue_tx_cell_id <= #TCQ cell_id_gen;
-                    dram_dequeue_cell_id <= #TCQ cell_id_gen;
-                    cell_id_gen <= #TCQ cell_id_gen + 1;
                     if (location == SRAM) begin
                         if (cell_cnt == cell_num - 1) begin
                             state <= #TCQ PD_LAST;
@@ -223,9 +214,6 @@ module port_tx_dequeue #(
                             pd_reg <= #TCQ pd_in;
                             cell_cnt <= #TCQ 1;
                             packed_cell_cnt <= #TCQ 1;
-                            sram_dequeue_tx_cell_id <= #TCQ cell_id_gen;
-                            dram_dequeue_cell_id <= #TCQ cell_id_gen;
-                            cell_id_gen <= #TCQ cell_id_gen + 1;
                             pd_rd <= #TCQ 0;
                         end
                         else begin
@@ -242,9 +230,6 @@ module port_tx_dequeue #(
                                 pd_reg <= #TCQ pd_in;
                                 cell_cnt <= 1;
                                 packed_cell_cnt <= #TCQ 1;
-                                sram_dequeue_tx_cell_id <= #TCQ cell_id_gen;
-                                dram_dequeue_cell_id <= #TCQ cell_id_gen;
-                                cell_id_gen <= #TCQ cell_id_gen + 1;
                                 pd_rd <= #TCQ 0;
                             end
                             else begin
@@ -258,9 +243,6 @@ module port_tx_dequeue #(
                             state <= #TCQ PD_FIRST;
                             cell_cnt <= 1;
                             packed_cell_cnt <= #TCQ packed_cell_cnt + 1;
-                            sram_dequeue_tx_cell_id <= #TCQ cell_id_gen;
-                            dram_dequeue_cell_id <= #TCQ cell_id_gen;
-                            cell_id_gen <= #TCQ cell_id_gen + 1;
                         end
                     end
                 end

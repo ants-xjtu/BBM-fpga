@@ -1,12 +1,13 @@
 `timescale 1ns / 1ps
 
 module dram_queue_manager #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -17,6 +18,7 @@ module dram_queue_manager #(
     input [PORT_WIDTH-1:0] dram_enqueue_port,
     input [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num,
     input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
+    input [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // dram dequeue
     output dram_voq_pd_valid_out [0:PORT_NUM-1],
     output [PD_WIDTH-1:0] dram_voq_pd_out [0:PORT_NUM-1],
@@ -56,7 +58,7 @@ module dram_queue_manager #(
             else begin
                 if (dram_enqueue) begin
                     if (j == dram_enqueue_port) begin
-                        dram_voq_pd_in[j] <= #TCQ {dram_enqueue_bucket, 1'b1, dram_enqueue_port, dram_enqueue_cell_num};
+                        dram_voq_pd_in[j] <= #TCQ {dram_enqueue_wbuffer, dram_enqueue_bucket, 1'b1, dram_enqueue_port, dram_enqueue_cell_num};
                         dram_voq_pd_valid_in[j] <= #TCQ 1;
                     end
                     else begin

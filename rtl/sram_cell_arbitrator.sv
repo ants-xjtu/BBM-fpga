@@ -2,9 +2,8 @@
 
 module sram_cell_arbitrator #(
     parameter DATA_WIDTH = 4096,
-    parameter PREFETCH_ADDR_WIDTH = 10,
-    parameter CELL_ID_WIDTH = 64,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    parameter PREFETCH_ADDR_WIDTH = 9,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -41,11 +40,6 @@ module sram_cell_arbitrator #(
 
     reg rdata_rd_0;
     reg rdata_rd_1;
-
-    wire [CELL_ID_WIDTH-1:0] rdata_id_0;
-    wire [CELL_ID_WIDTH-1:0] rdata_id_1;
-    assign rdata_id_0 = read_meta_0[CELL_ID_WIDTH-1:0];
-    assign rdata_id_1 = read_meta_1[CELL_ID_WIDTH-1:0];
 
     fwft_fifo #(
         .DATA_WIDTH(DATA_WIDTH + SRAM_READ_META_WIDTH),
@@ -90,18 +84,10 @@ module sram_cell_arbitrator #(
 
     always @(*) begin
         if (rdata_valid_0 && rdata_valid_1) begin
-            // if (rdata_id_0 < rdata_id_1) begin
                 rdata_rd_0 = rdata_rd_out;
                 rdata_rd_1 = 0;
                 rdata_out = rdata_0;
                 read_meta_out = read_meta_0;
-            // end
-            // else begin
-            //     rdata_out = rdata_1;
-            //     read_meta_out = read_meta_1;
-            //     rdata_rd_1 = rdata_rd_out;
-            //     rdata_rd_0 = 0;
-            // end
         end
         else if (rdata_valid_0) begin
             rdata_out = rdata_0;
