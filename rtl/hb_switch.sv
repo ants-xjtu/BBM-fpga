@@ -555,6 +555,18 @@ module hb_switch (
     wire [MAX_AXI_PORT_NUM-1:0] axi_arvalid_flat;
     wire [MAX_AXI_PORT_NUM-1:0] axi_arready_flat;
 
+    wire wbuffer_hit;
+    wire req_checked_type;
+    wire req_checked_valid;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_lhs;
+    wire tag_lhs_valid;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_rhs;
+    wire tag_rhs_valid;
+    wire [WBUFFER_ADDR_WIDTH-1:0] sched_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
+    wire alloc_wbuffer;
+
     generate
         genvar ii;
         for (ii = 0; ii < AXI_PORT_NUM; ii = ii + 1) begin : to_flat_wire_1
@@ -615,6 +627,17 @@ module hb_switch (
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
         .d_dram_write_en(d_dram_write_en),
+        .d_wbuffer_hit(wbuffer_hit),
+        .d_req_checked_valid(req_checked_valid),
+        .d_req_checked_type(req_checked_type),
+        .d_tag_lhs(tag_lhs),
+        .d_tag_lhs_valid(tag_lhs_valid),
+        .d_tag_rhs(tag_rhs),
+        .d_tag_rhs_valid(tag_rhs_valid),
+        .d_sched_wbuffer_addr(sched_wbuffer_addr),
+        .d_wr_wbuffer_addr(wr_wbuffer_addr),
+        .d_next_wbuffer_addr(next_wbuffer_addr),
+        .d_alloc_wbuffer(alloc_wbuffer),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -732,30 +755,41 @@ module hb_switch (
         .out(out)
     );
 
-    ila_congest ila_congest_i (
-        .clk(sys_clk),
-        .probe0(start_traffic),
-        .probe1(out)
-    );
-
-    // ila_hbm_manager ila_hbm_manager_i(
+    // ila_congest ila_congest_i (
     //     .clk(sys_clk),
     //     .probe0(start_traffic),
-    //     .probe1(req_valid_in),
-    //     .probe2(req_rdy_in),
-    //     .probe3(wdata_valid_in),
-    //     .probe4(wdata_rdy_in),
-    //     .probe5(wdata_valid_flat),
-    //     .probe6(wdata_rdy_flat),
-    //     .probe7(req_valid_flat),
-    //     .probe8(req_rdy_flat),
-    //     .probe9(axi_awvalid_flat),
-    //     .probe10(axi_awready_flat),
-    //     .probe11(axi_wvalid_flat),
-    //     .probe12(axi_wready_flat),
-    //     .probe13(axi_arvalid_flat),
-    //     .probe14(axi_arready_flat),
-    //     .probe15(wbuffer_usage)
+    //     .probe1(out)
     // );
+
+    ila_hbm_manager ila_hbm_manager_i(
+        .clk(sys_clk),
+        .probe0(start_traffic),
+        .probe1(req_valid_in),
+        .probe2(req_rdy_in),
+        .probe3(wdata_valid_in),
+        .probe4(wdata_rdy_in),
+        .probe5(wdata_valid_flat),
+        .probe6(wdata_rdy_flat),
+        .probe7(req_valid_flat),
+        .probe8(req_rdy_flat),
+        .probe9(axi_awvalid_flat),
+        .probe10(axi_awready_flat),
+        .probe11(axi_wvalid_flat),
+        .probe12(axi_wready_flat),
+        .probe13(axi_arvalid_flat),
+        .probe14(axi_arready_flat),
+        .probe15(wbuffer_usage),
+        .probe16(req_checked_valid),
+        .probe17(req_checked_type),
+        .probe18(wbuffer_hit),
+        .probe19(tag_lhs),
+        .probe20(tag_lhs_valid),
+        .probe21(tag_rhs),
+        .probe22(tag_rhs_valid),
+        .probe23(sched_wbuffer_addr),
+        .probe24(wr_wbuffer_addr),
+        .probe25(next_wbuffer_addr),
+        .probe26(alloc_wbuffer)
+    );
 
 endmodule

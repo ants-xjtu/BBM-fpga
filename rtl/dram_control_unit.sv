@@ -22,10 +22,14 @@ module dram_control_unit #(
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output d_req_sched_valid,
+    output d_req_checked_valid,
+    output d_req_checked_type,
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
     output d_wbuffer_read_en,
     output d_req_sched_type,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
+    output d_alloc_wbuffer,
     // clock and reset
     input clk,
     input rst_n,
@@ -126,6 +130,7 @@ module dram_control_unit #(
     wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_read_addr;
     wire wbuffer_read_en;
     wire wbuffer_read_type;
+    wire wbuffer_read_rd;
 
     reg wbuffer_read_type_r1;
     reg wbuffer_read_type_r2;
@@ -147,6 +152,7 @@ module dram_control_unit #(
     wire [DRAM_READ_META_WIDTH-1:0] read_meta_fifo_dram_rdata;
 
     // wbuffer read data fifo
+    wire read_data_fifo_wbuffer_wdata_valid;
     reg read_data_fifo_wbuffer_rdata_rd;
     wire read_data_fifo_wbuffer_rdata_valid;
     wire [CELL_DATA_WIDTH-1:0] read_data_fifo_wbuffer_rdata;
@@ -180,6 +186,10 @@ module dram_control_unit #(
     assign d_req_sched_valid = req_sched_valid;
     assign d_wbuffer_read_en = wbuffer_read_en;
     assign d_req_sched_type = req_sched_type;
+    assign d_req_checked_valid = req_checked_valid_reg;
+    assign d_req_checked_type = req_checked_type_reg;
+    assign d_wr_wbuffer_addr = wr_wbuffer_addr;
+    assign d_alloc_wbuffer = alloc_wbuffer;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -262,7 +272,7 @@ module dram_control_unit #(
 
     fwft_fifo #(
         .DATA_WIDTH(DRAM_WRITE_REQ_WIDTH),
-        .DEPTH(WBUFFER_TOTAL_SIZE),
+        .DEPTH(WBUFFER_TOTAL_SIZE * 2),
         .TCQ(TCQ)
     ) fwft_fifo_dram_write_req_i (
         .clk(clk),
@@ -516,7 +526,7 @@ module dram_control_unit #(
     assign read_data_fifo_dram_rdata_rd = read_data_dram_valid & read_data_dram_rd;
 
     dram_cell_arbitrator #(
-        .DATA_WIDTH(),
+        .DATA_WIDTH(CELL_DATA_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH)
     ) dram_cell_arbitrator_i (

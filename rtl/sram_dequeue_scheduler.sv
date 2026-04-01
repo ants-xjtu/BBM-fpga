@@ -110,7 +110,7 @@ module sram_dequeue_scheduler #(
     assign d_decrease_wbuffer_credit = decrease_wbuffer_credit;
     assign d_decrease_cell_tx_credit = decrease_cell_tx_fifo_credit;
 
-    assign wbuffer_usage = WBUFFER_SIZE - wbuffer_balance;
+    assign wbuffer_usage = WBUFFER_SIZE - PACKED_CELL_NUM - wbuffer_balance;
 
     reg next_gnt;
     assign sram_read_to_tx_rd = sram_read_to_tx_rd_reg && sram_read_to_tx_credit_grant && sram_read_to_tx_in;
@@ -132,7 +132,7 @@ module sram_dequeue_scheduler #(
         end
     end
 
-    assign sram_read_to_dram_credit_grant = wbuffer_balance > wbuffer_credit_req;
+    assign sram_read_to_dram_credit_grant = wbuffer_balance >= wbuffer_credit_req;
     assign sram_read_to_tx_credit_grant = cell_tx_fifo_balance >= cell_tx_credit_req;
 
     assign decrease_wbuffer_credit = sram_read_to_dram_rd_reg && sram_read_to_dram_credit_grant && sram_read_to_dram_in;
@@ -140,7 +140,7 @@ module sram_dequeue_scheduler #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            wbuffer_balance <= #TCQ WBUFFER_SIZE;
+            wbuffer_balance <= #TCQ WBUFFER_SIZE - PACKED_CELL_NUM;
             cell_tx_fifo_balance <= #TCQ READ_DATA_FIFO_DEPTH;
         end
         else begin

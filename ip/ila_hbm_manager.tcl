@@ -1,7 +1,7 @@
 create_ip -name ila -vendor xilinx.com -library ip -version 6.2 -module_name ila_hbm_manager
 
 set_property -dict [list \
-    CONFIG.C_NUM_OF_PROBES {16} \
+    CONFIG.C_NUM_OF_PROBES {27} \
     CONFIG.C_DATA_DEPTH {16384} \
     CONFIG.C_PROBE0_WIDTH {1} \
     CONFIG.C_PROBE1_WIDTH {1} \
@@ -19,4 +19,15 @@ set_property -dict [list \
     CONFIG.C_PROBE13_WIDTH {16} \
     CONFIG.C_PROBE14_WIDTH {16} \
     CONFIG.C_PROBE15_WIDTH {7} \
+    CONFIG.C_PROBE16_WIDTH {1} \
+    CONFIG.C_PROBE17_WIDTH {1} \
+    CONFIG.C_PROBE18_WIDTH {1} \
+    CONFIG.C_PROBE19_WIDTH {23} \
+    CONFIG.C_PROBE20_WIDTH {1} \
+    CONFIG.C_PROBE21_WIDTH {23} \
+    CONFIG.C_PROBE22_WIDTH {1} \
+    CONFIG.C_PROBE23_WIDTH {7} \
+    CONFIG.C_PROBE24_WIDTH {7} \
+    CONFIG.C_PROBE25_WIDTH {7} \
+    CONFIG.C_PROBE26_WIDTH {1} \
 ] [get_ips ila_hbm_manager]

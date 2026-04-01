@@ -28,6 +28,17 @@ module buffer_manager #(
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
     output [SRAM_ADDR_WIDTH:0] d_evict_th,
     output d_dram_write_en,
+    output d_wbuffer_hit,
+    output d_req_checked_valid,
+    output d_req_checked_type,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_lhs,
+    output d_tag_lhs_valid,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_rhs,
+    output d_tag_rhs_valid,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
+    output d_alloc_wbuffer,
     // clock and reset
     input clk,
     input rst_n,
@@ -246,6 +257,18 @@ module buffer_manager #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_packet_buffer_i (
+        // debug
+        .d_req_checked_valid(d_req_checked_valid),
+        .d_req_checked_type(d_req_checked_type),
+        .d_wbuffer_hit(d_wbuffer_hit),
+        .d_tag_lhs(d_tag_lhs),
+        .d_tag_lhs_valid(d_tag_lhs_valid),
+        .d_tag_rhs(d_tag_rhs),
+        .d_tag_rhs_valid(d_tag_rhs_valid),
+        .d_sched_wbuffer_addr(d_sched_wbuffer_addr),
+        .d_wr_wbuffer_addr(d_wr_wbuffer_addr),
+        .d_next_wbuffer_addr(d_next_wbuffer_addr),
+        .d_alloc_wbuffer(d_alloc_wbuffer),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
