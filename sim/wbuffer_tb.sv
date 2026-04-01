@@ -1,75 +1,71 @@
 `timescale 1ns / 1ps
 
-module wbuffer_tb(
+module wbuffer_tb (
 
-    );
+);
 
-    parameter DATA_WIDTH = 4;
+    parameter DATA_WIDTH = 8;
     parameter ADDR_WIDTH = 4;
+    localparam DEPTH = 1 << ADDR_WIDTH;
+    localparam CLOCK_PERIOD = 10;
 
     // clock and reset
     reg clk;
     reg rst_n;
+
     // read port
     reg rd_en;
     reg [ADDR_WIDTH-1:0] r_addr;
     wire [DATA_WIDTH-1:0] r_data;
+
     // write port
     reg wr_en;
     reg [ADDR_WIDTH-1:0] w_addr;
     reg [DATA_WIDTH-1:0] w_data;
+
     // alloc port
     wire [ADDR_WIDTH-1:0] next_free_addr;
     reg alloc_en;
+
     // free port
     reg [ADDR_WIDTH-1:0] return_addr;
     reg free_en;
+
     // cnt
     wire [ADDR_WIDTH:0] allocated_wbuffer_cells;
+
     // start signal
     wire running;
+
     // debug
-    wire [ADDR_WIDTH-1:0] d_last_free_addr;
-    wire [ADDR_WIDTH-1:0] d_rst_addr;
-    wire [ADDR_WIDTH-1:0] d_rst_data;
-    wire d_free_w_en;
+    wire [ADDR_WIDTH:0] d_free_slots;
 
     wbuffer #(
         .DATA_WIDTH(DATA_WIDTH),
         .ADDR_WIDTH(ADDR_WIDTH)
     ) UUT (
-        // clock and reset
+        .d_free_slots(d_free_slots),
         .clk(clk),
         .rst_n(rst_n),
-        // read port
         .rd_en(rd_en),
         .r_addr(r_addr),
         .r_data(r_data),
-        // write port
         .wr_en(wr_en),
         .w_addr(w_addr),
         .w_data(w_data),
-        // alloc port
         .next_free_addr(next_free_addr),
         .alloc_en(alloc_en),
-        // free port
         .return_addr(return_addr),
         .free_en(free_en),
         .allocated_wbuffer_cells(allocated_wbuffer_cells),
-        // start signal
-        .running(running),
-        // debug
-        .d_last_free_addr(d_last_free_addr),
-        .d_rst_addr(d_rst_addr),
-        .d_rst_data(d_rst_data),
-        .d_free_w_en(d_free_w_en)
+        .running(running)
     );
 
     always begin
         clk = 1;
-        #5;
+        #(CLOCK_PERIOD / 2);
         clk = 0;
-        #5;
+        #(CLOCK_PERIOD / 2);
     end
 
     initial begin
@@ -80,177 +76,142 @@ module wbuffer_tb(
     initial begin
         rst_n = 0;
         rd_en = 0;
+        r_addr = 0;
         wr_en = 0;
+        w_addr = 0;
+        w_data = 0;
         alloc_en = 0;
+        return_addr = 0;
         free_en = 0;
 
-        #11
+        #11;
         rst_n = 1;
-        
 
-        #200
+        wait (running);
+
+        #(CLOCK_PERIOD * 2);
+
+        // allocate and write first four entries
         alloc_en = 1;
         wr_en = 1;
-        w_addr = next_free_addr; // 0
-        w_data = {256{8'hA5}};
+        w_addr = next_free_addr;
+        w_data = 8'h11;
+        #(CLOCK_PERIOD);
 
-        #10
-        w_addr = next_free_addr; // 1
-        w_data += {256{8'hA5}};
+        w_addr = next_free_addr;
+        w_data = 8'h22;
+        #(CLOCK_PERIOD);
 
-        #10
-        w_addr = next_free_addr; // 2
-        w_data += {256{8'hA5}};
+        w_addr = next_free_addr;
+        w_data = 8'h33;
+        #(CLOCK_PERIOD);
 
-        #10
-        w_addr = next_free_addr; // 3
-        w_data += {256{8'hA5}};
+        w_addr = next_free_addr;
+        w_data = 8'h44;
+        #(CLOCK_PERIOD);
 
-        #10
         alloc_en = 0;
         wr_en = 0;
 
+        // read back and free the first two entries
         rd_en = 1;
-        r_addr = 0;
         free_en = 1;
-        return_addr = r_addr;
+        r_addr = 0;
+        return_addr = 0;
+        #(CLOCK_PERIOD);
 
-        #10
-        r_addr += 1; // 1
-        return_addr = r_addr;
+        r_addr = 1;
+        return_addr = 1;
+        #(CLOCK_PERIOD);
 
-        #10
-        r_addr += 1; // 2
-        return_addr = r_addr;
-
-        alloc_en = 1;
-        wr_en = 1; // 3
-        w_addr = next_free_addr; // 4
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 4
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 5
-        w_data += {256{8'hA5}};
-
-        #10
         rd_en = 0;
         free_en = 0;
-        
-        w_addr = next_free_addr; // 6
-        w_data += {256{8'hA5}};
-        
-        #10
-        w_addr = next_free_addr; // 7
-        w_data += {256{8'hA5}};
 
-        #10
+        // allocate again, expecting recycled addresses to re-enter free list tail
+        alloc_en = 1;
+        wr_en = 1;
+        w_addr = next_free_addr;
+        w_data = 8'hAA;
+        #(CLOCK_PERIOD);
+
+        w_addr = next_free_addr;
+        w_data = 8'hBB;
+        #(CLOCK_PERIOD);
+
+        alloc_en = 0;
+        wr_en = 0;
+
+        // simultaneous allocate and free
+        alloc_en = 1;
+        wr_en = 1;
         free_en = 1;
+        w_addr = next_free_addr;
+        w_data = 8'hCC;
+        return_addr = 2;
+        #(CLOCK_PERIOD);
+
+        w_addr = next_free_addr;
+        w_data = 8'hDD;
+        return_addr = 3;
+        #(CLOCK_PERIOD);
+
+        alloc_en = 0;
+        wr_en = 0;
+        free_en = 0;
+
+        // fill several more entries
+        repeat (8) begin
+            alloc_en = 1;
+            wr_en = 1;
+            w_addr = next_free_addr;
+            w_data = w_data + 1;
+            #(CLOCK_PERIOD);
+        end
+        alloc_en = 0;
+        wr_en = 0;
+
+        // sparse reads
         rd_en = 1;
         r_addr = 4;
-        return_addr = r_addr;
+        #(CLOCK_PERIOD);
+        r_addr = 5;
+        #(CLOCK_PERIOD);
+        r_addr = 6;
+        #(CLOCK_PERIOD);
+        rd_en = 0;
 
-        w_addr = next_free_addr; // 8
-        w_data += {256{8'hA5}};
-        #10
-        r_addr += 1; // 5
-        return_addr = r_addr;
+        // free a burst of entries
+        free_en = 1;
+        return_addr = 4;
+        #(CLOCK_PERIOD);
+        return_addr = 5;
+        #(CLOCK_PERIOD);
+        return_addr = 6;
+        #(CLOCK_PERIOD);
+        return_addr = 7;
+        #(CLOCK_PERIOD);
+        free_en = 0;
 
-        w_addr = next_free_addr; // 9
-        w_data += {256{8'hA5}};
-        #10
-        r_addr += 1; // 6
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 10
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 7
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 11
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 8
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 12
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 9
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 13
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 10
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 14
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 11
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 15
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 12
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 0
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 13
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 1
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 14
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 2
-        w_data += {256{8'hA5}};
-
-        #10
-        r_addr += 1; // 15
-        return_addr = r_addr;
-
-        w_addr = next_free_addr; // 3
-        w_data += {256{8'hA5}};
-
-        #10
+        // allocate more entries after frees
+        repeat (6) begin
+            alloc_en = 1;
+            wr_en = 1;
+            w_addr = next_free_addr;
+            w_data = w_data + 8'h1;
+            #(CLOCK_PERIOD);
+        end
         alloc_en = 0;
-        r_addr += 1; // 0
-        return_addr = r_addr;
         wr_en = 0;
 
-        #10
-        r_addr += 1; // 1
-        return_addr = r_addr;
-
-        #10
-        r_addr += 1; // 2
-        return_addr = r_addr;
-
-        #10
-        r_addr += 1; // 3
-        return_addr = r_addr;
-
-        #10
+        // final read activity
+        rd_en = 1;
+        r_addr = 8;
+        #(CLOCK_PERIOD);
+        r_addr = 9;
+        #(CLOCK_PERIOD);
+        r_addr = 10;
+        #(CLOCK_PERIOD);
         rd_en = 0;
-        free_en = 0;
 
         #1000;
         $finish;
