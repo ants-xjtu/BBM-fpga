@@ -20,10 +20,10 @@ def main():
     # 写入 .coe 文件
     coe_filename = "inverse.coe"
     with open(coe_filename, "w") as f:
-        f.write("memory_initialization_radix=10;\n")
+        f.write("memory_initialization_radix=16;\n")
         f.write("memory_initialization_vector=\n")
         # 将数值列表转换为逗号分隔的字符串，最后加分号
-        f.write(", ".join(str(v) for v in values))
+        f.write(",\n".join(format(v, '02x') for v in values))
         f.write(";\n")
     
     print(f"已生成 {coe_filename}，包含 {size} 个 8 位数据。")

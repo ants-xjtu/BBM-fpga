@@ -168,7 +168,6 @@ module buffer_manager #(
     wire [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
     wire [RANK_WIDTH-1:0] min_rank;
     wire [RANK_WIDTH-1:0] median_rank;
-    wire [RANK_WIDTH-1:0] max_rank;
     wire [RANK_WIDTH-1:0] current_rank;
 
     buffer_location #(
@@ -410,7 +409,6 @@ module buffer_manager #(
         // current rank
         .rank(rank),
         .min_rank(min_rank),
-        .max_rank(max_rank),
         // start signal
         .running(congestion_manager_running)
     );

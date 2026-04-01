@@ -63,7 +63,6 @@ module congestion_manager #(
     // current rank
     output reg [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] min_rank,
-    output reg [RANK_WIDTH-1:0] max_rank,
     // start signal
     output reg running
 );
@@ -477,6 +476,20 @@ module congestion_manager #(
     reg [RANK_WIDTH-1:0] lambda [0:PORT_NUM-1];
     reg [RANK_WIDTH-1:0] mu [0:PORT_NUM-1];
 
+    reg [RANK_WIDTH-1:0] step [0:PORT_NUM-1];
+    wire [7:0] bram_douta [0:PORT_NUM-1];
+
+    generate
+        for (kk = 0; kk < PORT_NUM; kk = kk + 1) begin
+            integer_inverse_table u_bram (
+                .clka(clk),
+                .wea(1'b0),
+                .addra(lambda[kk] - mu[kk]),
+                .douta(bram_douta[kk])
+            );
+        end
+    endgenerate
+
     localparam thes = 1 << 8;
 
     always @(posedge clk) begin
@@ -486,7 +499,6 @@ module congestion_manager #(
                 mu[i] <= 0;
                 rank[i] <= 0;
             end
-            max_rank <= 0;
         end
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
@@ -501,13 +513,14 @@ module congestion_manager #(
                 else begin
                     mu[i] <= 0;
                     lambda[i] <= 0;
-                    for (j = 0; j < 8; j++) begin
-                        if (((lambda[i] - mu[i]) << j) >= thes) begin // weight >= 2^{-j} (1, 1/2, 1/4, ...)
-                            rank[i] <= (rank[i] > min_rank ? rank[i] : min_rank) + j + 1;
-                            max_rank[i] <= ((rank[i] > min_rank ? rank[i] : min_rank) + j + 1 > max_rank[i] ? (rank[i] > min_rank ? rank[i] : min_rank) + j + 1: max_rank[i]);
-                            break;
-                        end
+                    if(lambda[i] <= mu[i]) begin
+                        step[i] = 0;
                     end
+                    else begin
+                        step[i] = bram_douta[i];
+                    end
+
+                    rank[i] <= (rank[i] > min_rank ? rank[i] : min_rank) + step[i];
                 end
             end
         end

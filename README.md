@@ -532,8 +532,3 @@ make vivado
 ```
 
 即可打开vivado图形化界面
-
-
-## TBD
-
-- congestion_manager 中重构 step 计算。
