@@ -76,10 +76,7 @@ module sram_packet_buffer #(
     // stat
     output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
-    output reg running,
-    // debug
-    output [SRAM_ADDR_WIDTH-1:0] d_sram_write_addr,
-    output [SRAM_ADDR_WIDTH-1:0] d_last_free_addr
+    output reg running
 );
 
     // sram free
@@ -115,9 +112,6 @@ module sram_packet_buffer #(
                 on_chip_buffer_running;
         end
     end
-
-    // debug
-    assign d_sram_write_addr = sram_write_addr;
 
     sram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -246,9 +240,7 @@ module sram_packet_buffer #(
         .free_en(sram_read_en),
         .next_allocated_addr(sram_next_allocated_addr),
         // start signal
-        .running(on_chip_buffer_running),
-        // debug
-        .d_last_free_addr(d_last_free_addr)
+        .running(on_chip_buffer_running)
     );
 
 endmodule

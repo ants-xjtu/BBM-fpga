@@ -755,41 +755,41 @@ module hb_switch (
         .out(out)
     );
 
-    // ila_congest ila_congest_i (
-    //     .clk(sys_clk),
-    //     .probe0(start_traffic),
-    //     .probe1(out)
-    // );
-
-    ila_hbm_manager ila_hbm_manager_i(
+    ila_congest ila_congest_i (
         .clk(sys_clk),
         .probe0(start_traffic),
-        .probe1(req_valid_in),
-        .probe2(req_rdy_in),
-        .probe3(wdata_valid_in),
-        .probe4(wdata_rdy_in),
-        .probe5(wdata_valid_flat),
-        .probe6(wdata_rdy_flat),
-        .probe7(req_valid_flat),
-        .probe8(req_rdy_flat),
-        .probe9(axi_awvalid_flat),
-        .probe10(axi_awready_flat),
-        .probe11(axi_wvalid_flat),
-        .probe12(axi_wready_flat),
-        .probe13(axi_arvalid_flat),
-        .probe14(axi_arready_flat),
-        .probe15(wbuffer_usage),
-        .probe16(req_checked_valid),
-        .probe17(req_checked_type),
-        .probe18(wbuffer_hit),
-        .probe19(tag_lhs),
-        .probe20(tag_lhs_valid),
-        .probe21(tag_rhs),
-        .probe22(tag_rhs_valid),
-        .probe23(sched_wbuffer_addr),
-        .probe24(wr_wbuffer_addr),
-        .probe25(next_wbuffer_addr),
-        .probe26(alloc_wbuffer)
+        .probe1(out)
     );
+
+    // ila_hbm_manager ila_hbm_manager_i(
+    //     .clk(sys_clk),
+    //     .probe0(start_traffic),
+    //     .probe1(req_valid_in),
+    //     .probe2(req_rdy_in),
+    //     .probe3(wdata_valid_in),
+    //     .probe4(wdata_rdy_in),
+    //     .probe5(wdata_valid_flat),
+    //     .probe6(wdata_rdy_flat),
+    //     .probe7(req_valid_flat),
+    //     .probe8(req_rdy_flat),
+    //     .probe9(axi_awvalid_flat),
+    //     .probe10(axi_awready_flat),
+    //     .probe11(axi_wvalid_flat),
+    //     .probe12(axi_wready_flat),
+    //     .probe13(axi_arvalid_flat),
+    //     .probe14(axi_arready_flat),
+    //     .probe15(wbuffer_usage),
+    //     .probe16(req_checked_valid),
+    //     .probe17(req_checked_type),
+    //     .probe18(wbuffer_hit),
+    //     .probe19(tag_lhs),
+    //     .probe20(tag_lhs_valid),
+    //     .probe21(tag_rhs),
+    //     .probe22(tag_rhs_valid),
+    //     .probe23(sched_wbuffer_addr),
+    //     .probe24(wr_wbuffer_addr),
+    //     .probe25(next_wbuffer_addr),
+    //     .probe26(alloc_wbuffer)
+    // );
 
 endmodule

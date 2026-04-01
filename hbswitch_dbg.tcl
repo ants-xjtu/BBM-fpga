@@ -8,7 +8,7 @@ get_hw_devices -verbose
 open_hw_target [lindex [get_hw_target] 0]
 
 
-for {set a 0} {$a < 1} {incr a} {
+for {set a 0} {$a < 52} {incr a} {
     # Program and Refresh
     current_hw_device [lindex [get_hw_devices] 0]
     refresh_hw_device -update_hw_probes false [lindex [get_hw_devices] 0]
