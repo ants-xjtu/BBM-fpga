@@ -296,7 +296,7 @@ module traffic_manager #(
         .sram_write_addr(sram_write_addr),
         .sram_write_data(sram_write_data),
         // sram read req
-        .sram_read_en(buff),
+        .sram_read_en(sram_read_en),
         .sram_read_addr(sram_read_addr),
         // sram read data
         .sram_read_data_valid_in(sram_read_data_valid_in),

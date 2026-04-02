@@ -32,7 +32,7 @@ module dram_dequeue #(
 
     // internal reg
     // need reset
-    reg [CELL_NUM_WIDTH-1:0] cnt;
+    reg [$clog2(PACKED_CELL_NUM)-1:0] cnt;
     reg idle;
     // do not need reset
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_dram_bucket_addr_reg = 0;
