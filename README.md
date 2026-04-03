@@ -532,3 +532,10 @@ make vivado
 ```
 
 即可打开vivado图形化界面
+
+
+## TBD
+
+- 检查 dram 总读写（hbm_manager）是否与 dram_voq_len 变化一致。
+- 检查端口输出量是否与 sram_voq_len 变化一致。
+- 检查 rank 和 step 计算是否符合预期。
