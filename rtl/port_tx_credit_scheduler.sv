@@ -40,7 +40,7 @@ module port_tx_credit_scheduler #(
     output reg running // need reset
 );
 
-    localparam MAX_OQ_SIZE = (1 << PREFETCH_ADDR_WIDTH) / PORT_NUM;
+    localparam MAX_OQ_SIZE = 1 << PREFETCH_ADDR_WIDTH >> PORT_WIDTH;
 
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;

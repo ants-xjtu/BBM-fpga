@@ -39,6 +39,8 @@ module read_first_scheduler #(
     localparam READ = 1'b0;
     localparam WRITE = 1'b1;
 
+    localparam HBM_BUCKET_ADDR_START = 5;
+
     // internal reg
     // need reset
     reg wreq_reg_valid;
@@ -59,12 +61,10 @@ module read_first_scheduler #(
     wire [SRAM_READ_META_WIDTH-1:0] rreq_meta;
 
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] rreq_dram_bucket_addr;
-    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wreq_dram_bucket_addr;
 
     assign {wreq_dram_addr, wreq_wbuffer_addr} = wreq_reg;
     assign {rreq_meta, rreq_dram_addr, rreq_wbuffer_addr} = rreq_reg;
-    assign rreq_dram_bucket_addr = rreq_dram_addr[21:6];
-    assign wreq_dram_bucket_addr = wreq_dram_addr[21:6];
+    assign rreq_dram_bucket_addr = rreq_dram_addr[HBM_BUCKET_ADDR_START + DRAM_BUCKET_ADDR_WIDTH - 1:HBM_BUCKET_ADDR_START];
 
     reg sched_req_type;
 

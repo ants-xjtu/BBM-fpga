@@ -27,7 +27,7 @@ module prefetch_buffer #(
     output reg running // need reset
     );
 
-    localparam BRAM_ADDR_WIDTH = 9;
+    localparam BRAM_ADDR_WIDTH = 10;
     localparam BRAM_DATA_WIDTH = 4096;
 
     localparam RST = 1'b0;

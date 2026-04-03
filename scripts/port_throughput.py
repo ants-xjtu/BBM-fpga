@@ -3,12 +3,12 @@ import math
 import argparse
 
 # ======== 可配置区域 ========
-group_size = 1024                       # 每组的行数
+group_size = 400                        # 每组的行数
 index_col = "port_tx"                   # 下标列列名
 value_col = "cell_tx"                   # 值列列名 (0/1)
 min_index = 0                           # 下标最小值
 max_index = 7                           # 下标最大值
-max_score = 64                          # 每个下标的最大分数
+max_score = 25                          # 每个下标的最大分数
 # ===========================
 
 
@@ -44,7 +44,7 @@ def process_csv(input_csv, output_csv):
             count_ones = group[(group[index_col] == idx) & (group[value_col] == 1)].shape[0]
 
             # 转换成 0–100 分
-            score = (count_ones / max_score) * 100
+            score = round((count_ones / max_score) * 100)
 
             group_scores[f"port_{idx}"] = score
 

@@ -30,6 +30,10 @@ module dram_control_unit #(
     output d_req_sched_type,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
     output d_alloc_wbuffer,
+    output [31:0] d_wbuffer_hit_cnt,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
+    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
     // clock and reset
     input clk,
     input rst_n,
@@ -100,6 +104,8 @@ module dram_control_unit #(
     wire tag_rhs_valid;
     wire [WBUFFER_ADDR_WIDTH-1:0] req_wbuffer_checked;
     wire wbuffer_hit;
+
+    reg [31:0] wbuffer_hit_cnt; // debug
     
     // req scheduled out
     reg req_sched_valid_reg;
@@ -190,6 +196,18 @@ module dram_control_unit #(
     assign d_req_checked_type = req_checked_type_reg;
     assign d_wr_wbuffer_addr = wr_wbuffer_addr;
     assign d_alloc_wbuffer = alloc_wbuffer;
+    assign d_wbuffer_hit_cnt = wbuffer_hit_cnt;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            wbuffer_hit_cnt <= #TCQ 0;
+        end
+        else begin
+            if (wbuffer_read_req_fifo_wdata_valid && (~req_checked_type_reg)) begin
+                wbuffer_hit_cnt <= #TCQ wbuffer_hit_cnt + 1;
+            end
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -282,7 +300,8 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(wreq_rd),
         .rdata(wreq),
-        .rdata_valid(wreq_valid)
+        .rdata_valid(wreq_valid),
+        .current_depth(d_dram_write_queue_len)
     );
 
     fwft_fifo #(
@@ -297,7 +316,8 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(rreq_rd),
         .rdata(rreq),
-        .rdata_valid(rreq_valid)
+        .rdata_valid(rreq_valid),
+        .current_depth(d_dram_read_queue_len)
     );
 
     read_first_scheduler #(
@@ -450,7 +470,8 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(wbuffer_read_req_fifo_rdata_rd),
         .rdata(wbuffer_read_req_fifo_rdata),
-        .rdata_valid(wbuffer_read_req_fifo_rdata_valid)
+        .rdata_valid(wbuffer_read_req_fifo_rdata_valid),
+        .current_depth(d_wbuffer_read_queue_len)
     );
 
     fwft_fifo #(

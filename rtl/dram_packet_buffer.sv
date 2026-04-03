@@ -29,6 +29,11 @@ module dram_packet_buffer #(
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
     output d_alloc_wbuffer,
+    output [31:0] d_wbuffer_hit_cnt,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
+    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
     // clock and reset
     input clk,
     input rst_n,
@@ -109,6 +114,7 @@ module dram_packet_buffer #(
 
     // debug
     assign d_free_dram_bucket = free_dram_bucket;
+    assign d_next_dram_bucket_addr = next_dram_bucket_addr;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -255,6 +261,10 @@ module dram_packet_buffer #(
         .d_sched_wbuffer_addr(d_sched_wbuffer_addr),
         .d_wr_wbuffer_addr(d_wr_wbuffer_addr),
         .d_alloc_wbuffer(d_alloc_wbuffer),
+        .d_wbuffer_hit_cnt(d_wbuffer_hit_cnt),
+        .d_wbuffer_read_queue_len(d_wbuffer_read_queue_len),
+        .d_dram_write_queue_len(d_dram_write_queue_len),
+        .d_dram_read_queue_len(d_dram_read_queue_len),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

@@ -306,12 +306,12 @@ module hb_switch (
     localparam DRAM_BUCKET_ADDR_WIDTH = 14;
     localparam WBUFFER_ADDR_WIDTH = 7;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    localparam PREFETCH_ADDR_WIDTH = 9;
-    localparam SRAM_READ_REQ_FIFO_DEPTH = 512;
-    localparam DRAM_READ_REQ_FIFO_DEPTH = 512;
+    localparam PREFETCH_ADDR_WIDTH = 10;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
-    localparam PORT_TX_FIFO_DEPTH = 64; // prefetch queue depth
+    localparam PORT_TX_FIFO_DEPTH = 16; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 1;
     localparam PD_CELL_NUM = 16;
@@ -566,6 +566,11 @@ module hb_switch (
     wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
     wire [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
     wire alloc_wbuffer;
+    wire [31:0] wbuffer_hit_cnt;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_queue_len;
+    wire [WBUFFER_ADDR_WIDTH+1:0] dram_write_queue_len;
+    wire [PREFETCH_ADDR_WIDTH:0] dram_read_queue_len;
 
     generate
         genvar ii;
@@ -638,6 +643,11 @@ module hb_switch (
         .d_wr_wbuffer_addr(wr_wbuffer_addr),
         .d_next_wbuffer_addr(next_wbuffer_addr),
         .d_alloc_wbuffer(alloc_wbuffer),
+        .d_wbuffer_hit_cnt(wbuffer_hit_cnt),
+        .d_next_dram_bucket_addr(next_dram_bucket_addr),
+        .d_wbuffer_read_queue_len(wbuffer_read_queue_len),
+        .d_dram_write_queue_len(dram_write_queue_len),
+        .d_dram_read_queue_len(dram_read_queue_len),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -750,7 +760,11 @@ module hb_switch (
         .probe48(0 + $unsigned({voq_state_6})),
         .probe49(0 + $unsigned({voq_state_7})),
         .probe50(0 + $unsigned({wbuffer_usage})),
-        .probe51(0 + $unsigned({d_dram_write_en})),
+        .probe51(0 + $unsigned({wbuffer_hit_cnt})),
+        .probe52(0 + $unsigned({next_dram_bucket_addr})),
+        .probe53(0 + $unsigned({wbuffer_read_queue_len})),
+        .probe54(0 + $unsigned({dram_write_queue_len})),
+        .probe55(0 + $unsigned({dram_read_queue_len})),
         .index(index),
         .out(out)
     );
