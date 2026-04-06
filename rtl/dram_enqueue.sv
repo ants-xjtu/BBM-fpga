@@ -62,7 +62,7 @@ module dram_enqueue #(
     assign alloc_dram_bucket = (cnt == 0) && wr_en;
     assign wr_wbuffer_addr = next_wbuffer_addr_reg;
 
-    assign dram_enqueue = wr_en && (cnt == PACKED_CELL_NUM - 1);
+    assign dram_enqueue = wr_en && (cnt == 0);
     assign dram_enqueue_cell_num = PACKED_CELL_NUM;
     assign dram_enqueue_port = dram_enqueue_port_reg;
     assign dram_enqueue_bucket = next_dram_bucket_addr_reg;

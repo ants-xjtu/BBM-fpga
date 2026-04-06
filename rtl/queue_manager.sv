@@ -13,7 +13,7 @@ module queue_manager #(
     parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
     parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 30,
+    parameter PACKED_CELL_NUM = 16,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter TCQ = 1
@@ -21,11 +21,12 @@ module queue_manager #(
     // debug 
     output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
     output [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1],
-    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
     output reg d_sram_to_dram_rd [0:PORT_NUM-1],
     output reg d_port_tx_rd [0:PORT_NUM-1],
     output reg d_sram_voq_rd [0:PORT_NUM-1],
     output reg d_sram_voq_valid [0:PORT_NUM-1],
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
+    output [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] d_dram_voq_depth [0:PORT_NUM-1],
     // clock and reset
     input clk,
     input rst_n,
@@ -78,9 +79,11 @@ module queue_manager #(
     wire dram_voq_pd_rd [0:PORT_NUM-1];
 
     wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1];
+    wire [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] dram_voq_depth [0:PORT_NUM-1];
 
     // debug
     assign d_sram_voq_depth = sram_voq_depth;
+    assign d_dram_voq_depth = dram_voq_depth;
 
     integer i;
 
@@ -161,6 +164,8 @@ module queue_manager #(
         .dram_voq_pd_valid_out(dram_voq_pd_valid),
         .dram_voq_pd_out(dram_voq_pd),
         .dram_voq_pd_rd_out(dram_voq_pd_rd),
+        // voq len
+        .dram_voq_depth(dram_voq_depth),
         // start signal
         .running(dram_queue_manager_running)
     );

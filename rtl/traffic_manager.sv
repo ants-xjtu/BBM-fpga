@@ -18,7 +18,7 @@ module traffic_manager #(
     parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
     parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 2,
+    parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
@@ -44,7 +44,6 @@ module traffic_manager #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr,
     output d_cell_rdy_map,
     output d_update_map,
-    output d_dram_write_en,
     output d_dram_enqueue,
     output d_wbuffer_hit,
     output d_req_checked_valid,
@@ -62,6 +61,31 @@ module traffic_manager #(
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
     output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
+    output [31:0] d_dram_read_req_cnt,
+    output [31:0] d_dram_read_data_cnt,
+    output reg [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_req,
+    output reg [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_return,
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
+    output [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] d_dram_voq_depth [0:PORT_NUM-1],
+    output [PORT_WIDTH-1:0] d_dram_enqueue_port,
+    output [PORT_WIDTH-1:0] d_dram_dequeue_port,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output d_wbuffer_tag_read_en,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
+    output d_wr_valid_reg,
+    output d_wr_en,
+    output d_dram_write_en,
+    output d_dram_read_en,
+    output d_wbuffer_read_data_valid,
+    output d_wbuffer_read_data_rd,
+    output d_dram_read_data_valid,
+    output d_dram_read_data_rd,
     // clock and reset
     input clk,
     input rst_n,
@@ -206,6 +230,30 @@ module traffic_manager #(
     assign d_s2d_running = sram_to_dram_dequeue_running;
     assign d_pb_running = prefetch_buffer_manager_running;
     assign d_dram_enqueue = dram_enqueue;
+    assign d_dram_enqueue_port = dram_enqueue_port;
+    assign d_dram_dequeue_port = dram_dequeue_port;
+    assign d_dram_read_en = dram_read_en;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            d_prefetch_addr_req <= {PREFETCH_ADDR_WIDTH{1'b1}};
+        end
+        else begin
+            if (dram_read_en) begin
+                d_prefetch_addr_req <= dram_dequeue_prefetch_buffer;
+            end
+            else begin
+                d_prefetch_addr_req <= {PREFETCH_ADDR_WIDTH{1'b1}};
+            end
+
+            if (dram_read_to_tx && dram_read_to_tx_rd) begin
+                d_prefetch_addr_return <= dram_read_meta;
+            end
+            else begin
+                d_prefetch_addr_return <= {PREFETCH_ADDR_WIDTH{1'b1}};
+            end
+        end
+    end
 
     buffer_manager #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -249,6 +297,21 @@ module traffic_manager #(
         .d_wbuffer_read_queue_len(d_wbuffer_read_queue_len),
         .d_dram_write_queue_len(d_dram_write_queue_len),
         .d_dram_read_queue_len(d_dram_read_queue_len),
+        .d_wbuffer_read_meta_queue_len(d_wbuffer_read_meta_queue_len),
+        .d_wbuffer_read_data_queue_len(d_wbuffer_read_data_queue_len),
+        .d_dram_read_meta_queue_len(d_dram_read_meta_queue_len),
+        .d_dram_read_data_queue_len(d_dram_read_data_queue_len),
+        .d_wr_dram_addr(d_wr_dram_addr),
+        .d_wbuffer_tag_read_en(d_wbuffer_tag_read_en),
+        .d_wbuffer_tag_read_addr(d_wbuffer_tag_read_addr),
+        .d_wr_dram_addr_reg(d_wr_dram_addr_reg),
+        .d_wr_wbuffer_addr_reg(d_wr_wbuffer_addr_reg),
+        .d_wr_valid_reg(d_wr_valid_reg),
+        .d_wr_en(d_wr_en),
+        .d_wbuffer_read_data_valid(d_wbuffer_read_data_valid),
+        .d_wbuffer_read_data_rd(d_wbuffer_read_data_rd),
+        .d_dram_read_data_valid(d_dram_read_data_valid),
+        .d_dram_read_data_rd(d_dram_read_data_rd),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -360,6 +423,8 @@ module traffic_manager #(
         // debug
         .d_decrease_egress_buffer_credit(d_decrease_egress_buffer_credit),
         .d_egress_buffer_balance(d_egress_buffer_balance),
+        .d_sram_voq_depth(d_sram_voq_depth),
+        .d_dram_voq_depth(d_dram_voq_depth),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -442,6 +507,8 @@ module traffic_manager #(
         .d_cell_read_addr(d_cell_prefetch_read_addr),
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
+        .d_dram_read_req_cnt(d_dram_read_req_cnt),
+        .d_dram_read_data_cnt(d_dram_read_data_cnt),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),

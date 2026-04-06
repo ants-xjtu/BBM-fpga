@@ -8,7 +8,7 @@ index_col = "port_tx"                   # 下标列列名
 value_col = "cell_tx"                   # 值列列名 (0/1)
 min_index = 0                           # 下标最小值
 max_index = 7                           # 下标最大值
-max_score = 25                          # 每个下标的最大分数
+max_score = 100                          # 每个下标的最大分数
 # ===========================
 
 

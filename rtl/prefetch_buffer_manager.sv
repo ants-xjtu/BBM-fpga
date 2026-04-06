@@ -25,6 +25,8 @@ module prefetch_buffer_manager #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_next_read_addr,
     output d_cell_rdy_map,
     output reg d_update_map,
+    output [31:0] d_dram_read_req_cnt,
+    output [31:0] d_dram_read_data_cnt,
     // clock and reset
     input clk,
     input rst_n,
@@ -77,6 +79,9 @@ module prefetch_buffer_manager #(
     reg cell_write_en_reg;
     reg cell_read_valid;
     reg cell_rdy_map [0:PREFETCH_BUFFER_SIZE-1];
+    
+    reg [31:0] dram_read_req_cnt_reg;
+    reg [31:0] dram_read_data_cnt_reg;
     // do not need reset
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r1 = 0;
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r2 = 0;
@@ -110,6 +115,25 @@ module prefetch_buffer_manager #(
     wire [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr;
 
     integer i;
+
+    // debug
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_read_req_cnt_reg <= #TCQ 0;
+            dram_read_data_cnt_reg <= #TCQ 0;
+        end
+        else begin
+            if (dram_read_en) begin
+                dram_read_req_cnt_reg <= #TCQ dram_read_req_cnt_reg + 1;
+            end
+
+            if (dram_read_to_tx_in && dram_read_to_tx_rd_in) begin
+                dram_read_data_cnt_reg <= #TCQ dram_read_data_cnt_reg + 1;
+            end
+        end
+    end
+    assign d_dram_read_req_cnt = dram_read_req_cnt_reg;
+    assign d_dram_read_data_cnt = dram_read_data_cnt_reg;
 
     // credit
     always @(*) begin

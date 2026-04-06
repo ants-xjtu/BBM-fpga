@@ -9,6 +9,7 @@ module dram_control_unit #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter BATCH_SIZE = 1,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
+    parameter READ_DATA_FIFO_DEPTH = 64,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
@@ -34,6 +35,21 @@ module dram_control_unit #(
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
     output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output d_wbuffer_tag_read_en,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
+    output d_wr_valid_reg,
+    output d_wr_en,
+    output d_wbuffer_read_data_valid,
+    output d_wbuffer_read_data_rd,
+    output d_dram_read_data_valid,
+    output d_dram_read_data_rd,
     // clock and reset
     input clk,
     input rst_n,
@@ -104,6 +120,13 @@ module dram_control_unit #(
     wire tag_rhs_valid;
     wire [WBUFFER_ADDR_WIDTH-1:0] req_wbuffer_checked;
     wire wbuffer_hit;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_tag_read_addr;
+    wire wbuffer_tag_read_en;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wbuffer_tag_read;
+
+    reg [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr_reg;
+    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr_reg;
+    reg wr_valid_reg;
 
     reg [31:0] wbuffer_hit_cnt; // debug
     
@@ -188,7 +211,7 @@ module dram_control_unit #(
     assign d_tag_lhs_valid = tag_lhs_valid;
     assign d_tag_rhs = tag_rhs;
     assign d_tag_rhs_valid = tag_rhs_valid;
-    assign d_sched_wbuffer_addr = req_sched_wbuffer_addr;
+    assign d_sched_wbuffer_addr = req_sched_wbuffer_addr_reg;
     assign d_req_sched_valid = req_sched_valid;
     assign d_wbuffer_read_en = wbuffer_read_en;
     assign d_req_sched_type = req_sched_type;
@@ -197,6 +220,17 @@ module dram_control_unit #(
     assign d_wr_wbuffer_addr = wr_wbuffer_addr;
     assign d_alloc_wbuffer = alloc_wbuffer;
     assign d_wbuffer_hit_cnt = wbuffer_hit_cnt;
+    assign d_wr_dram_addr = wr_dram_addr;
+    assign d_wbuffer_tag_read_en = wbuffer_tag_read_en;
+    assign d_wbuffer_tag_read_addr = wbuffer_tag_read_addr;
+    assign d_wr_dram_addr_reg = wr_dram_addr_reg;
+    assign d_wr_wbuffer_addr_reg = wr_wbuffer_addr_reg;
+    assign d_wr_valid_reg = wr_valid_reg;
+    assign d_wr_en = wr_en;
+    assign d_wbuffer_read_data_valid = read_data_wbuffer_valid;
+    assign d_wbuffer_read_data_rd = read_data_wbuffer_rd;
+    assign d_dram_read_data_valid = read_data_dram_valid;
+    assign d_dram_read_data_rd = read_data_dram_rd;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -290,7 +324,7 @@ module dram_control_unit #(
 
     fwft_fifo #(
         .DATA_WIDTH(DRAM_WRITE_REQ_WIDTH),
-        .DEPTH(WBUFFER_TOTAL_SIZE * 2),
+        .DEPTH(WBUFFER_TOTAL_SIZE << 1),
         .TCQ(TCQ)
     ) fwft_fifo_dram_write_req_i (
         .clk(clk),
@@ -365,19 +399,30 @@ module dram_control_unit #(
         .wr_tag_addr(wr_wbuffer_addr),
         .wr_tag_en(wr_en),
         // read tag
-        .rd_tag_addr(req_sched_wbuffer_addr),
-        .tag_out(tag_lhs),
-        .rd_tag_en(req_sched_valid & req_sched_rd)
+        .rd_tag_addr(wbuffer_tag_read_addr),
+        .tag_out(wbuffer_tag_read),
+        .rd_tag_en(wbuffer_tag_read_en)
     );
+
+    assign wbuffer_tag_read_en = (req_sched_rd) ? req_sched_valid : req_sched_valid_reg;
+    assign wbuffer_tag_read_addr = (req_sched_rd) ? req_sched_wbuffer_addr : req_sched_wbuffer_addr_reg;
+    assign tag_lhs = ((wr_wbuffer_addr_reg == req_sched_wbuffer_addr_reg) && wr_valid_reg) ? wr_dram_addr_reg : wbuffer_tag_read;
 
     // wbuffer valid map
     always @(posedge clk) begin
         if (~rst_n) begin
             wbuffer_valid_map <= #TCQ 0;
+            wr_valid_reg <= #TCQ 0;
         end
         else begin
             if (wr_en) begin
                 wbuffer_valid_map[wr_wbuffer_addr] <= #TCQ 1;
+                wr_valid_reg <= #TCQ 1;
+                wr_dram_addr_reg <= #TCQ wr_dram_addr;
+                wr_wbuffer_addr_reg <= #TCQ wr_wbuffer_addr;
+            end
+            else begin
+                wr_valid_reg <= #TCQ 0;
             end
 
             if (wbuffer_hit) begin
@@ -476,7 +521,7 @@ module dram_control_unit #(
 
     fwft_fifo #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
-        .DEPTH(WBUFFER_TOTAL_SIZE),
+        .DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) dram_read_data_fifo_i (
         .clk(clk),
@@ -486,7 +531,8 @@ module dram_control_unit #(
         .wdata_rd(rdata_in_rd),
         .rdata_rd(read_data_fifo_dram_rdata_rd),
         .rdata(read_data_fifo_dram_rdata),
-        .rdata_valid(read_data_fifo_dram_rdata_valid)
+        .rdata_valid(read_data_fifo_dram_rdata_valid),
+        .current_depth(d_dram_read_data_queue_len)
     );
 
     fwft_fifo #(
@@ -501,7 +547,8 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(read_meta_fifo_dram_rdata_rd),
         .rdata(read_meta_fifo_dram_rdata),
-        .rdata_valid(read_meta_fifo_dram_rdata_valid)
+        .rdata_valid(read_meta_fifo_dram_rdata_valid),
+        .current_depth(d_dram_read_meta_queue_len)
     );
 
     fwft_fifo #(
@@ -516,7 +563,8 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(read_data_fifo_wbuffer_rdata_rd),
         .rdata(read_data_fifo_wbuffer_rdata),
-        .rdata_valid(read_data_fifo_wbuffer_rdata_valid)
+        .rdata_valid(read_data_fifo_wbuffer_rdata_valid),
+        .current_depth(d_wbuffer_read_data_queue_len)
     );
 
     fwft_fifo #(
@@ -531,7 +579,8 @@ module dram_control_unit #(
         .wdata_rd(),
         .rdata_rd(read_meta_fifo_wbuffer_rdata_rd),
         .rdata(read_meta_fifo_wbuffer_rdata),
-        .rdata_valid(read_meta_fifo_wbuffer_rdata_valid)
+        .rdata_valid(read_meta_fifo_wbuffer_rdata_valid),
+        .current_depth(d_wbuffer_read_meta_queue_len)
     );
 
     // read meta data enqueue

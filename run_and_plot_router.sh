@@ -11,7 +11,7 @@ res_dir="res/${input}"
 
 # clear old data
 rm -f *.csv
-rm -f res/ila_raw_*.csv
+rm -f res/*.csv
 rm -rf "${res_dir}"
 mkdir -p "${res_dir}"
 
@@ -19,69 +19,370 @@ mkdir -p "${res_dir}"
 echo "start programing and testing on FPGA..."
 vivado -mode batch -source hbswitch_dbg.tcl
 
-python scripts/merge.py -i "res/ila_raw_" -o "${res_dir}/ila_raw.csv"
+mv res/*.csv "${res_dir}"
 
-# data preprocess
-echo "preprocessing raw ila data..."
+python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"
+
 python scripts/data_preprocess.py -i "${res_dir}/ila_raw.csv" -o "${res_dir}"
 
 # compute port throughput
 echo "computing port throughput..."
 python scripts/port_throughput.py -i "${res_dir}/port.csv" -o "${res_dir}"
 
-# plot port throughput
-echo "plot throughput for each port..."
+# plot port 0
+echo "plot port 0 throughput..."
 python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -x "time" \
-    -y "port_0" "port_1" "port_2" "port_3" "port_4" "port_5" "port_6" "port_7" \
+    -y "port_0" \
     -t "port throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
     --ylim 0 110 \
-    -o "${res_dir}/port_throughput.png"
+    -o "${res_dir}/port_0_throughput.png"
 
-# plot sram voq len
-echo "plot sram voq len for each voq..."
+echo "plot port 0 voq stats..."
 python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
     -x "Sample in Buffer" \
-    -y "sram_voq_len_0" "sram_voq_len_1" "sram_voq_len_2" "sram_voq_len_3" "sram_voq_len_4" "sram_voq_len_5" "sram_voq_len_6" "sram_voq_len_7" \
+    -y "sram_voq_len_0" \
     -t "sram voq length vs time" \
     -xl "clks" \
     -yl "num of cells" \
-    -o "${res_dir}/sram_voq_len.png"
+    -o "${res_dir}/sram_voq_len_port_0.png"
 
-# plot dram voq len
-echo "plot dram voq len for each voq..."
-python  scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
     -x "Sample in Buffer" \
-    -y "dram_voq_len_0" "dram_voq_len_1" "dram_voq_len_2" "dram_voq_len_3" "dram_voq_len_4" "dram_voq_len_5" "dram_voq_len_6" "dram_voq_len_7" \
+    -y "dram_voq_len_0" \
     -t "dram voq length vs time" \
     -xl "clks" \
     -yl "num of cells" \
-    -o "${res_dir}/dram_voq_len.png"
+    -o "${res_dir}/dram_voq_len_port_0.png"
 
-# plot voq len
-echo "plot voq len for each voq..."
-python  scripts/draw.py -i "${res_dir}/voq_len.csv" \
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
     -x "Sample in Buffer" \
-    -y "voq_len_0" "voq_len_1" "voq_len_2" "voq_len_3" "voq_len_4" "voq_len_5" "voq_len_6" "voq_len_7" \
+    -y "voq_len_0" \
     -t "voq length vs time" \
     -xl "clks" \
     -yl "num of cells" \
-    -o "${res_dir}/voq_len.png"
+    -o "${res_dir}/voq_len_port_0.png"
 
-# plot dropped pkt
-echo "plot dropped pkts for each voq..."
-python  scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
     -x "Sample in Buffer" \
-    -y "dropped_pkt_0" "dropped_pkt_1" "dropped_pkt_2" "dropped_pkt_3" "dropped_pkt_4" "dropped_pkt_5" "dropped_pkt_6" "dropped_pkt_7" \
+    -y "dropped_pkt_0" \
     -t "dropped pkts vs time" \
     -xl "clks" \
     -yl "num of packets" \
-    -o "${res_dir}/dropped_pkts.png"
+    -o "${res_dir}/dropped_pkts_port_0.png"
 
-# plot global packet statistics
-echo "plot global packet statistics..."
+# plot port 1
+echo "plot port 1 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_1" \
+    -t "port 1 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_1_throughput.png"
+
+echo "plot port 1 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_1" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_1.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_1" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_1.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_1" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_1.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_1" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_1.png"
+
+# plot port 2
+echo "plot port 2 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_2" \
+    -t "port 2 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_2_throughput.png"
+
+echo "plot port 2 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_2" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_2.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_2" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_2.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_2" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_2.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_2" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_2.png"
+
+# plot port 3
+echo "plot port 3 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_3" \
+    -t "port 3 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_3_throughput.png"
+
+echo "plot port 3 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_3" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_3.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_3" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_3.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_3" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_3.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_3" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_3.png"
+
+# plot port 4
+echo "plot port 4 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_4" \
+    -t "port 4 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_4_throughput.png"
+
+echo "plot port 4 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_4" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_4.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_4" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_4.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_4" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_4.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_4" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_4.png"
+
+# plot port 5
+echo "plot port 5 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_5" \
+    -t "port 5 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_5_throughput.png"
+
+echo "plot port 5 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_5" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_5.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_5" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_5.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_5" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_5.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_5" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_5.png"
+
+# plot port 6
+echo "plot port 6 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_6" \
+    -t "port 6 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_6_throughput.png"
+
+echo "plot port 6 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_6" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_6.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_6" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_6.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_6" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_6.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_6" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_6.png"
+
+# plot port 7
+echo "plot port 7 throughput..."
+python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
+    -x "time" \
+    -y "port_7" \
+    -t "port 7 throughtput vs time" \
+    -xl "time (us)" \
+    -yl "port throughput (Gbps)" \
+    --ylim 0 110 \
+    -o "${res_dir}/port_7_throughput.png"
+
+echo "plot port 7 voq stats..."
+python scripts/draw.py -i "${res_dir}/sram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "sram_voq_len_7" \
+    -t "sram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/sram_voq_len_port_7.png"
+
+python scripts/draw.py -i "${res_dir}/dram_voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_voq_len_7" \
+    -t "dram voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_voq_len_port_7.png"
+
+python scripts/draw.py -i "${res_dir}/voq_len.csv" \
+    -x "Sample in Buffer" \
+    -y "voq_len_7" \
+    -t "voq length vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/voq_len_port_7.png"
+
+python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
+    -x "Sample in Buffer" \
+    -y "dropped_pkt_7" \
+    -t "dropped pkts vs time" \
+    -xl "clks" \
+    -yl "num of packets" \
+    -o "${res_dir}/dropped_pkts_port_7.png"
+
+# plot tm statistics
+echo "plot tm statistics..."
 python  scripts/draw.py -i "${res_dir}/global_pkt_stats.csv" \
     -x "Sample in Buffer" \
     -y "total_pkt" "accepted_pkt" "total_dropped_pkt" \
@@ -90,8 +391,6 @@ python  scripts/draw.py -i "${res_dir}/global_pkt_stats.csv" \
     -yl "num of packets" \
     -o "${res_dir}/global_pkt_stats.png"
 
-# plot global buffer statistics
-echo "plot global buffer statistics..."
 python  scripts/draw.py -i "${res_dir}/global_buffer_stats.csv" \
     -x "Sample in Buffer" \
     -y "free_sram_cells" \
@@ -101,8 +400,6 @@ python  scripts/draw.py -i "${res_dir}/global_buffer_stats.csv" \
     --ylim 0 4200 \
     -o "${res_dir}/global_buffer_stats.png"
 
-# plot write buffer statistics
-echo "plot write buffer statistics..."
 python  scripts/draw.py -i "${res_dir}/wbuffer_usage.csv" \
     -x "Sample in Buffer" \
     -y "wbuffer_usage" \
@@ -110,5 +407,6 @@ python  scripts/draw.py -i "${res_dir}/wbuffer_usage.csv" \
     -xl "clks" \
     -yl "num of cells" \
     -o "${res_dir}/wbuffer_usage.png"
+
 
 

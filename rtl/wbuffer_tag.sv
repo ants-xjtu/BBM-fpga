@@ -18,7 +18,7 @@ module wbuffer_tag #(
     input rd_tag_en
 );
 
-    localparam BRAM_ADDR_WIDTH = 7;
+    localparam BRAM_ADDR_WIDTH = 8;
     localparam BRAM_DATA_WIDTH = 23;
 
     wire [BRAM_ADDR_WIDTH-1:0] b_wr_addr;

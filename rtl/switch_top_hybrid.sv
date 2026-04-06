@@ -48,7 +48,6 @@ module switch_top_hybrid #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr,
     output d_cell_rdy_map,
     output d_update_map,
-    output d_dram_write_en,
     output d_wbuffer_hit,
     output d_req_checked_valid,
     output d_req_checked_type,
@@ -65,6 +64,31 @@ module switch_top_hybrid #(
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
     output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
+    output [31:0] d_dram_read_req_cnt,
+    output [31:0] d_dram_read_data_cnt,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_req,
+    output [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_return,
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
+    output [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] d_dram_voq_depth [0:PORT_NUM-1],
+    output [PORT_WIDTH-1:0] d_dram_enqueue_port,
+    output [PORT_WIDTH-1:0] d_dram_dequeue_port,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output d_wbuffer_tag_read_en,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
+    output d_wr_valid_reg,
+    output d_wr_en,
+    output d_dram_write_en,
+    output d_dram_read_en,
+    output d_wbuffer_read_data_valid,
+    output d_wbuffer_read_data_rd,
+    output d_dram_read_data_valid,
+    output d_dram_read_data_rd,
     // clock and reset
     input HBM_REF_CLK_0,
     input APB_0_PCLK,
@@ -110,6 +134,8 @@ module switch_top_hybrid #(
     output dram_req_rd_out, // req rdy in
     output dram_write_data_valid_out, // wdata valid in
     output dram_write_data_rd_out, // wdata rdy in
+    output sram_write_en_out,
+    output sram_read_en_out,
 
     output wdata_valid [0:AXI_PORT_NUM-1],
     output wdata_rdy [0:AXI_PORT_NUM-1],
@@ -177,13 +203,13 @@ module switch_top_hybrid #(
     wire sram_write_en_in;
     wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr_in;
     wire [CELL_DATA_WIDTH-1:0] sram_write_data_in;
-    wire sram_write_en_out;
+    // wire sram_write_en_out;
     wire [SRAM_ADDR_WIDTH-1:0] sram_write_addr_out;
     wire [CELL_DATA_WIDTH-1:0] sram_write_data_out;
     // sram read req
     wire sram_read_en_in;
     wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr_in;
-    wire sram_read_en_out;
+    // wire sram_read_en_out;
     wire [SRAM_ADDR_WIDTH-1:0] sram_read_addr_out;
     // sram read data
     wire sram_read_data_valid_in;
@@ -245,7 +271,6 @@ module switch_top_hybrid #(
         .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
-        .d_dram_write_en(d_dram_write_en),
         .d_req_checked_valid(d_req_checked_valid),
         .d_req_checked_type(d_req_checked_type),
         .d_wbuffer_hit(d_wbuffer_hit),
@@ -262,6 +287,31 @@ module switch_top_hybrid #(
         .d_wbuffer_read_queue_len(d_wbuffer_read_queue_len),
         .d_dram_write_queue_len(d_dram_write_queue_len),
         .d_dram_read_queue_len(d_dram_read_queue_len),
+        .d_wbuffer_read_meta_queue_len(d_wbuffer_read_meta_queue_len),
+        .d_wbuffer_read_data_queue_len(d_wbuffer_read_data_queue_len),
+        .d_dram_read_meta_queue_len(d_dram_read_meta_queue_len),
+        .d_dram_read_data_queue_len(d_dram_read_data_queue_len),
+        .d_dram_read_req_cnt(d_dram_read_req_cnt),
+        .d_dram_read_data_cnt(d_dram_read_data_cnt),
+        .d_prefetch_addr_req(d_prefetch_addr_req),
+        .d_prefetch_addr_return(d_prefetch_addr_return),
+        .d_sram_voq_depth(d_sram_voq_depth),
+        .d_dram_voq_depth(d_dram_voq_depth),
+        .d_dram_enqueue_port(d_dram_enqueue_port),
+        .d_dram_dequeue_port(d_dram_dequeue_port),
+        .d_wr_dram_addr(d_wr_dram_addr),
+        .d_wbuffer_tag_read_en(d_wbuffer_tag_read_en),
+        .d_wbuffer_tag_read_addr(d_wbuffer_tag_read_addr),
+        .d_wr_dram_addr_reg(d_wr_dram_addr_reg),
+        .d_wr_wbuffer_addr_reg(d_wr_wbuffer_addr_reg),
+        .d_wr_valid_reg(d_wr_valid_reg),
+        .d_wr_en(wr_en),
+        .d_dram_read_en(d_dram_read_en),
+        .d_dram_write_en(d_dram_write_en),
+        .d_wbuffer_read_data_valid(d_wbuffer_read_data_valid),
+        .d_wbuffer_read_data_rd(d_wbuffer_read_data_rd),
+        .d_dram_read_data_valid(d_dram_read_data_valid),
+        .d_dram_read_data_rd(d_dram_read_data_rd),
         // clock and reset
         .clk(clk),
         .rst_n(rst_tm_r2_n),
