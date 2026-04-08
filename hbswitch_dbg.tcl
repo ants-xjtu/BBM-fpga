@@ -75,14 +75,14 @@ set map(63) "req_checked_valid"
 set trace_admin false
 set trace_port_tx true
 set trace_tm true
-set trace_port_0 false
+set trace_port_0 true
 set trace_port_1 true
-set trace_port_2 false
-set trace_port_3 false
-set trace_port_4 false
-set trace_port_5 false
-set trace_port_6 false
-set trace_port_7 false
+set trace_port_2 true
+set trace_port_3 true
+set trace_port_4 true
+set trace_port_5 true
+set trace_port_6 true
+set trace_port_7 true
 set trace_debug true
 set trace_default false
 set trace_buffer true
@@ -953,7 +953,7 @@ if {$trace_port_7} {
     }
 }
 
-# hbm
+# trace buffer
 if {$trace_buffer} {
     for {set a 51} {$a < 52} {incr a} {
         # Program and Refresh

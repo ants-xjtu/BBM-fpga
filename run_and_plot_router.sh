@@ -12,22 +12,33 @@ res_dir="res/${input}"
 # clear old data
 rm -f *.csv
 rm -f res/*.csv
-rm -rf "${res_dir}"
-mkdir -p "${res_dir}"
+# rm -rf "${res_dir}"
+# mkdir -p "${res_dir}"
 
 # running
 echo "start programing and testing on FPGA..."
-vivado -mode batch -source hbswitch_dbg.tcl
+# vivado -mode batch -source hbswitch_dbg.tcl
 
-mv res/*.csv "${res_dir}"
+# mv res/*.csv "${res_dir}"
 
-python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"
+# python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"
+
+# if python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"; then
+#     find "${res_dir}" -maxdepth 1 -type f -name "*.csv" ! -path "${res_dir}/ila_raw.csv" -delete
+# else
+#     echo "merge failed, keep original csv files"
+#     exit 1
+# fi
 
 python scripts/data_preprocess.py -i "${res_dir}/ila_raw.csv" -o "${res_dir}"
 
 # compute port throughput
 echo "computing port throughput..."
 python scripts/port_throughput.py -i "${res_dir}/port.csv" -o "${res_dir}"
+
+# compute buffer throughput
+echo "computing buffer throughput..."
+python scripts/buffer_throughput.py -i "${res_dir}/buffer_throughput.csv" -o "${res_dir}"
 
 # plot port 0
 echo "plot port 0 throughput..."
@@ -408,5 +419,75 @@ python  scripts/draw.py -i "${res_dir}/wbuffer_usage.csv" \
     -yl "num of cells" \
     -o "${res_dir}/wbuffer_usage.png"
 
+# plot buffer throughput
+echo "plot sram write throughput..."
+python  scripts/draw.py -i "${res_dir}/sram_write_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "sram write throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/sram_write_throughput.png"
 
+echo "plot sram read throughput..."
+python  scripts/draw.py -i "${res_dir}/sram_read_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "sram read throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/sram_read_throughput.png"
 
+echo "plot dram write throughput..."
+python  scripts/draw.py -i "${res_dir}/dram_write_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "dram write throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/dram_write_throughput.png"
+
+echo "plot dram total throughput..."
+python  scripts/draw.py -i "${res_dir}/dram_total_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "dram total throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/dram_total_throughput.png"
+
+echo "plot wbuffer read throughput..."
+python  scripts/draw.py -i "${res_dir}/wbuffer_read_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "wbuffer read throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/wbuffer_read_throughput.png"
+
+echo "plot dram read throughput..."
+python  scripts/draw.py -i "${res_dir}/dram_read_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "dram read throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/dram_read_throughput.png"
+
+echo "plot tm dram write throughput..."
+python  scripts/draw.py -i "${res_dir}/tm_dram_write_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "tm dram write throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/tm_dram_write_throughput.png"
+
+echo "plot tm dram read throughput..."
+python  scripts/draw.py -i "${res_dir}/tm_dram_read_throughput.csv" \
+    -x "time" \
+    -y "throughput_gbps" \
+    -t "tm dram read throughtput vs time" \
+    -xl "time (us)" \
+    -yl "throughput (Gbps)" \
+    -o "${res_dir}/tm_dram_read_throughput.png"

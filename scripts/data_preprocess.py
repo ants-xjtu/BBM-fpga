@@ -23,7 +23,8 @@ def strip_brackets(col: str) -> str:
 def process_ila_prefix_extract(
     input_csv,
     output_csv="extracted.csv",
-    prefixes=None
+    prefixes=None,
+    convert_hex=True
 ):
     if prefixes is None or len(prefixes) == 0:
         raise ValueError("必须指定 prefix 列名前缀列表")
@@ -64,24 +65,30 @@ def process_ila_prefix_extract(
     sub_df.columns = cleaned_cols
 
     def convert_hex_column(series):
-        return series.apply(lambda x: int(str(x).strip().replace("0x", ""), 16)
-                            if isinstance(x, str) and
-                               all(ch in "0123456789abcdefABCDEF" for ch in str(x).replace("0x",""))
-                            else x)
+        return series.apply(
+            lambda x: int(str(x).strip().replace("0x", ""), 16)
+            if isinstance(x, str) and
+               all(ch in "0123456789abcdefABCDEF" for ch in str(x).strip().replace("0x", ""))
+            else x
+        )
 
-    for col in cleaned_cols:
-        sub_df[col] = convert_hex_column(sub_df[col])
+    # --------------------------------------------------------
+    # 4. 按需转换 16 进制字符串
+    # --------------------------------------------------------
+    if convert_hex:
+        for col in cleaned_cols:
+            sub_df[col] = convert_hex_column(sub_df[col])
 
     # -------- 自动创建输出目录 ----------
     ensure_dir_exists(output_csv)
 
     # --------------------------------------------------------
-    # 4. 导出 CSV
+    # 5. 导出 CSV
     # --------------------------------------------------------
     sub_df.to_csv(output_csv, index=False)
     print(f"[OK] 已导出匹配前缀的所有列到: {output_csv}")
     print(f"[INFO] 共导出列数: {len(cleaned_cols)}")
-
+    print(f"[INFO] 是否进行16进制转换: {convert_hex}")
 
 # -------------------------------
 #            CLI 部分
@@ -173,6 +180,15 @@ if __name__ == "__main__":
         input_csv=args.input,
         output_csv=f"{args.output}/wbuffer_usage.csv",
         prefixes=["Sample in Buffer", "wbuffer_usage"]
+    )
+
+    # buffer throughput
+    print("start processing buffer throughtput...")
+    process_ila_prefix_extract(
+        input_csv=args.input,
+        output_csv=f"{args.output}/buffer_throughput.csv",
+        prefixes=["Sample in Buffer", "buffer_throughput"],
+        convert_hex=False
     )
 
 
