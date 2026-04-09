@@ -113,6 +113,7 @@ module queue_manager #(
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) unified_queue_manager_i (
         // clock and reset

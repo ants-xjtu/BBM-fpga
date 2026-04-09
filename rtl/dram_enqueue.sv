@@ -9,7 +9,8 @@ module dram_enqueue #(
     parameter WBUFFER_ADDR_WIDTH = 7,
     parameter PACKED_CELL_NUM = 16,
     localparam PD_META_WIDTH = PORT_WIDTH + CELL_NUM_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 ) (
     // clock and reset
     input clk,
@@ -36,7 +37,9 @@ module dram_enqueue #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
     output [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // start signal
-    output reg running // need reset
+    output reg running, // need reset
+    input [RANK_WIDTH-1:0] current_rank,
+    output [RANK_WIDTH-1:0] next_rank
 );
 
     // internal reg
@@ -67,6 +70,7 @@ module dram_enqueue #(
     assign dram_enqueue_port = dram_enqueue_port_reg;
     assign dram_enqueue_bucket = next_dram_bucket_addr_reg;
     assign dram_enqueue_wbuffer = dram_enqueue_wbuffer_reg;
+    assign next_rank = current_rank;
 
     integer i;
     always @(posedge clk) begin
