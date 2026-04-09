@@ -2,7 +2,6 @@
 
 module req2axi #(
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address per port, 28 bits = 256MB per port
-    parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_LENGTH = 4, // burst length (arlen/awlen), [0, 15]
     parameter BURST_SIZE = 5, // burst size (awsize/arsize), fixed 32 for HBM IP, i.e. 5 bits for 32
     parameter STACK_WIDTH = 1, // number of HBM stacks
@@ -10,7 +9,7 @@ module req2axi #(
     parameter ENGINE_ID = 0, // identify axi ports
     parameter STACK_ID = 0, // identify stack
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH, // lower 5 bits of address is always 0, due to HBM burst size (32B)
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter TCQ = 1
 )(
     // clock and reset

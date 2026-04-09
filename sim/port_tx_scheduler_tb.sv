@@ -4,11 +4,12 @@ module port_tx_scheduler_tb (
 
 );
     
-    parameter PD_WIDTH = 40;
-    parameter PORT_WIDTH = 4;
+    parameter PD_WIDTH = 32;
+    parameter PORT_WIDTH = 3;
     parameter PORT_NUM = 4;
+    parameter PD_CELL_NUM = 4;
     parameter CELL_NUM_WIDTH = 5;
-    parameter PREFETCH_ADDR_WIDTH = 10;
+    parameter PREFETCH_ADDR_WIDTH = 9;
     parameter string PORT_RATE = "200G";
     localparam PREFETCH_BUFFER_SIZE = 1 << PREFETCH_ADDR_WIDTH;
 
@@ -58,6 +59,7 @@ module port_tx_scheduler_tb (
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE(PORT_RATE)
     ) UUT (
         // clock and reset

@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 module dram_bucket_list #(
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -45,9 +45,9 @@ module dram_bucket_list #(
 
     assign next_dram_bucket_addr = b_next_dram_bucket_addr_r3;
     assign b_dram_bucket_addr_returned = dram_bucket_addr_returned;
-    assign b_free_w_data = (running) ? b_dram_bucket_addr_returned : b_rst_data;
-    assign b_free_w_addr = (running) ? b_dram_bucket_addr_tail : b_rst_addr;
-    assign b_free_w_en = (running) ? free_en : 1'b1;
+    assign b_free_w_data = (state == RST) ? b_rst_data : b_dram_bucket_addr_returned;
+    assign b_free_w_addr = (state == RST) ? b_rst_addr : b_dram_bucket_addr_tail;
+    assign b_free_w_en = (state == RST) ? 1'b1 : free_en;
 
     // debug
     assign d_dram_bucket_addr_tail = b_dram_bucket_addr_tail;

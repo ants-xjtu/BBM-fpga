@@ -5,7 +5,6 @@ module dram_enqueue_tb #(
 );
     
     parameter CELL_DATA_WIDTH = 8;
-    parameter PORT_NUM = 4;
     parameter PORT_WIDTH = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
@@ -23,25 +22,29 @@ module dram_enqueue_tb #(
     // dram bucket addr alloc
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
     wire alloc_dram_bucket;
+    // wbuffer alloc
+    reg [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
+    wire alloc_wbuffer;
     // data to wbuffer
     wire [CELL_DATA_WIDTH-1:0] cell_write_out;
     wire wr_en;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
     // dram enqueue
-    reg dram_enqueue_in;
     wire dram_enqueue;
     wire [PORT_WIDTH-1:0] dram_enqueue_port;
     wire [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket;
+    wire [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer;
     // start signal
     wire running;
 
     dram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-        .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM)
     ) UUT (
@@ -55,16 +58,20 @@ module dram_enqueue_tb #(
         // dram bucket addr alloc
         .next_dram_bucket_addr(next_dram_bucket_addr),
         .alloc_dram_bucket(alloc_dram_bucket),
+        // wbuffer alloc
+        .next_wbuffer_addr(next_wbuffer_addr),
+        .alloc_wbuffer(alloc_wbuffer),
         // data to wbuffer
         .cell_write_out(cell_write_out),
         .wr_en(wr_en),
         .wr_dram_addr(wr_dram_addr),
+        .wr_wbuffer_addr(wr_wbuffer_addr),
         // dram enqueue
-        .dram_enqueue_in(dram_enqueue_in),
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // start signal
         .running(running)
     );
@@ -99,15 +106,25 @@ module dram_enqueue_tb #(
         $dumpvars(0, dram_enqueue_tb);
     end
 
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            next_wbuffer_addr <= 0;
+        end
+        else begin
+            if (alloc_wbuffer) begin
+                next_wbuffer_addr <= next_wbuffer_addr + 1;
+            end
+        end
+    end
+
     initial begin
         rst_n = 0;
         dram_write_en = 0;
-        dram_enqueue_in = 0;
 
         #11;
         rst_n = 1;
 
-        #200;
+        #10;
         fork
             // cell in
             begin
@@ -137,17 +154,6 @@ module dram_enqueue_tb #(
                     #10;
                 end
                 dram_write_en = 0;
-            end
-
-            // dram enqueue
-            begin
-                #160;
-                repeat(4) begin
-                    dram_enqueue_in = 1;
-                    #10;
-                    dram_enqueue_in = 0;
-                    #100;
-                end
             end
         join
     end

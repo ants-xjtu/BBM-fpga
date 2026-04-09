@@ -13,9 +13,7 @@ module buffer_manager_tb (
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter WBUFFER_ADDR_WIDTH = 3;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_TYPE_WIDTH = 1;
     parameter PREFETCH_ADDR_WIDTH = 8;
-    parameter CELL_ID_WIDTH = 8;
     parameter SRAM_READ_REQ_FIFO_DEPTH = 64;
     parameter RBUFFER_FIFO_DEPTH = 16;
     parameter DRAM_READ_REQ_FIFO_DEPTH = 64;
@@ -26,8 +24,8 @@ module buffer_manager_tb (
     parameter STOP_EVICT_TH = 1; // num of cells
     parameter PACKED_CELL_NUM = 6;
     parameter AQM_DROP_TH = 6;
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
 
     // clock and reset
     reg clk;
@@ -50,7 +48,6 @@ module buffer_manager_tb (
     reg [PORT_WIDTH-1:0] sram_dequeue_tx_port_in;
     reg [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in;
     reg [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_in;
-    reg [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in;
     reg sram_read_to_tx_first_in;
     reg sram_dequeue_tx_in;
     // sram dequeue to dram
@@ -65,12 +62,13 @@ module buffer_manager_tb (
     wire [PORT_WIDTH-1:0] dram_enqueue_port;
     wire [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket;
+    wire [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer;
     // dram dequeue
     reg dram_read_en;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket;
     reg [PORT_WIDTH-1:0] dram_dequeue_port;
     reg [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
-    reg [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
+    reg [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     // interface of dram
     wire [CELL_DATA_WIDTH-1:0] wdata_out;
     wire wdata_valid_out;
@@ -133,9 +131,7 @@ module buffer_manager_tb (
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
@@ -168,7 +164,6 @@ module buffer_manager_tb (
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
         .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer_in),
-        .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
         // sram dequeue to dram
@@ -183,12 +178,13 @@ module buffer_manager_tb (
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_read_en(dram_read_en),
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // interface of dram
         .wdata_out(wdata_out),
         .wdata_valid_out(wdata_valid_out),
@@ -312,7 +308,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 0;
                 sram_dequeue_tx_start_buffer_in = 0;
                 sram_dequeue_tx_prefetch_buffer_in = 0;
-                sram_dequeue_tx_cell_id_in = 0;
                 sram_read_to_tx_first_in = 1;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -320,7 +315,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 0;
                 sram_dequeue_tx_start_buffer_in = 0;
                 sram_dequeue_tx_prefetch_buffer_in = 1;
-                sram_dequeue_tx_cell_id_in = 1;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -328,7 +322,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 0;
                 sram_dequeue_tx_start_buffer_in = 0;
                 sram_dequeue_tx_prefetch_buffer_in = 2;
-                sram_dequeue_tx_cell_id_in = 2;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 1;
                 // pd 2, port 1
@@ -337,7 +330,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 1;
                 sram_dequeue_tx_start_buffer_in = 3;
                 sram_dequeue_tx_prefetch_buffer_in = 3;
-                sram_dequeue_tx_cell_id_in = 3;
                 sram_read_to_tx_first_in = 1;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -345,7 +337,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 1;
                 sram_dequeue_tx_start_buffer_in = 3;
                 sram_dequeue_tx_prefetch_buffer_in = 4;
-                sram_dequeue_tx_cell_id_in = 4;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -353,7 +344,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 1;
                 sram_dequeue_tx_start_buffer_in = 3;
                 sram_dequeue_tx_prefetch_buffer_in = 5;
-                sram_dequeue_tx_cell_id_in = 5;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 1;
                 // pd 3, port 2
@@ -362,7 +352,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 2;
                 sram_dequeue_tx_start_buffer_in = 6;
                 sram_dequeue_tx_prefetch_buffer_in = 6;
-                sram_dequeue_tx_cell_id_in = 6;
                 sram_read_to_tx_first_in = 1;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -370,7 +359,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 2;
                 sram_dequeue_tx_start_buffer_in = 6;
                 sram_dequeue_tx_prefetch_buffer_in = 7;
-                sram_dequeue_tx_cell_id_in = 7;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -378,7 +366,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 2;
                 sram_dequeue_tx_start_buffer_in = 6;
                 sram_dequeue_tx_prefetch_buffer_in = 8;
-                sram_dequeue_tx_cell_id_in = 8;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 1;
                 // pd 4, port 3
@@ -387,7 +374,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 3;
                 sram_dequeue_tx_start_buffer_in = 9;
                 sram_dequeue_tx_prefetch_buffer_in = 9;
-                sram_dequeue_tx_cell_id_in = 9;
                 sram_read_to_tx_first_in = 1;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -395,7 +381,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 3;
                 sram_dequeue_tx_start_buffer_in = 9;
                 sram_dequeue_tx_prefetch_buffer_in = 10;
-                sram_dequeue_tx_cell_id_in = 10;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -403,7 +388,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 3;
                 sram_dequeue_tx_start_buffer_in = 9;
                 sram_dequeue_tx_prefetch_buffer_in = 11;
-                sram_dequeue_tx_cell_id_in = 11;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 1;
                 #10;
@@ -416,7 +400,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 1;
                 sram_dequeue_tx_start_buffer_in = 12;
                 sram_dequeue_tx_prefetch_buffer_in = 12;
-                sram_dequeue_tx_cell_id_in = 12;
                 sram_read_to_tx_first_in = 1;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -424,7 +407,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 1;
                 sram_dequeue_tx_start_buffer_in = 12;
                 sram_dequeue_tx_prefetch_buffer_in = 13;
-                sram_dequeue_tx_cell_id_in = 13;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 0;
                 #10;
@@ -432,7 +414,6 @@ module buffer_manager_tb (
                 sram_dequeue_tx_port_in = 1;
                 sram_dequeue_tx_start_buffer_in = 12;
                 sram_dequeue_tx_prefetch_buffer_in = 14;
-                sram_dequeue_tx_cell_id_in = 14;
                 sram_read_to_tx_first_in = 0;
                 sram_dequeue_tx_in = 1;
                 #10;
@@ -536,24 +517,23 @@ module buffer_manager_tb (
                 dram_dequeue_bucket = 0;
                 dram_dequeue_port = 1;
                 dram_dequeue_prefetch_buffer = 24;
-                dram_dequeue_cell_id = 24;
+                dram_dequeue_wbuffer = 0;
                 #10;
                 repeat (PACKED_CELL_NUM-1) begin
                     dram_read_en = 1;
                     dram_dequeue_bucket = 0;
                     dram_dequeue_port = 1;
                     dram_dequeue_prefetch_buffer += 1;
-                    dram_dequeue_cell_id += 1;
                     #10;
                 end
                 dram_read_en = 0;
                 #90;
+                dram_dequeue_wbuffer = PACKED_CELL_NUM;
                 repeat (PACKED_CELL_NUM) begin
                     dram_read_en = 1;
                     dram_dequeue_bucket = 1;
                     dram_dequeue_port = 1;
                     dram_dequeue_prefetch_buffer += 1;
-                    dram_dequeue_cell_id += 1;
                     #10;
                 end
                 dram_read_en = 0;

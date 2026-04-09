@@ -1,10 +1,10 @@
 `timescale 1ns / 1ps
 
 module port_tx_queue_manager #(
-    parameter PD_WIDTH = 40,
-    parameter PORT_WIDTH = 4,
-    parameter PORT_NUM = 16,
-    parameter PORT_TX_FIFO_DEPTH = 64,
+    parameter PD_WIDTH = 32,
+    parameter PORT_WIDTH = 3,
+    parameter PORT_NUM = 8,
+    parameter PORT_TX_FIFO_DEPTH = 32,
     parameter TCQ = 1
 ) (
     // clock and reset

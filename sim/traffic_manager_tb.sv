@@ -4,19 +4,17 @@ module traffic_manager_tb (
 
 );
 
-    parameter PD_WIDTH = 40;
+    parameter PD_WIDTH = 32;
     parameter CELL_DATA_WIDTH = 8;
     parameter SRAM_ADDR_WIDTH = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter PORT_NUM = 4;
-    parameter PORT_WIDTH = 4;
+    parameter PORT_WIDTH = 3;
     parameter PD_NUM_WIDTH = 64;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter WBUFFER_ADDR_WIDTH = 3;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_TYPE_WIDTH = 1;
     parameter PREFETCH_ADDR_WIDTH = 4;
-    parameter CELL_ID_WIDTH = 8;
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32;
     parameter RBUFFER_FIFO_DEPTH = 32;
     parameter DRAM_READ_REQ_FIFO_DEPTH = 32;
@@ -32,8 +30,8 @@ module traffic_manager_tb (
     parameter STOP_EVICT_TH = 1;
     parameter AQM_DROP_TH = 6;
     parameter string PORT_RATE = "400G";
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
     
     // clock and reset
     reg clk;
@@ -107,9 +105,7 @@ module traffic_manager_tb (
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),

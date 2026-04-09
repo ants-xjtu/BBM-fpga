@@ -85,6 +85,8 @@ SYN_FILES += rtl/buffer_location.sv
 SYN_FILES += rtl/unified_queue_manager.sv
 SYN_FILES += rtl/pifo.sv
 SYN_FILES += rtl/fwft_pifo.sv
+SYN_FILES += rtl/check_cache.sv
+SYN_FILES += rtl/wbuffer_tag.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
@@ -109,6 +111,7 @@ IP_TCL_FILES += ip/ila_dropped_pkt.tcl
 IP_TCL_FILES += ip/ila_hbm_manager.tcl
 IP_TCL_FILES += ip/integer_inverse_table.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
+IP_TCL_FILES += ip/wbuffer_tag_mem.tcl
 
 # Simulation
 SIM_FILES += sim/traffic_manager_tb.sv
@@ -155,6 +158,8 @@ SIM_FILES += sim/input_port_tb.sv
 SIM_FILES += sim/switch_traffic_generator_tb.sv
 SIM_FILES += sim/sram_manager_tb.sv
 SIM_FILES += sim/hybrid_buffer_interface_tb.sv
+SIM_FILES += sim/check_cache_tb.sv
+SIM_FILES += sim/wbuffer_tag_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

@@ -2,10 +2,10 @@
 
 module sram_data_distribution #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter PORT_WIDTH = 4,
+    parameter PORT_WIDTH = 3,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    parameter READ_DATA_FIFO_DEPTH = 64,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -119,7 +119,7 @@ module sram_data_distribution #(
 
     fwft_fifo #(
         .DATA_WIDTH(SRAM_READ_META_WIDTH + PORT_WIDTH + 2),
-        .DEPTH(16)
+        .DEPTH(READ_DATA_FIFO_DEPTH)
     ) sram_read_meta_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
@@ -133,7 +133,7 @@ module sram_data_distribution #(
 
     fwft_fifo #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
-        .DEPTH(16)
+        .DEPTH(READ_DATA_FIFO_DEPTH)
     ) sram_read_data_fifo_i (
         .clk(clk),
         .rst_n(rst_n),

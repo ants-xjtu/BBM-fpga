@@ -304,17 +304,14 @@ module hb_switch (
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14;
-    localparam WBUFFER_ADDR_WIDTH = 6;
+    localparam WBUFFER_ADDR_WIDTH = 8;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    localparam REQ_TYPE_WIDTH = 1;
     localparam PREFETCH_ADDR_WIDTH = 9;
-    localparam CELL_ID_WIDTH = 64;
-    localparam SRAM_READ_REQ_FIFO_DEPTH = 1024;
-    localparam RBUFFER_FIFO_DEPTH = 128;
-    localparam DRAM_READ_REQ_FIFO_DEPTH = 1024;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
-    localparam PORT_TX_FIFO_DEPTH = 64; // prefetch queue depth
+    localparam PORT_TX_FIFO_DEPTH = 16; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 1;
     localparam PD_CELL_NUM = 16;
@@ -535,6 +532,7 @@ module hb_switch (
 
     wire [31:0] turn;
     wire req_valid_in, req_rdy_in, wdata_valid_in, wdata_rdy_in;
+    wire sram_read_en, sram_write_en;
 
     wire wdata_valid [0:AXI_PORT_NUM-1];
     wire wdata_rdy [0:AXI_PORT_NUM-1];
@@ -557,6 +555,48 @@ module hb_switch (
     wire [MAX_AXI_PORT_NUM-1:0] axi_wready_flat;
     wire [MAX_AXI_PORT_NUM-1:0] axi_arvalid_flat;
     wire [MAX_AXI_PORT_NUM-1:0] axi_arready_flat;
+
+    wire wbuffer_hit;
+    wire req_checked_type;
+    wire req_checked_valid;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_lhs;
+    wire tag_lhs_valid;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_rhs;
+    wire tag_rhs_valid;
+    wire [WBUFFER_ADDR_WIDTH-1:0] sched_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
+    wire alloc_wbuffer;
+    wire [31:0] wbuffer_hit_cnt;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_queue_len;
+    wire [WBUFFER_ADDR_WIDTH+1:0] dram_write_queue_len;
+    wire [PREFETCH_ADDR_WIDTH:0] dram_read_queue_len;
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_meta_queue_len;
+    wire [$clog2(READ_DATA_FIFO_DEPTH):0] wbuffer_read_data_queue_len;
+    wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_meta_queue_len;
+    wire [$clog2(READ_DATA_FIFO_DEPTH):0] dram_read_data_queue_len;
+    wire [31:0] dram_read_req_cnt;
+    wire [31:0] dram_read_data_cnt;
+    wire [PREFETCH_ADDR_WIDTH-1:0] prefetch_addr_req;
+    wire [PREFETCH_ADDR_WIDTH-1:0] prefetch_addr_return;
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1];
+    wire [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] dram_voq_depth [0:PORT_NUM-1];
+    wire [PORT_WIDTH-1:0] dram_enqueue_port;
+    wire [PORT_WIDTH-1:0] dram_dequeue_port;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr;
+    wire wbuffer_tag_read_en;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_tag_read_addr;
+    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr_reg;
+    wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr_reg;
+    wire wr_valid_reg;
+    wire wr_en;
+    wire dram_read_en;
+    wire dram_write_en;
+    wire wbuffer_read_data_valid;
+    wire wbuffer_read_data_rd;
+    wire dram_read_data_valid;
+    wire dram_read_data_rd;
 
     generate
         genvar ii;
@@ -592,11 +632,8 @@ module hb_switch (
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
-        .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
@@ -619,13 +656,53 @@ module hb_switch (
         .PORT_RATE(PORT_RATE)
     ) switch_top_hybrid_i (
         // debug
-        .d_cell_prefetch_write_en(d_cell_prefetch_write_en),
-        .d_cell_prefetch_write_addr(d_cell_prefetch_write_addr),
-        .d_cell_prefetch_read_en(d_cell_prefetch_read_en),
-        .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
-        .d_cell_rdy_map(d_cell_rdy_map),
-        .d_update_map(d_update_map),
-        .d_dram_write_en(d_dram_write_en),
+        // .d_cell_prefetch_write_en(d_cell_prefetch_write_en),
+        // .d_cell_prefetch_write_addr(d_cell_prefetch_write_addr),
+        // .d_cell_prefetch_read_en(d_cell_prefetch_read_en),
+        // .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
+        // .d_cell_rdy_map(d_cell_rdy_map),
+        // .d_update_map(d_update_map),
+        // .d_wbuffer_hit(wbuffer_hit),
+        // .d_req_checked_valid(req_checked_valid),
+        // .d_req_checked_type(req_checked_type),
+        // .d_tag_lhs(tag_lhs),
+        // .d_tag_lhs_valid(tag_lhs_valid),
+        // .d_tag_rhs(tag_rhs),
+        // .d_tag_rhs_valid(tag_rhs_valid),
+        // .d_sched_wbuffer_addr(sched_wbuffer_addr),
+        // .d_wr_wbuffer_addr(wr_wbuffer_addr),
+        // .d_next_wbuffer_addr(next_wbuffer_addr),
+        // .d_alloc_wbuffer(alloc_wbuffer),
+        .d_wbuffer_hit_cnt(wbuffer_hit_cnt),
+        // .d_next_dram_bucket_addr(next_dram_bucket_addr),
+        // .d_wbuffer_read_queue_len(wbuffer_read_queue_len),
+        // .d_dram_write_queue_len(dram_write_queue_len),
+        // .d_dram_read_queue_len(dram_read_queue_len),
+        // .d_wbuffer_read_meta_queue_len(wbuffer_read_meta_queue_len),
+        // .d_wbuffer_read_data_queue_len(wbuffer_read_data_queue_len),
+        // .d_dram_read_meta_queue_len(dram_read_meta_queue_len),
+        // .d_dram_read_data_queue_len(dram_read_data_queue_len),
+        // .d_dram_read_req_cnt(dram_read_req_cnt),
+        // .d_dram_read_data_cnt(dram_read_data_cnt),
+        // .d_prefetch_addr_req(prefetch_addr_req),
+        // .d_prefetch_addr_return(prefetch_addr_return),
+        // .d_sram_voq_depth(sram_voq_depth),
+        // .d_dram_voq_depth(dram_voq_depth),
+        // .d_dram_enqueue_port(dram_enqueue_port),
+        // .d_dram_dequeue_port(dram_dequeue_port),
+        // .d_wr_dram_addr(wr_dram_addr),
+        // .d_wbuffer_tag_read_en(wbuffer_tag_read_en),
+        // .d_wbuffer_tag_read_addr(wbuffer_tag_read_addr),
+        // .d_wr_dram_addr_reg(wr_dram_addr_reg),
+        // .d_wr_wbuffer_addr_reg(wr_wbuffer_addr_reg),
+        // .d_wr_valid_reg(wr_valid_reg),
+        // .d_wr_en(wr_en),
+        .d_dram_read_en(dram_read_en),
+        .d_dram_write_en(dram_write_en),
+        .d_wbuffer_read_data_valid(wbuffer_read_data_valid),
+        .d_wbuffer_read_data_rd(wbuffer_read_data_rd),
+        .d_dram_read_data_valid(dram_read_data_valid),
+        .d_dram_read_data_rd(dram_read_data_rd),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -669,6 +746,8 @@ module hb_switch (
         .dram_req_rd_out(req_rdy_in),
         .dram_write_data_valid_out(wdata_valid_in),
         .dram_write_data_rd_out(wdata_rdy_in),
+        .sram_write_en_out(sram_write_en),
+        .sram_read_en_out(sram_read_en),
 
         .wdata_valid(wdata_valid),
         .wdata_rdy(wdata_rdy),
@@ -679,69 +758,112 @@ module hb_switch (
         .axi_wvalid(axi_wvalid),
         .axi_wready(axi_wready),
         .axi_arvalid(axi_arvalid),
-        .axi_arready(axi_arready),
-
-        .total_read_bytes(total_read_bytes),
-        .total_write_bytes(total_write_bytes)
+        .axi_arready(axi_arready)
     );
 
+    // buffer throughput
+    wire [3:0] tm_dram_read_done;
+    wire [3:0] tm_dram_write_done;
+    wire [3:0] dram_read_done;
+    wire [3:0] wbuffer_read_done;
+    wire [3:0] dram_req_done;
+    wire [3:0] dram_write_done;
+    wire [3:0] sram_read_done;
+    wire [3:0] sram_write_done;
+
+    assign tm_dram_read_done = {2'b11, dram_read_en, 1'b1};
+    assign tm_dram_write_done = {2'b11, dram_write_en, 1'b1};
+    assign dram_read_done = {2'b11, dram_read_data_valid, dram_read_data_rd};
+    assign wbuffer_read_done = {2'b11, wbuffer_read_data_valid, wbuffer_read_data_rd};
+    assign dram_req_done = {2'b11, req_valid_in, req_rdy_in};
+    assign dram_write_done = {2'b11, wdata_valid_in, wdata_rdy_in};
+    assign sram_read_done = {2'b11, sram_read_en, 1'b1};
+    assign sram_write_done = {2'b11, sram_write_en, 1'b1};
+
     wire [31:0] out;
+    // reg [31:0] out_reg;
 
     multiplexer mux(
         .clk(sys_clk),
         .rst_n(sys_rst_top_r2_n),
+        // start signal
         .probe0(0 + $unsigned({start_traffic})),
+        // pkt admin
         .probe1(0 + $unsigned({port_in})),
         .probe2(0 + $unsigned({pkt_valid})),
+        // port tx
         .probe3(0 + $unsigned({pd_tx})),
         .probe4(0 + $unsigned({port_tx})),
         .probe5(0 + $unsigned({cell_tx})),
+        // tm stats
         .probe6(0 + $unsigned({total_pkt})),
         .probe7(0 + $unsigned({accepted_pkt})),
         .probe8(0 + $unsigned({total_dropped_pkt})),
         .probe9(0 + $unsigned({free_sram_cells})),
-        .probe10(0 + $unsigned({sram_voq_len_0})),
-        .probe11(0 + $unsigned({sram_voq_len_1})),
-        .probe12(0 + $unsigned({sram_voq_len_2})),
-        .probe13(0 + $unsigned({sram_voq_len_3})),
-        .probe14(0 + $unsigned({sram_voq_len_4})),
-        .probe15(0 + $unsigned({sram_voq_len_5})),
-        .probe16(0 + $unsigned({sram_voq_len_6})),
-        .probe17(0 + $unsigned({sram_voq_len_7})),
-        .probe18(0 + $unsigned({dram_voq_len_0})),
-        .probe19(0 + $unsigned({dram_voq_len_1})),
-        .probe20(0 + $unsigned({dram_voq_len_2})),
-        .probe21(0 + $unsigned({dram_voq_len_3})),
-        .probe22(0 + $unsigned({dram_voq_len_4})),
-        .probe23(0 + $unsigned({dram_voq_len_5})),
-        .probe24(0 + $unsigned({dram_voq_len_6})),
-        .probe25(0 + $unsigned({dram_voq_len_7})),
-        .probe26(0 + $unsigned({voq_len_0})),
-        .probe27(0 + $unsigned({voq_len_1})),
-        .probe28(0 + $unsigned({voq_len_2})),
-        .probe29(0 + $unsigned({voq_len_3})),
-        .probe30(0 + $unsigned({voq_len_4})),
-        .probe31(0 + $unsigned({voq_len_5})),
-        .probe32(0 + $unsigned({voq_len_6})),
-        .probe33(0 + $unsigned({voq_len_7})),
-        .probe34(0 + $unsigned({dropped_pkt_0})),
-        .probe35(0 + $unsigned({dropped_pkt_1})),
-        .probe36(0 + $unsigned({dropped_pkt_2})),
-        .probe37(0 + $unsigned({dropped_pkt_3})),
-        .probe38(0 + $unsigned({dropped_pkt_4})),
+        .probe10(0 + $unsigned({wbuffer_usage})),
+        // voq port 0
+        .probe11(0 + $unsigned({sram_voq_len_0})),
+        .probe12(0 + $unsigned({dram_voq_len_0})),
+        .probe13(0 + $unsigned({voq_len_0})),
+        .probe14(0 + $unsigned({dropped_pkt_0})),
+        .probe15(0 + $unsigned({voq_state_0})),
+        // voq port 1
+        .probe16(0 + $unsigned({sram_voq_len_1})),
+        .probe17(0 + $unsigned({dram_voq_len_1})),
+        .probe18(0 + $unsigned({voq_len_1})),
+        .probe19(0 + $unsigned({dropped_pkt_1})),
+        .probe20(0 + $unsigned({voq_state_1})),
+        // voq port 2
+        .probe21(0 + $unsigned({sram_voq_len_2})),
+        .probe22(0 + $unsigned({dram_voq_len_2})),
+        .probe23(0 + $unsigned({voq_len_2})),
+        .probe24(0 + $unsigned({dropped_pkt_2})),
+        .probe25(0 + $unsigned({voq_state_2})),
+        // voq port 3
+        .probe26(0 + $unsigned({sram_voq_len_3})),
+        .probe27(0 + $unsigned({dram_voq_len_3})),
+        .probe28(0 + $unsigned({voq_len_3})),
+        .probe29(0 + $unsigned({dropped_pkt_3})),
+        .probe30(0 + $unsigned({voq_state_3})),
+        // voq port 4
+        .probe31(0 + $unsigned({sram_voq_len_4})),
+        .probe32(0 + $unsigned({dram_voq_len_4})),
+        .probe33(0 + $unsigned({voq_len_4})),
+        .probe34(0 + $unsigned({dropped_pkt_4})),
+        .probe35(0 + $unsigned({voq_state_4})),
+        // voq port 5
+        .probe36(0 + $unsigned({sram_voq_len_5})),
+        .probe37(0 + $unsigned({dram_voq_len_5})),
+        .probe38(0 + $unsigned({voq_len_5})),
         .probe39(0 + $unsigned({dropped_pkt_5})),
-        .probe40(0 + $unsigned({dropped_pkt_6})),
-        .probe41(0 + $unsigned({dropped_pkt_7})),
-        .probe42(0 + $unsigned({voq_state_0})),
-        .probe43(0 + $unsigned({voq_state_1})),
-        .probe44(0 + $unsigned({voq_state_2})),
-        .probe45(0 + $unsigned({voq_state_3})),
-        .probe46(0 + $unsigned({voq_state_4})),
-        .probe47(0 + $unsigned({voq_state_5})),
-        .probe48(0 + $unsigned({voq_state_6})),
-        .probe49(0 + $unsigned({voq_state_7})),
-        .probe50(0 + $unsigned({wbuffer_usage})),
-        .probe51(0 + $unsigned({d_dram_write_en})),
+        .probe40(0 + $unsigned({voq_state_5})),
+        // voq port 6
+        .probe41(0 + $unsigned({sram_voq_len_6})),
+        .probe42(0 + $unsigned({dram_voq_len_6})),
+        .probe43(0 + $unsigned({voq_len_6})),
+        .probe44(0 + $unsigned({dropped_pkt_6})),
+        .probe45(0 + $unsigned({voq_state_6})),
+        // voq port 7
+        .probe46(0 + $unsigned({sram_voq_len_7})),
+        .probe47(0 + $unsigned({dram_voq_len_7})),
+        .probe48(0 + $unsigned({voq_len_7})),
+        .probe49(0 + $unsigned({dropped_pkt_7})),
+        .probe50(0 + $unsigned({voq_state_7})),
+        // debug
+        .probe51(0 + $unsigned({sram_write_done, sram_read_done, dram_write_done, dram_req_done, wbuffer_read_done, dram_read_done, tm_dram_write_done, tm_dram_read_done})),
+        // debug
+        .probe52(0 + $unsigned({wbuffer_hit_cnt})),
+        // .probe53(0 + $unsigned({wbuffer_read_queue_len})),
+        // .probe54(0 + $unsigned({dram_write_queue_len})),
+        // .probe55(0 + $unsigned({dram_read_queue_len})),
+        // .probe56(0 + $unsigned({wbuffer_read_meta_queue_len})),
+        // .probe57(0 + $unsigned({wbuffer_read_data_queue_len})),
+        // .probe58(0 + $unsigned({dram_read_meta_queue_len})),
+        // .probe59(0 + $unsigned({dram_read_data_queue_len})),
+        // .probe60(0 + $unsigned({dram_read_req_cnt})),
+        // .probe61(0 + $unsigned({dram_read_data_cnt})),
+        // .probe62(0 + $unsigned({req_checked_type})),
+        // .probe63(0 + $unsigned({req_checked_valid})),
         .index(index),
         .out(out)
     );
@@ -751,6 +873,31 @@ module hb_switch (
         .probe0(start_traffic),
         .probe1(out)
     );
+
+    // ila_dcu ila_dcu_i (
+    //     .clk(sys_clk),
+    //     .probe0(start_traffic),
+    //     .probe1(req_valid_in),
+    //     .probe2(req_rdy_in),
+    //     .probe3(wdata_valid_in),
+    //     .probe4(wdata_rdy_in),
+    //     .probe5(wbuffer_usage),
+    //     .probe6(req_checked_valid),
+    //     .probe7(req_checked_type),
+    //     .probe8(wbuffer_hit),
+    //     .probe9(wbuffer_hit_cnt),
+    //     .probe10(tag_lhs),
+    //     .probe11(tag_lhs_valid),
+    //     .probe12(tag_rhs),
+    //     .probe13(tag_rhs_valid),
+    //     .probe14(sched_wbuffer_addr),
+    //     .probe15(wr_wbuffer_addr_reg),
+    //     .probe16(wr_dram_addr_reg),
+    //     .probe17(wr_valid_reg),
+    //     .probe18(wr_wbuffer_addr),
+    //     .probe19(wr_dram_addr),
+    //     .probe20(wr_en)
+    // );
 
     // ila_hbm_manager ila_hbm_manager_i(
     //     .clk(sys_clk),
@@ -770,8 +917,21 @@ module hb_switch (
     //     .probe13(axi_arvalid_flat),
     //     .probe14(axi_arready_flat),
     //     .probe15(wbuffer_usage),
-    //     .probe16(total_read_bytes),
-    //     .probe17(total_write_bytes)
+    //     .probe16(req_checked_valid),
+    //     .probe17(req_checked_type),
+    //     .probe18(wbuffer_hit),
+    //     .probe19(wbuffer_hit_cnt),
+    //     .probe20(tag_lhs),
+    //     .probe21(tag_lhs_valid),
+    //     .probe22(tag_rhs),
+    //     .probe23(tag_rhs_valid),
+    //     .probe24(sched_wbuffer_addr),
+    //     .probe25(wr_wbuffer_addr_reg),
+    //     .probe26(wr_dram_addr_reg),
+    //     .probe27(wr_valid_reg),
+    //     .probe28(wr_wbuffer_addr),
+    //     .probe29(wr_dram_addr),
+    //     .probe30(alloc_wbuffer)
     // );
 
 endmodule

@@ -4,8 +4,7 @@ module hybrid_buffer_interface #(
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     parameter TCQ = 1
 ) (
     // clock and reset

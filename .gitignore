@@ -23,4 +23,4 @@ fpga/*.rpt
 scripts/*.png
 res/
 .Xil
-
+AGENTS.md

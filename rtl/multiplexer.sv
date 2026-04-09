@@ -55,20 +55,35 @@ module multiplexer (
     input wire [31:0] probe49, // voq_state_7
     input wire [31:0] probe50, // wbuffer_usage
     input wire [31:0] probe51,  // d_dram_write_en
+    input wire [31:0] probe52,
+    input wire [31:0] probe53,
+    input wire [31:0] probe54,
+    input wire [31:0] probe55,
+    input wire [31:0] probe56,
+    input wire [31:0] probe57,
+    input wire [31:0] probe58,
+    input wire [31:0] probe59,
+    input wire [31:0] probe60,
+    input wire [31:0] probe61,
+    input wire [31:0] probe62,
+    input wire [31:0] probe63,
     input wire [31:0] index,
     output reg [31:0] out
 );
 
-wire [32 * 52 - 1 : 0] probe_all;
+wire [32 * 64 - 1 : 0] probe_all;
 
-reg [32 * 52 - 1 : 0] probe_all_reg;
+reg [32 * 64 - 1 : 0] probe_all_reg;
 
 assign probe_all = {
-    probe51, probe50, probe49, probe48, probe47, probe46, probe45, probe44, probe43, probe42,
-    probe41, probe40, probe39, probe38, probe37, probe36, probe35, probe34, probe33, probe32,
-    probe31, probe30, probe29, probe28, probe27, probe26, probe25, probe24, probe23, probe22,
-    probe21, probe20, probe19, probe18, probe17, probe16, probe15, probe14, probe13, probe12,
-    probe11, probe10, probe9, probe8, probe7, probe6, probe5, probe4, probe3, probe2, probe1, probe0
+    probe63, probe62, probe61, probe60, probe59, probe58, probe57, probe56, 
+    probe55, probe54, probe53, probe52, probe51, probe50, probe49, probe48, 
+    probe47, probe46, probe45, probe44, probe43, probe42, probe41, probe40, 
+    probe39, probe38, probe37, probe36, probe35, probe34, probe33, probe32,
+    probe31, probe30, probe29, probe28, probe27, probe26, probe25, probe24, 
+    probe23, probe22, probe21, probe20, probe19, probe18, probe17, probe16, 
+    probe15, probe14, probe13, probe12, probe11, probe10, probe9, probe8, 
+    probe7, probe6, probe5, probe4, probe3, probe2, probe1, probe0
 };
 
 always @(posedge clk) begin

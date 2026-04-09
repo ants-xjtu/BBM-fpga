@@ -4,10 +4,10 @@ module congestion_manager #(
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter PD_NUM_WIDTH = 64,
+    parameter PD_NUM_WIDTH = 32,
     parameter CELL_NUM_WIDTH = 5,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 16,
-    parameter VOQ_DEPTH_WIDTH = 20,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter VOQ_DEPTH_WIDTH = 15,
     parameter PACKED_PD_NUM = 10,
     parameter PD_CELL_NUM = 3,
     parameter STOP_EVICT_TH = 20, // num of pkts
@@ -423,10 +423,20 @@ module congestion_manager #(
     //     end
     // end
 
-    always @(*) begin
-        free_sram_cells_reg = MAX_CELL_NUM;
-        for (i = 0; i < PORT_NUM; i++) begin
-            free_sram_cells_reg = free_sram_cells_reg - sram_voq_len_reg[i];
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            free_sram_cells_reg <= #TCQ MAX_CELL_NUM;
+        end
+        else begin
+            if (sram_alloc && sram_free) begin
+                free_sram_cells_reg <= #TCQ free_sram_cells_reg;
+            end
+            else if (sram_alloc) begin
+                free_sram_cells_reg <= #TCQ free_sram_cells_reg - 1; 
+            end
+            else if (sram_free) begin
+                free_sram_cells_reg <= #TCQ free_sram_cells_reg + 1;
+            end
         end
     end
 

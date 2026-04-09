@@ -1,35 +1,32 @@
 `timescale 1ns / 1ps
 
 module traffic_manager #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter PD_NUM_WIDTH = 64,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_NUM_WIDTH = 32,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter RBUFFER_FIFO_DEPTH = 64,
     parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_VOQ_FIFO_DEPTH = 65536,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
-    parameter PORT_TX_FIFO_DEPTH = 64,
+    parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
+    parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
+    parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 10,
-    parameter PD_CELL_NUM = 3,
-    parameter VOQ_DEPTH_WIDTH = 20,
-    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14,
+    parameter PACKED_PD_NUM = 4,
+    parameter PD_CELL_NUM = 4,
+    parameter VOQ_DEPTH_WIDTH = 15,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter string PORT_RATE = "100G",
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // debug
@@ -47,8 +44,48 @@ module traffic_manager #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_prefetch_read_addr,
     output d_cell_rdy_map,
     output d_update_map,
-    output d_dram_write_en,
     output d_dram_enqueue,
+    output d_wbuffer_hit,
+    output d_req_checked_valid,
+    output d_req_checked_type,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_lhs,
+    output d_tag_lhs_valid,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_rhs,
+    output d_tag_rhs_valid,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
+    output d_alloc_wbuffer,
+    output [31:0] d_wbuffer_hit_cnt,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
+    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
+    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
+    output [31:0] d_dram_read_req_cnt,
+    output [31:0] d_dram_read_data_cnt,
+    output reg [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_req,
+    output reg [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_return,
+    output [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] d_sram_voq_depth [0:PORT_NUM-1],
+    output [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] d_dram_voq_depth [0:PORT_NUM-1],
+    output [PORT_WIDTH-1:0] d_dram_enqueue_port,
+    output [PORT_WIDTH-1:0] d_dram_dequeue_port,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output d_wbuffer_tag_read_en,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
+    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
+    output d_wr_valid_reg,
+    output d_wr_en,
+    output d_dram_write_en,
+    output d_dram_read_en,
+    output d_wbuffer_read_data_valid,
+    output d_wbuffer_read_data_rd,
+    output d_dram_read_data_valid,
+    output d_dram_read_data_rd,
     // clock and reset
     input clk,
     input rst_n,
@@ -126,7 +163,6 @@ module traffic_manager #(
     wire [CELL_NUM_WIDTH-1:0] sram_dequeue_tx_cell_num;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id;
     wire sram_read_to_tx_first;
     wire sram_dequeue_tx;
 
@@ -143,7 +179,6 @@ module traffic_manager #(
     wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
 
     // sram read data
     wire [CELL_DATA_WIDTH-1:0] sram_read_data;
@@ -195,6 +230,30 @@ module traffic_manager #(
     assign d_s2d_running = sram_to_dram_dequeue_running;
     assign d_pb_running = prefetch_buffer_manager_running;
     assign d_dram_enqueue = dram_enqueue;
+    assign d_dram_enqueue_port = dram_enqueue_port;
+    assign d_dram_dequeue_port = dram_dequeue_port;
+    assign d_dram_read_en = dram_read_en;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            d_prefetch_addr_req <= {PREFETCH_ADDR_WIDTH{1'b1}};
+        end
+        else begin
+            if (dram_read_en) begin
+                d_prefetch_addr_req <= dram_dequeue_prefetch_buffer;
+            end
+            else begin
+                d_prefetch_addr_req <= {PREFETCH_ADDR_WIDTH{1'b1}};
+            end
+
+            if (dram_read_to_tx && dram_read_to_tx_rd) begin
+                d_prefetch_addr_return <= dram_read_meta;
+            end
+            else begin
+                d_prefetch_addr_return <= {PREFETCH_ADDR_WIDTH{1'b1}};
+            end
+        end
+    end
 
     buffer_manager #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -206,11 +265,8 @@ module traffic_manager #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
-        .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
@@ -225,6 +281,37 @@ module traffic_manager #(
         .d_drop_th(d_drop_th),
         .d_evict_th(d_evict_th),
         .d_dram_write_en(d_dram_write_en),
+        .d_req_checked_valid(d_req_checked_valid),
+        .d_req_checked_type(d_req_checked_type),
+        .d_wbuffer_hit(d_wbuffer_hit),
+        .d_tag_lhs(d_tag_lhs),
+        .d_tag_lhs_valid(d_tag_lhs_valid),
+        .d_tag_rhs(d_tag_rhs),
+        .d_tag_rhs_valid(d_tag_rhs_valid),
+        .d_sched_wbuffer_addr(d_sched_wbuffer_addr),
+        .d_wr_wbuffer_addr(d_wr_wbuffer_addr),
+        .d_next_wbuffer_addr(d_next_wbuffer_addr),
+        .d_alloc_wbuffer(d_alloc_wbuffer),
+        .d_wbuffer_hit_cnt(d_wbuffer_hit_cnt),
+        .d_next_dram_bucket_addr(d_next_dram_bucket_addr),
+        .d_wbuffer_read_queue_len(d_wbuffer_read_queue_len),
+        .d_dram_write_queue_len(d_dram_write_queue_len),
+        .d_dram_read_queue_len(d_dram_read_queue_len),
+        .d_wbuffer_read_meta_queue_len(d_wbuffer_read_meta_queue_len),
+        .d_wbuffer_read_data_queue_len(d_wbuffer_read_data_queue_len),
+        .d_dram_read_meta_queue_len(d_dram_read_meta_queue_len),
+        .d_dram_read_data_queue_len(d_dram_read_data_queue_len),
+        .d_wr_dram_addr(d_wr_dram_addr),
+        .d_wbuffer_tag_read_en(d_wbuffer_tag_read_en),
+        .d_wbuffer_tag_read_addr(d_wbuffer_tag_read_addr),
+        .d_wr_dram_addr_reg(d_wr_dram_addr_reg),
+        .d_wr_wbuffer_addr_reg(d_wr_wbuffer_addr_reg),
+        .d_wr_valid_reg(d_wr_valid_reg),
+        .d_wr_en(d_wr_en),
+        .d_wbuffer_read_data_valid(d_wbuffer_read_data_valid),
+        .d_wbuffer_read_data_rd(d_wbuffer_read_data_rd),
+        .d_dram_read_data_valid(d_dram_read_data_valid),
+        .d_dram_read_data_rd(d_dram_read_data_rd),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -246,7 +333,6 @@ module traffic_manager #(
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first_in(sram_read_to_tx_first),
         .sram_dequeue_tx_in(sram_dequeue_tx),
         // sram dequeue to dram
@@ -261,12 +347,13 @@ module traffic_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_read_en(dram_read_en),
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // interface of dram
         .wdata_out(wdata_out),
         .wdata_valid_out(wdata_valid_out),
@@ -336,6 +423,8 @@ module traffic_manager #(
         // debug
         .d_decrease_egress_buffer_credit(d_decrease_egress_buffer_credit),
         .d_egress_buffer_balance(d_egress_buffer_balance),
+        .d_sram_voq_depth(d_sram_voq_depth),
+        .d_dram_voq_depth(d_dram_voq_depth),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -349,6 +438,7 @@ module traffic_manager #(
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // sram to dram dequeue
         .sram_to_dram_dequeue(sram_to_dram_dequeue),
         .pd_to_dram(pd_to_dram),
@@ -397,7 +487,6 @@ module traffic_manager #(
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
@@ -405,6 +494,7 @@ module traffic_manager #(
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE(PORT_RATE),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) prefetch_buffer_manager_i (
         // debug
@@ -414,6 +504,8 @@ module traffic_manager #(
         .d_cell_read_addr(d_cell_prefetch_read_addr),
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
+        .d_dram_read_req_cnt(d_dram_read_req_cnt),
+        .d_dram_read_data_cnt(d_dram_read_data_cnt),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -439,7 +531,6 @@ module traffic_manager #(
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         // dram read
@@ -447,7 +538,7 @@ module traffic_manager #(
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // credit
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         .increase_egress_buffer_credit(increase_egress_buffer_credit),

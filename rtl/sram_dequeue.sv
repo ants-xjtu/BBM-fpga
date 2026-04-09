@@ -8,9 +8,9 @@ module sram_dequeue #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
-    parameter PD_CELL_NUM = 16,
-    parameter PACKED_CELL_NUM = 30,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_CELL_NUM = 4,
+    parameter PACKED_CELL_NUM = 16,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter READ_DATA_FIFO_DEPTH = 64,
     parameter TCQ = 1
 ) (
@@ -29,7 +29,6 @@ module sram_dequeue #(
     input [PORT_WIDTH-1:0] sram_dequeue_tx_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
     input [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_in,
-    input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
     // sram dequeue to dram
@@ -43,7 +42,6 @@ module sram_dequeue #(
     output sram_dequeue,
     output [PORT_WIDTH-1:0] sram_dequeue_port_out,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_prefetch_buffer_out,
-    output [CELL_ID_WIDTH-1:0] sram_dequeue_cell_id_out,
     output sram_read_to_dram_out,
     output sram_read_to_tx_out,
     output [SRAM_ADDR_WIDTH-1:0] sram_read_addr,
@@ -59,11 +57,10 @@ module sram_dequeue #(
 );
 
     localparam SARM_TO_DRAM_READ_REQ_WIDTH = PORT_WIDTH + SRAM_ADDR_WIDTH + 2;
-    localparam SARM_TO_TX_READ_REQ_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH + SARM_TO_DRAM_READ_REQ_WIDTH;
+    localparam SARM_TO_TX_READ_REQ_WIDTH = PREFETCH_ADDR_WIDTH + SARM_TO_DRAM_READ_REQ_WIDTH;
 
     reg [PORT_WIDTH-1:0] sram_read_to_tx_port_reg;
     reg [PREFETCH_ADDR_WIDTH-1:0] sram_read_to_tx_prefetch_buffer_reg;
-    reg [CELL_ID_WIDTH-1:0] sram_read_to_tx_cell_id_reg;
     reg sram_read_to_tx_first_reg;
     reg sram_dequeue_tx_reg;
     reg sram_read_to_tx_valid_reg;
@@ -77,7 +74,6 @@ module sram_dequeue #(
                 sram_read_to_tx_valid_reg <= #TCQ 1;
                 sram_read_to_tx_port_reg <= #TCQ sram_dequeue_tx_port_in;
                 sram_read_to_tx_prefetch_buffer_reg <= #TCQ sram_dequeue_tx_prefetch_buffer_in;
-                sram_read_to_tx_cell_id_reg <= #TCQ sram_dequeue_tx_cell_id_in;
                 sram_read_to_tx_first_reg <= #TCQ sram_read_to_tx_first_in;
                 sram_dequeue_tx_reg <= #TCQ sram_dequeue_tx_in;
             end
@@ -92,7 +88,6 @@ module sram_dequeue #(
     wire [PORT_WIDTH-1:0] sram_dequeue_tx_port;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id;
     wire sram_read_to_tx_first;
     wire sram_dequeue_tx;
 
@@ -122,10 +117,10 @@ module sram_dequeue #(
     ) sram_read_to_tx_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
-        .wdata({sram_read_to_tx_prefetch_buffer_reg, sram_read_to_tx_cell_id_reg, sram_read_to_tx_port_reg, sram_dequeue_tx_start_buffer_in, sram_read_to_tx_first_reg, sram_dequeue_tx_reg}),
+        .wdata({sram_read_to_tx_prefetch_buffer_reg, sram_read_to_tx_port_reg, sram_dequeue_tx_start_buffer_in, sram_read_to_tx_first_reg, sram_dequeue_tx_reg}),
         .wdata_valid(sram_read_to_tx_valid_reg),
         .wdata_rd(),
-        .rdata({sram_dequeue_tx_prefetch_buffer, sram_dequeue_tx_cell_id, sram_dequeue_tx_port, sram_dequeue_tx_start_buffer, sram_read_to_tx_first, sram_dequeue_tx}),
+        .rdata({sram_dequeue_tx_prefetch_buffer, sram_dequeue_tx_port, sram_dequeue_tx_start_buffer, sram_read_to_tx_first, sram_dequeue_tx}),
         .rdata_valid(sram_read_to_tx),
         .rdata_rd(sram_read_to_tx_rd)
     );
@@ -172,7 +167,6 @@ module sram_dequeue #(
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         .sram_read_to_tx_rd(sram_read_to_tx_rd),
@@ -187,7 +181,6 @@ module sram_dequeue #(
         .sram_dequeue(sram_dequeue),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_prefetch_buffer_out(sram_dequeue_prefetch_buffer_out),
-        .sram_dequeue_cell_id_out(sram_dequeue_cell_id_out),
         .sram_read_to_dram_out(sram_read_to_dram_out),
         .sram_read_to_tx_out(sram_read_to_tx_out),
         .sram_read_addr(sram_read_addr),

@@ -9,11 +9,11 @@ module sram_packet_buffer #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
-    parameter PD_CELL_NUM = 16,
-    parameter PACKED_CELL_NUM = 30,
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter PD_CELL_NUM = 4,
+    parameter PACKED_CELL_NUM = 16,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    localparam READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -38,15 +38,14 @@ module sram_packet_buffer #(
     output [CELL_DATA_WIDTH-1:0] sram_write_data,
     // sram dequeue to port tx
     input sram_read_to_tx_in,
-    input [PORT_NUM-1:0] sram_dequeue_tx_port_in,
+    input [PORT_WIDTH-1:0] sram_dequeue_tx_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer_in,
     input [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer_in,
-    input [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id_in,
     input sram_read_to_tx_first_in,
     input sram_dequeue_tx_in,
     // sram dequeue to dram
     input sram_read_to_dram_in,
-    input [PORT_NUM-1:0] sram_dequeue_dram_port_in,
+    input [PORT_WIDTH-1:0] sram_dequeue_dram_port_in,
     input [SRAM_ADDR_WIDTH-1:0] sram_dequeue_dram_start_buffer_in,
     input sram_read_to_dram_first_in,
     input sram_dequeue_dram_in,
@@ -74,10 +73,7 @@ module sram_packet_buffer #(
     // stat
     output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
     // start signal
-    output reg running,
-    // debug
-    output [SRAM_ADDR_WIDTH-1:0] d_sram_write_addr,
-    output [SRAM_ADDR_WIDTH-1:0] d_last_free_addr
+    output reg running
 );
 
     // sram free
@@ -88,7 +84,6 @@ module sram_packet_buffer #(
     wire sram_read_to_dram;
     wire sram_read_to_tx;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_read_prefetch_addr;
-    wire [CELL_ID_WIDTH-1:0] sram_read_cell_id;
 
     // sram read req
     assign sram_read_en = sram_read_to_dram | sram_read_to_tx;
@@ -139,7 +134,6 @@ module sram_packet_buffer #(
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
         .sram_dequeue_tx_start_buffer_in(sram_dequeue_tx_start_buffer_in),
         .sram_dequeue_tx_prefetch_buffer_in(sram_dequeue_tx_prefetch_buffer_in),
-        .sram_dequeue_tx_cell_id_in(sram_dequeue_tx_cell_id_in),
         .sram_read_to_tx_first_in(sram_read_to_tx_first_in),
         .sram_dequeue_tx_in(sram_dequeue_tx_in),
         // sram dequeue to dram
@@ -153,7 +147,6 @@ module sram_packet_buffer #(
         .sram_dequeue(sram_dequeue_out),
         .sram_dequeue_port_out(sram_dequeue_port_out),
         .sram_dequeue_prefetch_buffer_out(sram_read_prefetch_addr),
-        .sram_dequeue_cell_id_out(sram_read_cell_id),
         .sram_read_to_dram_out(sram_read_to_dram),
         .sram_read_to_tx_out(sram_read_to_tx),
         .sram_read_addr(first_cell_addr),
@@ -171,8 +164,8 @@ module sram_packet_buffer #(
     sram_data_distribution #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) sram_data_distribution_i (
         // clock and reset
@@ -182,7 +175,7 @@ module sram_packet_buffer #(
         .sram_read_to_dram_in(sram_read_to_dram),
         .sram_read_to_tx_in(sram_read_to_tx),
         .sram_read_port_in(sram_dequeue_port_out),
-        .sram_read_meta_in({sram_read_prefetch_addr, sram_read_cell_id}),
+        .sram_read_meta_in(sram_read_prefetch_addr),
         // sram read data in
         .sram_read_data_in(sram_read_data_in),
         .sram_read_data_valid_in(sram_read_data_valid_in),
@@ -212,9 +205,7 @@ module sram_packet_buffer #(
         .free_en(sram_read_en),
         .next_allocated_addr(sram_next_allocated_addr),
         // start signal
-        .running(on_chip_buffer_running),
-        // debug
-        .d_last_free_addr(d_last_free_addr)
+        .running(on_chip_buffer_running)
     );
 
 endmodule

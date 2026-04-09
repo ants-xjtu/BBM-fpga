@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 module sram_to_dram_dequeue #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter CELL_NUM_WIDTH = 5,
     parameter SRAM_ADDR_WIDTH = 12,
     parameter PORT_NUM = 8,

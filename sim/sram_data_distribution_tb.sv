@@ -4,11 +4,10 @@ module sram_data_distribution_tb (
     
 );
     
-    parameter CELL_DATA_WIDTH = 4096;
+    parameter CELL_DATA_WIDTH = 8;
     parameter PORT_WIDTH = 4;
     parameter PREFETCH_ADDR_WIDTH = 10;
-    parameter CELL_ID_WIDTH = 64;
-    parameter SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
+    parameter SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
 
     // clock and reset
     reg clk;
@@ -33,8 +32,7 @@ module sram_data_distribution_tb (
     sram_data_distribution #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
-        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH)
+        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH)
     ) UUT (
         // clock and reset
         .clk(clk),

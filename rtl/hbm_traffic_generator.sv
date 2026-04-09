@@ -8,7 +8,6 @@ module hbm_traffic_generator #(
     parameter TXN_DATA_WIDTH = 512,
     parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter REQ_TYPE_WIDTH = 1,
     parameter BURST_LENGTH = 4,
     parameter AXI_PORT_WIDTH = 4,
     parameter BURST_SIZE = 5,
@@ -17,7 +16,7 @@ module hbm_traffic_generator #(
     parameter POLY_TAP0 = 18,
     parameter POLY_TAP1 = 23,
     parameter ID = 0,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH + BURST_LENGTH,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE // address used in AXI protocol
 ) (
     // clock and reset
@@ -110,7 +109,7 @@ module hbm_traffic_generator #(
     assign running = tg_running & wr_engine_running;
 
     // req
-    assign req = {addr, req_type, burst_len};
+    assign req = {addr, req_type};
     // wdata
     assign wdata = {TXN_DATA_WIDTH{1'b1}};
     assign wdata_valid = (w_cnt < aw_cnt) ? 1'b1 : 1'b0;
@@ -288,7 +287,6 @@ module hbm_traffic_generator #(
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
         .STACK_WIDTH(STACK_WIDTH),

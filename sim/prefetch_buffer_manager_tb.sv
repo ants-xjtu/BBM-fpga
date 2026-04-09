@@ -9,7 +9,6 @@ module prefetch_buffer_manager_tb(
     parameter SRAM_ADDR_WIDTH = 8;
     parameter DRAM_BUCKET_ADDR_WIDTH = 8;
     parameter PREFETCH_ADDR_WIDTH = 5;
-    parameter CELL_ID_WIDTH = 8;
     parameter PORT_TX_FIFO_DEPTH = 8;
     parameter PORT_NUM = 4;
     parameter PORT_WIDTH = 4;
@@ -17,8 +16,9 @@ module prefetch_buffer_manager_tb(
     parameter READ_DATA_FIFO_DEPTH = 8;
     parameter PD_CELL_NUM = 3;
     parameter PORT_RATE = "200G";
+    parameter WBUFFER_ADDR_WIDTH = 6;
 
-    parameter SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH;
+    parameter SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
 
     parameter PACKED_CELL_NUM = 6;
 
@@ -50,7 +50,6 @@ module prefetch_buffer_manager_tb(
     wire [PORT_WIDTH-1:0] sram_dequeue_tx_port;
     wire [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer;
     wire [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id;
     wire sram_read_to_tx_first;
     wire sram_dequeue_tx;
     // dram read
@@ -58,7 +57,7 @@ module prefetch_buffer_manager_tb(
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket;
     wire [PORT_WIDTH-1:0] dram_dequeue_port;
     wire [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
-    wire [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id;
+    wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     // credit
     wire increase_cell_tx_fifo_credit;
     wire increase_egress_buffer_credit [0:PORT_NUM-1];
@@ -73,25 +72,22 @@ module prefetch_buffer_manager_tb(
     reg location_in = 0;
     reg [SRAM_ADDR_WIDTH-1:0] start_buffer_in;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_in;
+    reg [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr_in;
 
     always @(*) begin
         if (location_in == 0) begin
             pd_in = {start_buffer_in, location_in, port_in, cell_num_in};
         end
         else begin
-            pd_in = {dram_bucket_in, location_in, port_in, cell_num_in};
+            pd_in = {wbuffer_addr_in, dram_bucket_in, location_in, port_in, cell_num_in};
         end
     end
 
-    reg [CELL_ID_WIDTH-1:0] sram_read_meta_cell_id;
     reg [PREFETCH_ADDR_WIDTH-1:0] sram_read_meta_prefetch_addr;
+    assign sram_read_meta_in = {sram_read_meta_prefetch_addr};
 
-    assign sram_read_meta_in = {sram_read_meta_prefetch_addr, sram_read_meta_cell_id};
-
-    reg [CELL_ID_WIDTH-1:0] dram_read_meta_cell_id;
     reg [PREFETCH_ADDR_WIDTH-1:0] dram_read_meta_prefetch_addr;
-
-    assign dram_read_meta_in = {dram_read_meta_prefetch_addr, dram_read_meta_cell_id};
+    assign dram_read_meta_in = {dram_read_meta_prefetch_addr};
 
     // debug
     wire d_cell_write_en;
@@ -106,14 +102,14 @@ module prefetch_buffer_manager_tb(
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PORT_TX_FIFO_DEPTH(PORT_TX_FIFO_DEPTH),
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE(PORT_RATE)
+        .PORT_RATE(PORT_RATE),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
     ) UUT (
         // debug
         .d_cell_write_en(d_cell_write_en),
@@ -146,7 +142,6 @@ module prefetch_buffer_manager_tb(
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         // dram read
@@ -154,7 +149,7 @@ module prefetch_buffer_manager_tb(
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // credit
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         .increase_egress_buffer_credit(increase_egress_buffer_credit),
@@ -185,6 +180,7 @@ module prefetch_buffer_manager_tb(
         dram_bucket_in = 0;
         sram_read_data_in = {CELL_DATA_WIDTH/2{2'b01}};
         dram_read_data_in = {CELL_DATA_WIDTH/2{2'b10}};
+        wbuffer_addr_in = 0;
 
         #11;
         rst_n = 1;
@@ -216,6 +212,7 @@ module prefetch_buffer_manager_tb(
                 cell_num_in = PACKED_CELL_NUM;
                 port_in = 1;
                 dram_bucket_in = 0;
+                wbuffer_addr_in = 0;
                 #10;
                 // fourth pd to sram, port 2
                 pd_valid_in = 1;
@@ -230,6 +227,7 @@ module prefetch_buffer_manager_tb(
                 cell_num_in = PACKED_CELL_NUM;
                 port_in = 1;
                 dram_bucket_in = 1;
+                wbuffer_addr_in += PACKED_CELL_NUM;
                 #30;
                 // sixth pd to dram, port 1
                 pd_valid_in = 1;
@@ -237,6 +235,7 @@ module prefetch_buffer_manager_tb(
                 cell_num_in = PACKED_CELL_NUM;
                 port_in = 1;
                 dram_bucket_in = 2;
+                wbuffer_addr_in += PACKED_CELL_NUM;
                 #60;
                 // seventh pd to sram, port 1
                 pd_valid_in = 1;
@@ -252,12 +251,10 @@ module prefetch_buffer_manager_tb(
             // sram data read in
             begin
                 #400;
-                sram_read_meta_cell_id = 0;
                 sram_read_meta_prefetch_addr = 0;
                 sram_read_to_tx_in = 1;
                 #10;
                 repeat (5) begin
-                    sram_read_meta_cell_id += 1;
                     sram_read_meta_prefetch_addr += 1;
                     sram_read_to_tx_in = 1;
                     sram_read_data_in += 1;
@@ -266,10 +263,8 @@ module prefetch_buffer_manager_tb(
                 sram_read_to_tx_in = 0;
 
                 #180;
-                sram_read_meta_cell_id = 11;
                 sram_read_meta_prefetch_addr = 11;
                 repeat (3) begin
-                    sram_read_meta_cell_id += 1;
                     sram_read_meta_prefetch_addr += 1;
                     sram_read_to_tx_in = 1;
                     sram_read_data_in += 1;
@@ -278,10 +273,8 @@ module prefetch_buffer_manager_tb(
                 sram_read_to_tx_in = 0;
 
                 #360;
-                sram_read_meta_cell_id = 26;
                 sram_read_meta_prefetch_addr = 26;
                 repeat (3) begin
-                    sram_read_meta_cell_id += 1;
                     sram_read_meta_prefetch_addr += 1;
                     sram_read_to_tx_in = 1;
                     sram_read_data_in += 1;
@@ -293,10 +286,8 @@ module prefetch_buffer_manager_tb(
             // dram data read in
             begin
                 #600;
-                dram_read_meta_cell_id = 5;
                 dram_read_meta_prefetch_addr = 5;
                 repeat (6) begin
-                    dram_read_meta_cell_id += 1;
                     dram_read_meta_prefetch_addr += 1;
                     dram_read_to_tx_in = 1;
                     dram_read_data_in += 1;
@@ -305,10 +296,8 @@ module prefetch_buffer_manager_tb(
                 dram_read_to_tx_in = 0;
 
                 #120;
-                dram_read_meta_cell_id = 14;
                 dram_read_meta_prefetch_addr = 14;
                 repeat (12) begin
-                    dram_read_meta_cell_id += 1;
                     dram_read_meta_prefetch_addr += 1;
                     dram_read_to_tx_in = 1;
                     dram_read_data_in += 1;

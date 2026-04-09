@@ -7,7 +7,6 @@ module wr_engine_tb(
     parameter N = 4;
     parameter TXN_DATA_WIDTH = 32;
     parameter HBM_DATA_WIDTH = 8;
-    parameter REQ_TYPE_WIDTH = 1;
     parameter BURST_LENGTH = 4;
     parameter BURST_SIZE = 5;
     parameter STACK_WIDTH = 1;
@@ -17,7 +16,7 @@ module wr_engine_tb(
     parameter ADDR_WIDTH = 28;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam AXI_ADDR_WIDTH = ADDR_WIDTH + AXI_PORT_WIDTH + STACK_WIDTH;
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + REQ_TYPE_WIDTH;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
 
     // clock and reset
     reg clk;
@@ -85,7 +84,6 @@ module wr_engine_tb(
         .ADDR_WIDTH(ADDR_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
-        .REQ_TYPE_WIDTH(REQ_TYPE_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
         .STACK_WIDTH(STACK_WIDTH),

@@ -1,20 +1,20 @@
 `timescale 1ns / 1ps
 
 module prefetch_buffer_manager #(
-    parameter PD_WIDTH = 40,
+    parameter PD_WIDTH = 32,
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
-    parameter PORT_TX_FIFO_DEPTH = 64,
+    parameter PORT_TX_FIFO_DEPTH = 32,
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PD_CELL_NUM = 3,
+    parameter PD_CELL_NUM = 4,
     parameter string PORT_RATE = "100G",
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    parameter WBUFFER_ADDR_WIDTH = 7,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 )(
     // debug
@@ -25,6 +25,8 @@ module prefetch_buffer_manager #(
     output [PREFETCH_ADDR_WIDTH-1:0] d_cell_next_read_addr,
     output d_cell_rdy_map,
     output reg d_update_map,
+    output [31:0] d_dram_read_req_cnt,
+    output [31:0] d_dram_read_data_cnt,
     // clock and reset
     input clk,
     input rst_n,
@@ -50,7 +52,6 @@ module prefetch_buffer_manager #(
     output [PORT_WIDTH-1:0] sram_dequeue_tx_port,
     output [SRAM_ADDR_WIDTH-1:0] sram_dequeue_tx_start_buffer,
     output [PREFETCH_ADDR_WIDTH-1:0] sram_dequeue_tx_prefetch_buffer,
-    output [CELL_ID_WIDTH-1:0] sram_dequeue_tx_cell_id,
     output sram_read_to_tx_first,
     output sram_dequeue_tx,
     // dram read
@@ -58,7 +59,7 @@ module prefetch_buffer_manager #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket,
     output [PORT_WIDTH-1:0] dram_dequeue_port,
     output [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
-    output [CELL_ID_WIDTH-1:0] dram_dequeue_cell_id,
+    output [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     // credit
     output increase_cell_tx_fifo_credit,
     output reg increase_egress_buffer_credit [0:PORT_NUM-1],
@@ -78,6 +79,9 @@ module prefetch_buffer_manager #(
     reg cell_write_en_reg;
     reg cell_read_valid;
     reg cell_rdy_map [0:PREFETCH_BUFFER_SIZE-1];
+    
+    reg [31:0] dram_read_req_cnt_reg;
+    reg [31:0] dram_read_data_cnt_reg;
     // do not need reset
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r1 = 0;
     reg [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr_r2 = 0;
@@ -102,7 +106,7 @@ module prefetch_buffer_manager #(
     wire cell_write_en;
     wire [PREFETCH_ADDR_WIDTH-1:0] cell_write_addr;
 
-    assign cell_write_addr = cell_write_meta[SRAM_READ_META_WIDTH-1:CELL_ID_WIDTH];
+    assign cell_write_addr = cell_write_meta[PREFETCH_ADDR_WIDTH-1:0];
 
     // cell read from prefetch buffer
     wire [CELL_DATA_WIDTH-1:0] cell_read_data;
@@ -111,6 +115,25 @@ module prefetch_buffer_manager #(
     wire [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr;
 
     integer i;
+
+    // debug
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_read_req_cnt_reg <= #TCQ 0;
+            dram_read_data_cnt_reg <= #TCQ 0;
+        end
+        else begin
+            if (dram_read_en) begin
+                dram_read_req_cnt_reg <= #TCQ dram_read_req_cnt_reg + 1;
+            end
+
+            if (dram_read_to_tx_in && dram_read_to_tx_rd_in) begin
+                dram_read_data_cnt_reg <= #TCQ dram_read_data_cnt_reg + 1;
+            end
+        end
+    end
+    assign d_dram_read_req_cnt = dram_read_req_cnt_reg;
+    assign d_dram_read_data_cnt = dram_read_data_cnt_reg;
 
     // credit
     always @(*) begin
@@ -246,10 +269,10 @@ module prefetch_buffer_manager #(
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) port_tx_dequeue_i (
         // clock and reset
@@ -268,7 +291,6 @@ module prefetch_buffer_manager #(
         .sram_dequeue_tx_port(sram_dequeue_tx_port),
         .sram_dequeue_tx_start_buffer(sram_dequeue_tx_start_buffer),
         .sram_dequeue_tx_prefetch_buffer(sram_dequeue_tx_prefetch_buffer),
-        .sram_dequeue_tx_cell_id(sram_dequeue_tx_cell_id),
         .sram_read_to_tx_first(sram_read_to_tx_first),
         .sram_dequeue_tx(sram_dequeue_tx),
         // dram read
@@ -276,7 +298,7 @@ module prefetch_buffer_manager #(
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_port(dram_dequeue_port),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
-        .dram_dequeue_cell_id(dram_dequeue_cell_id),
+        .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
         // prefetch buffer alloc port
         .next_prefetch_addr(next_free_prefetch_addr),
         .alloc_prefetch(alloc_prefetch),
@@ -287,7 +309,6 @@ module prefetch_buffer_manager #(
     prefetch_buffer_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) prefetch_buffer_enqueue_i (

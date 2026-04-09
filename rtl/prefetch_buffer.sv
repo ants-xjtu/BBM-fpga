@@ -2,7 +2,7 @@
 
 module prefetch_buffer #(
     parameter DATA_WIDTH = 4096,
-    parameter ADDR_WIDTH = 10,
+    parameter ADDR_WIDTH = 9,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -24,12 +24,10 @@ module prefetch_buffer #(
     input free_en,
     output [ADDR_WIDTH-1:0] next_allocated_addr,
     // start signal
-    output reg running, // need reset
-    // debug
-    output [ADDR_WIDTH-1:0] d_last_free_addr
+    output reg running // need reset
     );
 
-    localparam BRAM_ADDR_WIDTH = 10;
+    localparam BRAM_ADDR_WIDTH = 9;
     localparam BRAM_DATA_WIDTH = 4096;
 
     localparam RST = 1'b0;
@@ -38,37 +36,39 @@ module prefetch_buffer #(
 
     // internal reg
     // need reset
-    reg [BRAM_ADDR_WIDTH-1:0] b_last_free_addr; // tail of free list
     reg state;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_addr;
-    reg [BRAM_ADDR_WIDTH-1:0] b_rst_data;
+    reg [ADDR_WIDTH-1:0] rst_addr;
+    reg [ADDR_WIDTH-1:0] last_alloc_addr_reg;
     
-    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_return_addr;
-    wire [BRAM_ADDR_WIDTH-1:0] b_next_allocated_addr;
     wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
     wire [BRAM_DATA_WIDTH-1:0] b_r_data;
     wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
     wire [BRAM_DATA_WIDTH-1:0] b_w_data;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_alloc_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_last_alloc_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_last_free_addr;
+    wire [BRAM_ADDR_WIDTH-1:0] b_next_free_addr;
 
-    wire [BRAM_ADDR_WIDTH-1:0] b_free_w_addr;
-    wire [BRAM_ADDR_WIDTH-1:0] b_free_w_data;
-    wire b_free_w_en;
+    wire [ADDR_WIDTH-1:0] free_w_data;
+    wire free_w_en;
 
     assign b_r_addr = r_addr;
     assign r_data = b_r_data;
     assign b_w_addr = w_addr;
     assign b_w_data = w_data;
-    assign next_free_addr = b_next_free_addr;
+    
+    // free port
     assign b_return_addr = return_addr;
-    assign next_allocated_addr = b_next_allocated_addr;
+    assign next_allocated_addr = b_next_free_addr;
+    assign b_last_free_addr = return_addr;
 
-    assign b_free_w_en = (running) ? free_en : 1'b1;
-    assign b_free_w_addr = (running) ? b_last_free_addr : b_rst_addr;
-    assign b_free_w_data = (running) ? b_return_addr : b_rst_data;
+    // alloc port
+    assign b_next_alloc_addr = next_free_addr;
+    assign b_last_alloc_addr = last_alloc_addr_reg;
 
-    // debug
-    assign d_last_free_addr = b_last_free_addr;
+    assign free_w_en = (state == RST) ? 1'b1 : free_en;
+    assign free_w_data = (state == RST) ? rst_addr : return_addr;
 
     prefetch_cell_mem prefetch_cell_mem_i (
         // read port A
@@ -85,58 +85,57 @@ module prefetch_buffer #(
         .web(wr_en)
     );
 
-    prefetch_addr_mem prefetch_addr_mem_free_list_i (
-        // read port A
-        .addra(b_next_free_addr),
-        .clka(clk),
-        .douta(b_next_free_addr),
-        .ena(alloc_en),
-        .wea(1'b0),
-        // write port B
-        .addrb(b_free_w_addr),
-        .clkb(clk),
-        .dinb(b_free_w_data),
-        .enb(b_free_w_en),
-        .web(b_free_w_en)
+    fwft_fifo #(
+        .DATA_WIDTH(ADDR_WIDTH),
+        .DEPTH(MAX_ADDR)
+    ) prefetch_addr_mem_free_list_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .rdata(next_free_addr),
+        .rdata_valid(),
+        .rdata_rd(alloc_en),
+        .wdata(free_w_data),
+        .wdata_valid(free_w_en),
+        .wdata_rd(),
+        .current_depth()
     );
 
     prefetch_addr_mem prefetch_addr_mem_allocate_list_i (
         // read port A
         .addra(b_return_addr),
         .clka(clk),
-        .douta(b_next_allocated_addr),
+        .douta(b_next_free_addr),
         .ena(free_en),
         .wea(1'b0),
-        // write port B, mirror to free list
-        .addrb(b_free_w_addr),
+        // write port B
+        .addrb(b_last_alloc_addr),
         .clkb(clk),
-        .dinb(b_free_w_data),
-        .enb(b_free_w_en),
-        .web(b_free_w_en)
+        .dinb(b_next_alloc_addr),
+        .enb(alloc_en),
+        .web(alloc_en)
     );
 
     // state machine
     always @(posedge clk) begin
         if (~rst_n) begin
-            b_last_free_addr <= #TCQ {ADDR_WIDTH{1'b1}};
             running <= #TCQ 1'b0;
             state <= #TCQ RST;
-            b_rst_addr <= #TCQ 0;
-            b_rst_data <= #TCQ 1;
+            rst_addr <= #TCQ 0;
+            last_alloc_addr_reg <= #TCQ 0;
         end 
         else begin
             case (state)
                 RST : begin
-                    b_rst_addr <= #TCQ b_rst_addr + 1;
-                    b_rst_data <= #TCQ b_rst_data + 1;
-                    if (b_rst_addr == MAX_ADDR - 1) begin
+                    running <= #TCQ 1'b0;
+                    rst_addr <= #TCQ rst_addr + 1;
+                    if (rst_addr == MAX_ADDR - 1) begin
                         state <= #TCQ RUNNING;
                     end
                 end
                 RUNNING: begin
                     running <= #TCQ 1'b1;
-                    if (free_en) begin
-                        b_last_free_addr <= #TCQ b_return_addr;
+                    if (alloc_en) begin
+                        last_alloc_addr_reg <= #TCQ next_free_addr;
                     end
                 end 
             endcase

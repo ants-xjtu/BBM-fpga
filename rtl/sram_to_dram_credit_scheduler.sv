@@ -3,12 +3,12 @@
 module sram_to_dram_credit_scheduler #(
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
-    parameter PD_WIDTH = 40,
-    parameter WBUFFER_ADDR_WIDTH = 6,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
-    parameter PACKED_PD_NUM = 10,
-    parameter MAX_DRAM_VOQ_DEPTH = 1 << 14, // 64K buckets
+    parameter PD_WIDTH = 32,
+    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
+    parameter PACKED_PD_NUM = 4,
+    parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter TCQ = 1
 ) (
     // clock and reset

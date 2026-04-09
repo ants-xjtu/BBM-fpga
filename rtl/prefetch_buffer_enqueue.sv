@@ -3,9 +3,8 @@
 module prefetch_buffer_enqueue #(
     parameter CELL_DATA_WIDTH = 4096,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -146,7 +145,6 @@ module prefetch_buffer_enqueue #(
     sram_cell_arbitrator #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .TCQ(TCQ)
     ) sram_cell_arbitrator_i (
         // clock and reset

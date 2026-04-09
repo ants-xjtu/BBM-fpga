@@ -3,12 +3,14 @@ import math
 import argparse
 
 # ======== 可配置区域 ========
-group_size = 1024                       # 每组的行数
+group_size = 400                        # 每组的行数
 index_col = "port_tx"                   # 下标列列名
 value_col = "cell_tx"                   # 值列列名 (0/1)
 min_index = 0                           # 下标最小值
 max_index = 7                           # 下标最大值
-max_score = 64                          # 每个下标的最大分数
+bits_per_transfer = 4096
+clock_period = 2.5
+time_per_group = group_size * clock_period
 # ===========================
 
 
@@ -41,12 +43,11 @@ def process_csv(input_csv, output_csv):
 
         # 遍历所有下标
         for idx in index_range:
-            count_ones = group[(group[index_col] == idx) & (group[value_col] == 1)].shape[0]
+            cell_txs = group[(group[index_col] == idx) & (group[value_col] == 1)].shape[0]
 
-            # 转换成 0–100 分
-            score = (count_ones / max_score) * 100
+            gbps = bits_per_transfer * cell_txs / time_per_group
 
-            group_scores[f"port_{idx}"] = score
+            group_scores[f"port_{idx}"] = gbps
 
         results.append(group_scores)
 

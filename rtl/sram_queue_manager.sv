@@ -1,12 +1,12 @@
 `timescale 1ns / 1ps
 
 module sram_queue_manager #(
-    parameter PD_WIDTH = 40,
-    parameter PORT_NUM = 16,
-    parameter PORT_WIDTH = 4,
+    parameter PD_WIDTH = 32,
+    parameter PORT_NUM = 8,
+    parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter SRAM_VOQ_FIFO_DEPTH = 2048,
+    parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
     parameter TCQ = 1 
 ) (
     // clock and reset

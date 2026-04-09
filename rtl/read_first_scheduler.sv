@@ -1,19 +1,18 @@
 `timescale 1ns / 1ps
 
 module read_first_scheduler #(
-    parameter WBUFFER_ADDR_WIDTH = 6,
+    parameter WBUFFER_ADDR_WIDTH = 7,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    parameter DRAM_BUCKET_ADDR_WIDTH = 18,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter CELL_ID_WIDTH = 64,
     parameter BATCH_SIZE = 1,
     parameter CELL_NUM_WIDTH = 5,
     parameter TCQ = 1,
     parameter RANK_WIDTH = 16,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + CELL_ID_WIDTH,
+    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
-    localparam READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT,
-    localparam WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH + RANK_WIDTH,
+    localparam READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH,
+    localparam WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH,
     localparam WBUFFER_SIZE = 1 << WBUFFER_ADDR_WIDTH
 ) (
     // clock and reset
@@ -31,7 +30,6 @@ module read_first_scheduler #(
     output [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr,
     output [RANK_WIDTH-1:0] wbuffer_rank,
     output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] dram_addr,
-    output last_write_cell,
     output [DRAM_READ_META_WIDTH-1:0] read_meta_out,
     output reg req_valid,
     output req_type,
@@ -42,6 +40,8 @@ module read_first_scheduler #(
 
     localparam READ = 1'b0;
     localparam WRITE = 1'b1;
+
+    localparam HBM_BUCKET_ADDR_START = 5;
 
     // internal reg
     // need reset
@@ -55,6 +55,7 @@ module read_first_scheduler #(
     reg [READ_REQ_WIDTH-1:0] rreq_reg = 0;
 
     wire [WBUFFER_ADDR_WIDTH-1:0] wreq_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] rreq_wbuffer_addr;
 
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rreq_dram_addr;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wreq_dram_addr;
@@ -62,20 +63,17 @@ module read_first_scheduler #(
     wire [SRAM_READ_META_WIDTH-1:0] rreq_meta;
 
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] rreq_dram_bucket_addr;
-    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wreq_dram_bucket_addr;
 
-    assign {wbuffer_rank, wreq_dram_addr, wreq_wbuffer_addr} = wreq_reg;
-    assign {rreq_meta, rreq_dram_addr} = rreq_reg;
-    assign rreq_dram_bucket_addr = rreq_dram_addr[21:6];
-    assign wreq_dram_bucket_addr = wreq_dram_addr[21:6];
+    assign {wreq_dram_addr, wreq_wbuffer_addr} = wreq_reg;
+    assign {rreq_meta, rreq_dram_addr, rreq_wbuffer_addr} = rreq_reg;
+    assign rreq_dram_bucket_addr = rreq_dram_addr[HBM_BUCKET_ADDR_START + DRAM_BUCKET_ADDR_WIDTH - 1:HBM_BUCKET_ADDR_START];
 
     reg sched_req_type;
 
     // output
     assign req_type = sched_req_type;
     assign dram_addr = (req_type == READ) ? rreq_dram_addr : wreq_dram_addr;
-    assign wbuffer_addr = (req_type == WRITE) ? wreq_wbuffer_addr : 0;
-    assign last_write_cell = (req_type == WRITE) && (cnt == BATCH_SIZE-1);
+    assign wbuffer_addr = (req_type == WRITE) ? wreq_wbuffer_addr : rreq_wbuffer_addr;
     assign read_meta_out = {rreq_dram_bucket_addr, rreq_meta};
 
     always @(*) begin

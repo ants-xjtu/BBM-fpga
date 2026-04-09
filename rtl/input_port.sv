@@ -1,9 +1,9 @@
 `timescale 1ns / 1ps
 
 module input_port #(
-    parameter PORT_WIDTH = 4,
-    parameter CELL_NUM_WIDTH = 3,
-    parameter PD_CELL_NUM = 3,
+    parameter PORT_WIDTH = 3,
+    parameter CELL_NUM_WIDTH = 5,
+    parameter PD_CELL_NUM = 4,
     parameter string PORT_RATE = "100G",
     parameter string TYPE = "STABLE", // ON-OFF, STABLE, CONGEST
     parameter DEST_PORT = 0,
