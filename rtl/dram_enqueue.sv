@@ -25,10 +25,11 @@ module dram_enqueue #(
     input [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr,
     output alloc_wbuffer,
     // data to wbuffer
-    output reg [CELL_DATA_WIDTH-1:0] cell_write_out = 0, // do not need reset
-    output reg wr_en, // need reset
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr,
-    output [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr,
+    // output reg [CELL_DATA_WIDTH-1:0] cell_write_out = 0, // do not need reset
+    // output reg wr_en, // need reset
+    // output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr,
+    // output [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr,
+    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_out,
     // dram enqueue
     output dram_enqueue,
     output [PORT_WIDTH-1:0] dram_enqueue_port,
@@ -43,11 +44,13 @@ module dram_enqueue #(
     // need reset
     reg [$clog2(PACKED_CELL_NUM)-1:0] cnt;
     reg idle;
+    reg write_data_valid_reg;
     // do not need reset
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr_reg = 0;
     reg [PORT_WIDTH-1:0] dram_enqueue_port_reg = 0;
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer_reg;
     reg [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr_reg;
+    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_reg;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -58,11 +61,21 @@ module dram_enqueue #(
         end
     end
 
-    assign wr_dram_addr = {next_dram_bucket_addr_reg, cnt, 1'b0};
-    assign alloc_dram_bucket = (cnt == 0) && wr_en;
-    assign wr_wbuffer_addr = next_wbuffer_addr_reg;
+    assign alloc_dram_bucket = (cnt == 0) && write_data_valid_reg;
+    assign alloc_wbuffer = (cnt == 0) && write_data_valid_reg;
 
-    assign dram_enqueue = wr_en && (cnt == PACKED_CELL_NUM - 1);
+    assign batch_data_out = batch_data_reg;
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            
+        end
+        else begin
+            batch_data_reg[cnt*CELL_DATA_WIDTH +: CELL_DATA_WIDTH] <= #TCQ cell_sram_to_dram;
+        end
+    end
+
+    assign dram_enqueue = write_data_valid_reg && (cnt == PACKED_CELL_NUM - 1);
     assign dram_enqueue_cell_num = PACKED_CELL_NUM;
     assign dram_enqueue_port = dram_enqueue_port_reg;
     assign dram_enqueue_bucket = next_dram_bucket_addr_reg;
@@ -71,12 +84,12 @@ module dram_enqueue #(
     integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
-            wr_en <= #TCQ 0;
+            write_data_valid_reg <= #TCQ 0;
             cnt <= #TCQ 0;
             idle <= #TCQ 1;
         end
         else begin
-            if (wr_en) begin
+            if (write_data_valid_reg) begin
                 cnt <= #TCQ cnt + 1;
                 if (cnt == PACKED_CELL_NUM-1) begin
                     cnt <= #TCQ 0;
@@ -84,19 +97,18 @@ module dram_enqueue #(
             end
 
             if (dram_write_en) begin
-                wr_en <= #TCQ 1;
+                write_data_valid_reg <= #TCQ 1;
                 if (idle || (~idle && cnt == PACKED_CELL_NUM - 1)) begin
                     next_dram_bucket_addr_reg <= #TCQ next_dram_bucket_addr;
                     dram_enqueue_port_reg <= #TCQ cell_sram_to_dram_port;
                     dram_enqueue_wbuffer_reg <= #TCQ next_wbuffer_addr;
                     idle <= #TCQ 0;
                 end
-                cell_write_out <= #TCQ cell_sram_to_dram;
             end
             else begin
                 cnt <= #TCQ 0;
                 idle <= #TCQ 1;
-                wr_en <= #TCQ 0;
+                write_data_valid_reg <= #TCQ 0;
             end
         end
     end
@@ -110,7 +122,5 @@ module dram_enqueue #(
             end
         end
     end
-
-    assign alloc_wbuffer = dram_write_en;
 
 endmodule
