@@ -34,7 +34,7 @@ module dram_load_balance #(
     output req_valid_out [0:AXI_PORT_NUM-1],
     input req_rd_out [0:AXI_PORT_NUM-1],
     // data read to port
-    output reg [CELL_DATA_WIDTH-1:0] rdata_out,
+    output reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_out,
     output reg rdata_valid_out,
     input rdata_rd_out,
     // data read from dram

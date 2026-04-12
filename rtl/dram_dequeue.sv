@@ -31,7 +31,6 @@ module dram_dequeue #(
     // internal reg
     // need reset
     reg [$clog2(PACKED_CELL_NUM)-1:0] batch_cnt;
-    reg read_valid_reg;
     // do not need reset
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_dram_bucket_addr_reg = 0;
     reg [PORT_WIDTH-1:0] dram_dequeue_port_reg;
@@ -58,14 +57,12 @@ module dram_dequeue #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            read_valid_reg <= #TCQ 0;
             running <= #TCQ 0;
         end
         else begin
             running <= #TCQ 1;
 
             if (dram_read_en) begin
-                read_valid_reg <= #TCQ 1;
                 if (batch_cnt == 0) begin
                     dram_dequeue_dram_bucket_addr_reg <= #TCQ dram_dequeue_bucket;
                     dram_dequeue_port_reg <= #TCQ dram_dequeue_port;
@@ -80,7 +77,6 @@ module dram_dequeue #(
                 end
             end
             else begin
-                read_valid_reg <= #TCQ 0;
                 dram_dequeue <= #TCQ 0;
             end
         end

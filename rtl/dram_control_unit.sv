@@ -543,7 +543,7 @@ module dram_control_unit #(
     );
 
     fwft_fifo #(
-        .DATA_WIDTH(CELL_DATA_WIDTH),
+        .DATA_WIDTH(CELL_DATA_WIDTH*BATCH_SIZE),
         .DEPTH(WBUFFER_TOTAL_SIZE),
         .TCQ(TCQ)
     ) wbuffer_read_data_fifo_i (
@@ -588,8 +588,8 @@ module dram_control_unit #(
 
     dram_cell_arbitrator #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
-        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .BATCH_SIZE(BATCH_SIZE),
         .TCQ(TCQ)
     ) dram_cell_arbitrator_i (
         // clock and reset

@@ -2,10 +2,9 @@
 
 module dram_cell_arbitrator #(
     parameter DATA_WIDTH = 4096,
-    parameter PREFETCH_ADDR_WIDTH = 9,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter BATCH_SIZE = 8,
-    localparam DRAM_READ_META_WIDTH = DRAM_BUCKET_ADDR_WIDTH + PREFETCH_ADDR_WIDTH,
+    localparam DRAM_READ_META_WIDTH = DRAM_BUCKET_ADDR_WIDTH,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -44,7 +43,7 @@ module dram_cell_arbitrator #(
     reg rdata_rd_1;
 
     fwft_fifo #(
-        .DATA_WIDTH(DATA_WIDTH + DRAM_READ_META_WIDTH),
+        .DATA_WIDTH(DATA_WIDTH*BATCH_SIZE + DRAM_READ_META_WIDTH),
         .DEPTH(2),
         .TYPE("distributed"),
         .TCQ(TCQ)
@@ -60,7 +59,7 @@ module dram_cell_arbitrator #(
     );
 
     fwft_fifo #(
-        .DATA_WIDTH(DATA_WIDTH + DRAM_READ_META_WIDTH),
+        .DATA_WIDTH(DATA_WIDTH*BATCH_SIZE + DRAM_READ_META_WIDTH),
         .DEPTH(2),
         .TYPE("distributed"),
         .TCQ(TCQ)

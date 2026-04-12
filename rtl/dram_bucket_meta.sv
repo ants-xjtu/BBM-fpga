@@ -17,7 +17,9 @@ module dram_bucket_meta #(
     // meta out
     output [PREFETCH_ADDR_WIDTH*BATCH_SIZE-1:0] dram_meta_out,
     input dram_meta_rd_en,
-    input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_rd
+    input [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_rd,
+    // start
+    output reg running
 );
 
     localparam BRAM_ADDR_WIDTH = 14;
@@ -52,5 +54,14 @@ module dram_bucket_meta #(
         .enb(b_w_en),
         .web(b_w_en)
     );
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ 1;
+        end
+    end
     
 endmodule

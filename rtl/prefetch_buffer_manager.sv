@@ -403,7 +403,7 @@ module prefetch_buffer_manager #(
         .r_data(cell_read_data),
         .wr_en(cell_write_en_reg),
         .w_addr(cell_write_addr_reg),
-        .w_data(cell_write_data),
+        .w_data(cell_write_data_reg),
         .next_free_addr(next_free_prefetch_addr),
         .alloc_en(alloc_prefetch),
         .return_addr(cell_read_addr_r2),

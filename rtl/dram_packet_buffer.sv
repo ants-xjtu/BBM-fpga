@@ -140,7 +140,8 @@ module dram_packet_buffer #(
     wire dram_dequeue_running;
     wire dram_control_running;
     wire dram_bucket_list_running;
-    wire dram_bucket_ref_cnt_running;
+    // wire dram_bucket_ref_cnt_running;
+    wire dram_bucket_meta_running;
 
     // debug
     assign d_free_dram_bucket = free_dram_bucket;
@@ -155,7 +156,7 @@ module dram_packet_buffer #(
                 dram_dequeue_running &
                 dram_control_running &
                 dram_bucket_list_running &
-                dram_bucket_ref_cnt_running;
+                dram_bucket_meta_running;
         end
     end
 
@@ -281,7 +282,9 @@ module dram_packet_buffer #(
         // meta out
         .dram_meta_out(batch_prefetch_addr_out),
         .dram_meta_rd_en(batch_read_data_valid),
-        .dram_bucket_addr_rd(read_dram_bucket_addr)
+        .dram_bucket_addr_rd(read_dram_bucket_addr),
+        // start
+        .running(dram_bucket_meta_running)
     );
 
     assign dram_read_to_tx = batch_data_out_valid_r2;

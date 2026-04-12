@@ -154,38 +154,6 @@ module switch_top_hybrid #(
 
     localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
 
-    reg rst_tm_r1_n;
-    reg rst_tm_r2_n;
-
-    reg rst_sram_r1_n;
-    reg rst_sram_r2_n;
-
-    reg rst_hbm_r1_n;
-    reg rst_hbm_r2_n;
-
-    reg rst_hb_r1_n;
-    reg rst_hb_r2_n;
-
-    always @(posedge clk) begin
-        rst_tm_r1_n <= rst_n;
-        rst_tm_r2_n <= rst_tm_r1_n;
-    end
-
-    always @(posedge clk) begin
-        rst_sram_r1_n <= rst_n;
-        rst_sram_r2_n <= rst_sram_r1_n;
-    end
-
-    always @(posedge clk) begin
-        rst_hbm_r1_n <= rst_n;
-        rst_hbm_r2_n <= rst_hbm_r1_n;
-    end
-
-    always @(posedge clk) begin
-        rst_hb_r1_n <= rst_n;
-        rst_hb_r2_n <= rst_hb_r1_n;
-    end
-
     // dram req
     wire dram_req_valid_in;
     wire [REQ_WIDTH-1:0] dram_req_in;

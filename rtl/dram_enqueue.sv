@@ -38,12 +38,10 @@ module dram_enqueue #(
     // internal reg
     // need reset
     reg [$clog2(PACKED_CELL_NUM)-1:0] batch_cnt;
-    reg write_data_valid_reg;
     // do not need reset
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr_reg = 0;
     reg [PORT_WIDTH-1:0] dram_enqueue_port_reg = 0;
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer_reg;
-    reg [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr_reg;
     reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_reg;
 
     always @(posedge clk) begin
@@ -80,12 +78,10 @@ module dram_enqueue #(
     integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
-            write_data_valid_reg <= #TCQ 0;
             dram_enqueue <= #TCQ 0;
         end
         else begin
             if (dram_write_en) begin
-                write_data_valid_reg <= #TCQ 1;
                 if (batch_cnt == 0) begin
                     next_dram_bucket_addr_reg <= #TCQ next_dram_bucket_addr;
                     dram_enqueue_port_reg <= #TCQ cell_sram_to_dram_port;
@@ -97,20 +93,6 @@ module dram_enqueue #(
                 else begin
                     dram_enqueue <= #TCQ 0;
                 end
-            end
-            else begin
-                write_data_valid_reg <= #TCQ 0;
-                dram_enqueue <= #TCQ 0;
-            end
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-        end
-        else begin
-            if (dram_write_en) begin
-                next_wbuffer_addr_reg <= #TCQ next_wbuffer_addr;
             end
         end
     end

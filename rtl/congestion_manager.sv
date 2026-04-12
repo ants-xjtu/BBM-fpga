@@ -8,8 +8,8 @@ module congestion_manager #(
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter VOQ_DEPTH_WIDTH = 15,
-    parameter PACKED_PD_NUM = 10,
-    parameter PD_CELL_NUM = 3,
+    parameter PACKED_PD_NUM = 2,
+    parameter PD_CELL_NUM = 4,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1
