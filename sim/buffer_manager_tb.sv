@@ -12,19 +12,19 @@ module buffer_manager_tb (
     parameter PD_NUM_WIDTH = 64;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter WBUFFER_ADDR_WIDTH = 3;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter PREFETCH_ADDR_WIDTH = 8;
     parameter SRAM_READ_REQ_FIFO_DEPTH = 64;
     parameter RBUFFER_FIFO_DEPTH = 16;
     parameter DRAM_READ_REQ_FIFO_DEPTH = 64;
     parameter READ_DATA_FIFO_DEPTH = 8;
     parameter VOQ_DEPTH_WIDTH = 20;
-    parameter PD_CELL_NUM = 3;
-    parameter PACKED_PD_NUM = 2;
+    parameter PD_CELL_NUM = 4;
+    parameter PACKED_PD_NUM = 1;
     parameter STOP_EVICT_TH = 1; // num of cells
-    parameter PACKED_CELL_NUM = 6;
+    parameter PACKED_CELL_NUM = 4;
     parameter AQM_DROP_TH = 6;
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    parameter WBUFFER_CREDITS = 8;
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
 
     // clock and reset
@@ -70,13 +70,13 @@ module buffer_manager_tb (
     reg [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
     // interface of dram
-    wire [CELL_DATA_WIDTH-1:0] wdata_out;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_out;
     wire wdata_valid_out;
     reg wdata_rd_out;
     wire [REQ_WIDTH-1:0] req_out;
     wire req_valid_out;
     reg req_rd_out;
-    reg [CELL_DATA_WIDTH-1:0] rdata_in;
+    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_in;
     reg rdata_valid_in;
     wire rdata_rd_in;
     // sram write req
@@ -112,12 +112,12 @@ module buffer_manager_tb (
     // credits manager
     reg increase_cell_tx_fifo_credit;
     // stat
-    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
+    wire [$clog2(WBUFFER_CREDITS):0] wbuffer_usage;
     // start signal
     wire running;
 
     wire req_type;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] req_addr;
 
     assign {req_addr, req_type} = req_out;
 
@@ -130,7 +130,6 @@ module buffer_manager_tb (
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
@@ -141,7 +140,8 @@ module buffer_manager_tb (
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
-        .AQM_DROP_TH(AQM_DROP_TH)
+        .AQM_DROP_TH(AQM_DROP_TH),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS)
     ) UUT (
         // clock and reset
         .clk(clk),

@@ -604,6 +604,9 @@ module hb_switch (
     wire dram_read_data_valid;
     wire dram_read_data_rd;
 
+    wire d_apb_complete;
+    wire d_dlb_running;
+
     generate
         genvar ii;
         for (ii = 0; ii < AXI_PORT_NUM; ii = ii + 1) begin : to_flat_wire_1
@@ -707,6 +710,8 @@ module hb_switch (
         .d_wbuffer_read_data_rd(wbuffer_read_data_rd),
         .d_dram_read_data_valid(dram_read_data_valid),
         .d_dram_read_data_rd(dram_read_data_rd),
+        .d_apb_complete(d_apb_complete),
+        .d_dlb_running(d_dlb_running),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -793,7 +798,7 @@ module hb_switch (
         // start signal
         .probe0(0 + $unsigned({start_traffic})),
         // pkt admin
-        .probe1(0 + $unsigned({port_in})),
+        .probe1(0 + $unsigned({switch_running})),
         .probe2(0 + $unsigned({pkt_valid})),
         // port tx
         .probe3(0 + $unsigned({pd_tx})),

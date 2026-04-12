@@ -13,7 +13,6 @@ module traffic_manager_tb (
     parameter PD_NUM_WIDTH = 64;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter WBUFFER_ADDR_WIDTH = 3;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter PREFETCH_ADDR_WIDTH = 4;
     parameter SRAM_READ_REQ_FIFO_DEPTH = 32;
     parameter RBUFFER_FIFO_DEPTH = 32;
@@ -30,7 +29,9 @@ module traffic_manager_tb (
     parameter STOP_EVICT_TH = 1;
     parameter AQM_DROP_TH = 6;
     parameter string PORT_RATE = "400G";
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    parameter WBUFFER_CREDITS = 8;
+    parameter PORT_BUFFER_CREDITS = 4;
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
     
     // clock and reset
@@ -87,10 +88,10 @@ module traffic_manager_tb (
     wire [SRAM_ADDR_WIDTH:0] d_drop_th;
     wire [SRAM_ADDR_WIDTH:0] d_evict_th;
     wire d_dram_enqueue;
-    wire [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1];
+    wire [$clog2(PORT_BUFFER_CREDITS):0] d_egress_buffer_balance [0:PORT_NUM-1];
  
     wire req_type;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] req_addr;
 
     assign {req_addr, req_type} = req_out;
 
@@ -104,10 +105,8 @@ module traffic_manager_tb (
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
-        .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
@@ -115,10 +114,13 @@ module traffic_manager_tb (
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PD_CELL_NUM(PD_CELL_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .PORT_RATE(PORT_RATE),
-        .AQM_DROP_TH(AQM_DROP_TH)
+        .AQM_DROP_TH(AQM_DROP_TH),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
+        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS)
     ) UUT (
         // debug
         .d_decrease_egress_buffer_credit(d_decrease_egress_buffer_credit),

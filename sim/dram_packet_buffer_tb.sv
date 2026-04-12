@@ -7,17 +7,16 @@ module dram_packet_buffer_tb (
     parameter CELL_DATA_WIDTH = 8;
     parameter CELL_NUM_WIDTH = 5;
     parameter PORT_NUM = 4;
-    parameter PORT_WIDTH = 4;
+    parameter PORT_WIDTH = 3;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter WBUFFER_ADDR_WIDTH = 4;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter PREFETCH_ADDR_WIDTH = 8;
     parameter RBUFFER_FIFO_DEPTH = 8;
     parameter DRAM_READ_REQ_FIFO_DEPTH = 32;
-    parameter PACKED_CELL_NUM = 6;
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    parameter PACKED_CELL_NUM = 4;
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
-    localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH;
+    localparam DRAM_READ_META_WIDTH = DRAM_BUCKET_ADDR_WIDTH;
     
     // clock and reset
     reg clk;
@@ -45,13 +44,13 @@ module dram_packet_buffer_tb (
     wire dram_read_to_tx;
     reg dram_read_to_tx_rd;
     // interface of dram
-    wire [CELL_DATA_WIDTH-1:0] wdata_out;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_out;
     wire wdata_valid_out;
     reg wdata_rd_out;
     wire [REQ_WIDTH-1:0] req_out;
     wire req_valid_out;
     reg req_rd_out;
-    reg [CELL_DATA_WIDTH-1:0] rdata_in;
+    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_in;
     reg rdata_valid_in;
     wire rdata_rd_in;
     // credits
@@ -63,7 +62,7 @@ module dram_packet_buffer_tb (
     wire [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr;
 
     reg req_type;
-    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_addr;
+    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] req_addr;
 
     assign {req_addr, req_type} = req_out;
 
@@ -74,7 +73,6 @@ module dram_packet_buffer_tb (
         .PORT_WIDTH(PORT_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .RBUFFER_FIFO_DEPTH(RBUFFER_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),

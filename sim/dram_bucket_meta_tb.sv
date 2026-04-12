@@ -24,6 +24,8 @@ module dram_bucket_meta_tb (
     reg dram_meta_rd_en;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_addr_rd;
 
+    wire running;
+
     dram_bucket_meta #(
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .BATCH_SIZE(BATCH_SIZE),
@@ -36,7 +38,8 @@ module dram_bucket_meta_tb (
         .dram_meta_wr_en(dram_meta_wr_en),
         .dram_meta_out(dram_meta_out),
         .dram_meta_rd_en(dram_meta_rd_en),
-        .dram_bucket_addr_rd(dram_bucket_addr_rd)
+        .dram_bucket_addr_rd(dram_bucket_addr_rd),
+        .running(running)
     );
 
     always begin
