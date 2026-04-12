@@ -235,7 +235,7 @@ module dram_packet_buffer_tb (
 
             begin
                 #430
-                repeat (6) begin
+                repeat (PACKED_CELL_NUM) begin
                     dram_read_to_tx_rd = 0;
                     #10;
                     dram_read_to_tx_rd = 1;
@@ -246,7 +246,7 @@ module dram_packet_buffer_tb (
             // wdata rd
             begin
                 #400;
-                repeat(6) begin
+                repeat(PACKED_CELL_NUM) begin
                     wdata_rd_out = 0;
                     #10;
                     wdata_rd_out = 1;

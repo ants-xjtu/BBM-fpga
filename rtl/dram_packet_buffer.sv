@@ -100,10 +100,6 @@ module dram_packet_buffer #(
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket_out;
 
     // wdata and wreq
-    // wire [CELL_DATA_WIDTH-1:0] cell_write_to_dram;
-    // wire wr_en;
-    // wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr;
-    // wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
     wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_write_data;
 
     // wbuffer
@@ -111,10 +107,6 @@ module dram_packet_buffer #(
     wire alloc_wbuffer;
 
     // rdata and rreq
-    // wire rd_en;
-    // wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr;
-    // wire [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr;
-    // wire [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr;
     wire [PREFETCH_ADDR_WIDTH*PACKED_CELL_NUM-1:0] batch_prefetch_addr;
     wire [PREFETCH_ADDR_WIDTH*PACKED_CELL_NUM-1:0] batch_prefetch_addr_out;
 

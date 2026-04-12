@@ -4,7 +4,7 @@ module wr_engine #(
     parameter N = 2, // multiple between upper level data and HBM data, e.g. when N = 4 and HBM data is 256bits(32B), then upper level data is 1024bits(128B) 
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width, 28b(256MB) per port
     parameter HBM_DATA_WIDTH = 256, // HBM data width: 256b -> 32B
-    parameter TXN_DATA_WIDTH = 512, // data width of one txn
+    parameter TXN_DATA_WIDTH = 4096, // data width of one txn
     parameter BURST_LENGTH = 4, // burst length (arlen/awlen), [0, 15]
     parameter BURST_SIZE = 5, // burst size (awsize/arsize), fixed 32 for HBM IP, i.e. 5 bits for 32
     parameter STACK_WIDTH = 1, // number of HBM stacks
@@ -102,25 +102,31 @@ module wr_engine #(
         .ENGINE_ID(ENGINE_ID),
         .TCQ(TCQ)
     ) req2axi_i (
+        // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // req in
         .req_in(req),
         .valid_in(req_valid),
         .req_rdy(req_rdy),
+        // AXI ports
+        // write address channel
         .axi_awaddr(axi_awaddr),
         .axi_awvalid(axi_awvalid),
-        .axi_awready(axi_awready),
         .axi_awid(axi_awid),
+        .axi_awready(axi_awready),
         .axi_awburst(axi_awburst),
-        .axi_awlen(axi_awlen),
         .axi_awsize(axi_awsize),
+        .axi_awlen(axi_awlen),
+        // read address channel
         .axi_araddr(axi_araddr),
         .axi_arvalid(axi_arvalid),
-        .axi_arready(axi_arready),
         .axi_arid(axi_arid),
+        .axi_arready(axi_arready),
         .axi_arburst(axi_arburst),
-        .axi_arlen(axi_arlen),
         .axi_arsize(axi_arsize),
+        .axi_arlen(axi_arlen),
+        // start signal
         .running(req_running)
     );
 
@@ -129,15 +135,19 @@ module wr_engine #(
         .INPUT_DATA_WIDTH(TXN_DATA_WIDTH),
         .TCQ(TCQ)
     ) segmentation_i (
+        // clock and reset
         .clk(clk),
         .rst_n(rst_n),
+        // data input
         .data_in(wdata),
-        .rdy_in(wdata_rdy),
         .valid_in(wdata_valid),
+        .rdy_in(wdata_rdy),
+        // data output
         .data_out(axi_wdata),
+        .last_out(axi_wlast),
         .valid_out(axi_wvalid),
         .rdy_out(axi_wready),
-        .last_out(axi_wlast),
+        // start signal
         .running(seg_running)
     );
 

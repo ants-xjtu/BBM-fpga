@@ -5,9 +5,8 @@ module dram_enqueue #(
     parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter WBUFFER_ADDR_WIDTH = 7,
-    parameter PACKED_CELL_NUM = 16,
-    localparam PD_META_WIDTH = PORT_WIDTH + CELL_NUM_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
+    parameter WBUFFER_ADDR_WIDTH = 4,
+    parameter PACKED_CELL_NUM = 8,
     parameter TCQ = 1
 ) (
     // clock and reset
