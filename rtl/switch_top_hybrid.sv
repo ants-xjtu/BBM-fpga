@@ -38,6 +38,7 @@ module switch_top_hybrid #(
     parameter string PORT_RATE = "100G"
 ) (
     // debug
+    output d_hbm_running,
     output d_apb_complete,
     output d_dlb_running,
     output d_tm_running,
@@ -210,6 +211,7 @@ module switch_top_hybrid #(
 
     // debug
     assign d_tm_running = traffic_manager_running;
+    assign d_hbm_running = hbm_infc_running;
 
     traffic_manager #(
         .PD_WIDTH(PD_WIDTH),

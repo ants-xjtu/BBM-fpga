@@ -606,6 +606,8 @@ module hb_switch (
 
     wire d_apb_complete;
     wire d_dlb_running;
+    wire d_hbm_running;
+    wire d_tm_running;
 
     generate
         genvar ii;
@@ -712,6 +714,8 @@ module hb_switch (
         .d_dram_read_data_rd(dram_read_data_rd),
         .d_apb_complete(d_apb_complete),
         .d_dlb_running(d_dlb_running),
+        .d_tm_running(d_tm_running),
+        .d_hbm_running(d_hbm_running),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -798,8 +802,8 @@ module hb_switch (
         // start signal
         .probe0(0 + $unsigned({start_traffic})),
         // pkt admin
-        .probe1(0 + $unsigned({switch_running})),
-        .probe2(0 + $unsigned({pkt_valid})),
+        .probe1(0 + $unsigned({d_tm_running})),
+        .probe2(0 + $unsigned({d_hbm_running})),
         // port tx
         .probe3(0 + $unsigned({pd_tx})),
         .probe4(0 + $unsigned({port_tx})),

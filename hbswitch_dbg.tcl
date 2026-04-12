@@ -72,20 +72,20 @@ set map(61) "dram_read_data_cnt"
 set map(62) "req_checked_type"
 set map(63) "req_checked_valid"
 
-set trace_admin false
-set trace_port_tx true
-set trace_tm true
+set trace_admin true
+set trace_port_tx false
+set trace_tm false
 set trace_port_0 false
-set trace_port_1 true
+set trace_port_1 false
 set trace_port_2 false
 set trace_port_3 false
 set trace_port_4 false
 set trace_port_5 false
 set trace_port_6 false
 set trace_port_7 false
-set trace_debug true
+set trace_debug false
 set trace_default false
-set trace_buffer true
+set trace_buffer false
 
 if {$trace_default} {
     # Program and Refresh
@@ -112,9 +112,9 @@ if {$trace_default} {
         foreach ila_instance $ilas {
             set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas $ila_instance]
             # Find the probe for 'start_traffic'. Use a wildcard to be robust.
-            set probe [get_hw_probes *start_traffic* -of_objects $ila_instance]
+            set probe [get_hw_probes *out* -of_objects $ila_instance]
             puts "$probe"
-            set_property COMPARE_VALUE.0 eq1'b1 $probe
+            set_property COMPARE_VALUE.0 eq32'h00000000 $probe
         }
 
         # 3. Arm all ILAs at the same time
@@ -123,7 +123,7 @@ if {$trace_default} {
 
         set vio [lindex [get_hw_vios] 0]
         set_property OUTPUT_VALUE 1 [get_hw_probes user_rst_n -of_objects $vio]
-        set_property OUTPUT_VALUE [format "%08X" 0] [get_hw_probes index -of_objects $vio]
+        set_property OUTPUT_VALUE [format "%08X" 2] [get_hw_probes index -of_objects $vio]
         commit_hw_vio $vio
 
         # 4. Wait for any of the ILAs to be triggered
@@ -159,6 +159,84 @@ if {$trace_default} {
         }
 
         puts "CSV export complete."
+}
+
+if {$trace_admin} {
+    for {set a 2} {$a < 3} {incr a} {
+        # Program and Refresh
+        current_hw_device [lindex [get_hw_devices] 0]
+        refresh_hw_device -update_hw_probes false [lindex [get_hw_devices] 0]
+        set_property PROGRAM.FILE {fpga/hb_switch.bit} [lindex [get_hw_devices] 0]
+        set_property PROBES.FILE {fpga/hb_switch.ltx} [lindex [get_hw_devices] 0]
+        program_hw_devices [lindex [get_hw_devices] 0]
+
+        refresh_hw_device [lindex [get_hw_devices] 0]
+
+        # 1. Get all ILA instances in the design
+        set ilas [get_hw_ilas]
+
+        if {[llength $ilas] == 0} {
+            puts "Error: No ILA instances found in the design."
+            return
+        }
+
+        puts "Found [llength $ilas] ILA(s): $ilas"
+        puts "Setting 'start_traffic' as the trigger for all ILAs."
+
+        # 2. Configure the trigger condition for each ILA
+        foreach ila_instance $ilas {
+            set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas $ila_instance]
+            # Find the probe for 'start_traffic'. Use a wildcard to be robust.
+            set probe [get_hw_probes *out* -of_objects $ila_instance]
+            puts "$probe"
+            set_property COMPARE_VALUE.0 eq32'h00000001 $probe
+        }
+
+        # 3. Arm all ILAs at the same time
+        puts "Arming all ILAs..."
+        run_hw_ila $ilas
+
+        set vio [lindex [get_hw_vios] 0]
+        set_property OUTPUT_VALUE 1 [get_hw_probes user_rst_n -of_objects $vio]
+        set_property OUTPUT_VALUE [format "%08X" $a] [get_hw_probes index -of_objects $vio]
+        commit_hw_vio $vio
+
+        # 4. Wait for any of the ILAs to be triggered
+        puts "Waiting for trigger event (start_traffic = 1)..."
+        wait_on_hw_ila $ilas
+
+        puts "Trigger condition met! All ILAs have captured data."
+
+        # --- CSV Format Configuration ---
+        # Set the desired radix for the output data.
+        # Valid options include: HEX, BIN, OCT, DEC, UNSIGNED, SIGNED, ASCII
+        set csv_radix HEX
+
+        # --- Data Export Logic ---
+        foreach ila_instance $ilas {
+            # Get the instance name to create a unique filename
+            set ila_name [get_property NAME $ila_instance]
+            set file_name "res/$map($a).csv"
+            
+            puts "Writing data for $ila_name to $file_name"
+            
+            # Get the data object for the current ILA
+            set ila_data_obj [get_hw_ila_data -of_objects $ila_instance]
+            
+            set current_hw_ila_data [upload_hw_ila_data $ila_instance]
+            # Write the data to a CSV file with a header.
+            # Use -force to overwrite any existing file with the same name.
+            if {[llength $ila_data_obj] > 0} {
+                write_hw_ila_data -force -csv_file $file_name [current_hw_ila_data]
+            } else {
+                puts "Warning: No data object found for $ila_name. Skipping CSV export for this ILA."
+            }
+        }
+
+        puts "CSV export complete."
+
+        # after 10000
+    }
 }
 
 # trace tm stats
