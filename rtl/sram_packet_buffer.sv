@@ -10,9 +10,9 @@ module sram_packet_buffer #(
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 16,
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter PACKED_CELL_NUM = 8,
     parameter READ_DATA_FIFO_DEPTH = 64,
+    parameter WBUFFER_CREDITS = 128,
     localparam READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
@@ -74,7 +74,7 @@ module sram_packet_buffer #(
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
     // stat
-    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // start signal
     output reg running
 );
@@ -159,8 +159,8 @@ module sram_packet_buffer #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .TCQ(TCQ)
     ) sram_dequeue_i (
         // clock and reset

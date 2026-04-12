@@ -9,17 +9,18 @@ module switch_top_hybrid #(
     parameter PORT_WIDTH = 3,
     parameter PD_NUM_WIDTH = 32,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter WBUFFER_ADDR_WIDTH = 4,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
+    parameter DRAM_READ_REQ_FIFO_DEPTH = 64,
     parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
     parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
     parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 4,
+    parameter PACKED_PD_NUM = 2,
     parameter PD_CELL_NUM = 4,
+    parameter PACKED_CELL_NUM = 8,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter STOP_EVICT_TH = 20, // num of pkts
@@ -28,10 +29,12 @@ module switch_top_hybrid #(
     parameter AXI_PORT_WIDTH = 4,
     parameter MAX_AXI_PORT_NUM = 16,
     parameter STACK_WIDTH = 1,
-    parameter TXN_DATA_WIDTH = 512,
+    parameter TXN_DATA_WIDTH = 4096,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter HBM_DATA_WIDTH = 256,
+    parameter WBUFFER_CREDITS = 128,
+    parameter PORT_BUFFER_CREDITS = 64,
     parameter string PORT_RATE = "100G"
 ) (
     // debug
@@ -51,9 +54,9 @@ module switch_top_hybrid #(
     output d_wbuffer_hit,
     output d_req_checked_valid,
     output d_req_checked_type,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_lhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_rhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
@@ -63,11 +66,11 @@ module switch_top_hybrid #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
-    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_queue_len,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_data_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_dram_read_data_queue_len,
     output [31:0] d_dram_read_req_cnt,
     output [31:0] d_dram_read_data_cnt,
     output [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_req,
@@ -76,10 +79,10 @@ module switch_top_hybrid #(
     output [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] d_dram_voq_depth [0:PORT_NUM-1],
     output [PORT_WIDTH-1:0] d_dram_enqueue_port,
     output [PORT_WIDTH-1:0] d_dram_dequeue_port,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr,
     output d_wbuffer_tag_read_en,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr_reg,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
     output d_wr_valid_reg,
     output d_wr_en,
@@ -120,7 +123,7 @@ module switch_top_hybrid #(
     output [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     output voq_state [0:PORT_NUM-1],
     // stat
-    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // dram temp
     output DRAM_0_STAT_CATTRIP,
     output [6:0] DRAM_0_STAT_TEMP,
@@ -149,7 +152,7 @@ module switch_top_hybrid #(
     output axi_arready [0:MAX_AXI_PORT_NUM-1]
     );
 
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
 
     reg rst_tm_r1_n;
     reg rst_tm_r2_n;
@@ -190,14 +193,16 @@ module switch_top_hybrid #(
     wire [REQ_WIDTH-1:0] dram_req_out;
     // dram write data
     wire dram_write_data_valid_in;
-    wire [CELL_DATA_WIDTH-1:0] dram_write_data_in;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_in;
     wire dram_write_data_rd_in;
-    wire [CELL_DATA_WIDTH-1:0] dram_write_data_out;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_out;
     // dram read data
-    wire [CELL_DATA_WIDTH-1:0] dram_read_data_in;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_in;
     wire dram_read_data_valid_in;
-    wire [CELL_DATA_WIDTH-1:0] dram_read_data_out;
+    wire dram_read_data_rd_in;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_out;
     wire dram_read_data_valid_out;
+    wire dram_read_data_rd_out;
 
     // sram write req
     wire sram_write_en_in;
@@ -243,7 +248,6 @@ module switch_top_hybrid #(
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
@@ -253,11 +257,14 @@ module switch_top_hybrid #(
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PD_CELL_NUM(PD_CELL_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
         .PORT_RATE(PORT_RATE),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
+        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS),
         .TCQ(1)
     ) traffic_manager_i (
         // debug
@@ -336,7 +343,7 @@ module switch_top_hybrid #(
         .req_rd_out(dram_req_rd_in),
         .rdata_in(dram_read_data_out),
         .rdata_valid_in(dram_read_data_valid_out),
-        .rdata_rd_in(1'b1),
+        .rdata_rd_in(dram_read_data_rd_out),
         // sram write req
         .sram_write_en(sram_write_en_in),
         .sram_write_addr(sram_write_addr_in),
@@ -372,7 +379,8 @@ module switch_top_hybrid #(
     hybrid_buffer_interface #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(1)
     ) hybrid_buffer_interfac_i (
         // clock and reset
@@ -412,8 +420,10 @@ module switch_top_hybrid #(
         // dram read data
         .dram_read_data_in(dram_read_data_in),
         .dram_read_data_valid_in(dram_read_data_valid_in),
+        .dram_read_data_rd_in(dram_read_data_rd_in),
         .dram_read_data_out(dram_read_data_out),
-        .dram_read_data_valid_out(dram_read_data_valid_out)
+        .dram_read_data_valid_out(dram_read_data_valid_out),
+        .dram_read_data_rd_out(dram_read_data_rd_out)
     );
 
     sram_manager #(
@@ -441,12 +451,14 @@ module switch_top_hybrid #(
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .BURST_SIZE(BURST_SIZE),
         .BURST_LENGTH(BURST_LENGTH),
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .STACK_WIDTH(STACK_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(1)
     ) hbm_manager_i (
         // debug
@@ -467,7 +479,7 @@ module switch_top_hybrid #(
         .wdata_rdy_in(dram_write_data_rd_out),
         .rdata_out(dram_read_data_in),
         .rdata_valid_out(dram_read_data_valid_in),
-        .rdata_rdy_out(1'b1),
+        .rdata_rdy_out(dram_read_data_rd_in),
         // temp
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
@@ -485,10 +497,5 @@ module switch_top_hybrid #(
         .axi_arvalid(axi_arvalid),
         .axi_arready(axi_arready)
     );
-
-
-
-
-
 
 endmodule

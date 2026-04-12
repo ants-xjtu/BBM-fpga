@@ -3,23 +3,20 @@
 module dram_control_unit #(
     parameter CELL_DATA_WIDTH = 4096,
     parameter CELL_NUM_WIDTH = 5,
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter WBUFFER_ADDR_WIDTH = 4,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter BATCH_SIZE = 1,
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter READ_DATA_FIFO_DEPTH = 64,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
-    localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
+    parameter BATCH_SIZE = 8,
+    parameter DRAM_READ_REQ_FIFO_DEPTH = 64,
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
+    localparam DRAM_READ_META_WIDTH = DRAM_BUCKET_ADDR_WIDTH,
     parameter TCQ = 1
 )(
     // debug
     output d_wbuffer_hit,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_lhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_rhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output d_req_sched_valid,
@@ -34,15 +31,15 @@ module dram_control_unit #(
     output [31:0] d_wbuffer_hit_cnt,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
-    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_queue_len,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_data_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output [WBUFFER_ADDR_WIDTH:0] d_dram_read_data_queue_len,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr,
     output d_wbuffer_tag_read_en,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr_reg,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
     output d_wr_valid_reg,
     output d_wr_en,
@@ -57,26 +54,25 @@ module dram_control_unit #(
     output [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr,
     input alloc_wbuffer,
     // write request
-    input [CELL_DATA_WIDTH-1:0] wdata_in,
+    input [CELL_DATA_WIDTH*BATCH_SIZE-1:0] wdata_in,
     input wr_en,
-    input [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr,
+    input [DRAM_BUCKET_ADDR_WIDTH-1:0] wr_dram_bucket_addr,
     input [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr,
     // read request
     input rd_en,
-    input [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr,
-    input [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr,
+    input [DRAM_BUCKET_ADDR_WIDTH-1:0] rd_dram_bucket_addr,
     input [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr,
     // data read to tx
-    output [CELL_DATA_WIDTH-1:0] rdata_out,
+    output [CELL_DATA_WIDTH*BATCH_SIZE-1:0] rdata_out,
     output [DRAM_READ_META_WIDTH-1:0] read_meta_out,
     output rdata_out_valid,
     input rdata_out_rd,
     // data read from dram
-    input [CELL_DATA_WIDTH-1:0] rdata_in,
+    input [CELL_DATA_WIDTH*BATCH_SIZE-1:0] rdata_in,
     input rdata_in_valid,
     output rdata_in_rd,
     // data write to dram
-    output [CELL_DATA_WIDTH-1:0] wdata_out,
+    output [CELL_DATA_WIDTH*BATCH_SIZE-1:0] wdata_out,
     output wdata_valid,
     input wdata_rd,
     // request to dram
@@ -89,8 +85,8 @@ module dram_control_unit #(
     output reg running
     );
 
-    localparam DRAM_WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
-    localparam DRAM_READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
+    localparam DRAM_WRITE_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH;
+    localparam DRAM_READ_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH;
     localparam WBUFFER_READ_REQ_WIDTH = WBUFFER_ADDR_WIDTH + 1;
     localparam WBUFFER_TOTAL_SIZE = 1 << WBUFFER_ADDR_WIDTH;
 
@@ -106,26 +102,25 @@ module dram_control_unit #(
     wire rreq_rd;
     wire rreq_valid;
 
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_sched_dram_addr;
     wire [WBUFFER_ADDR_WIDTH-1:0] req_sched_wbuffer_addr;
     wire req_sched_type;
-    wire [DRAM_READ_META_WIDTH-1:0] req_sched_read_meta;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] req_sched_dram_bucket_addr;
     wire req_sched_valid;
     wire req_sched_rd;
 
     // check cache
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_lhs;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] tag_lhs;
     wire tag_lhs_valid;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_rhs;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] tag_rhs;
     wire tag_rhs_valid;
     wire [WBUFFER_ADDR_WIDTH-1:0] req_wbuffer_checked;
     wire wbuffer_hit;
     wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_tag_read_addr;
     wire wbuffer_tag_read_en;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wbuffer_tag_read;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wbuffer_tag_read;
 
     reg [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr_reg;
-    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr_reg;
+    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] wr_dram_bucket_addr_reg;
     reg wr_valid_reg;
 
     reg [31:0] wbuffer_hit_cnt; // debug
@@ -133,15 +128,13 @@ module dram_control_unit #(
     // req scheduled out
     reg req_sched_valid_reg;
     reg req_sched_type_reg;
-    reg [DRAM_READ_META_WIDTH-1:0] req_sched_read_meta_reg;
-    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_sched_dram_addr_reg;
+    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] req_sched_dram_bucket_addr_reg;
     reg [WBUFFER_ADDR_WIDTH-1:0] req_sched_wbuffer_addr_reg;
 
     // req checked wcache
     reg req_checked_valid_reg;
     reg req_checked_type_reg;
-    reg [DRAM_READ_META_WIDTH-1:0] req_checked_read_meta_reg;
-    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_checked_dram_addr_reg;
+    reg [DRAM_BUCKET_ADDR_WIDTH-1:0] req_checked_dram_bucket_addr_reg;
     reg [WBUFFER_ADDR_WIDTH-1:0] req_checked_wbuffer_addr_reg;
 
     // wcache valid map
@@ -155,7 +148,7 @@ module dram_control_unit #(
     wire wbuffer_read_req_fifo_rdata_valid;
 
     // wbuffer read port
-    wire [CELL_DATA_WIDTH-1:0] wbuffer_read_data;
+    wire [CELL_DATA_WIDTH*BATCH_SIZE-1:0] wbuffer_read_data;
     wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_read_addr;
     wire wbuffer_read_en;
     wire wbuffer_read_type;
@@ -165,14 +158,14 @@ module dram_control_unit #(
     reg wbuffer_read_type_r2;
 
     // wbuffer read data
-    reg [CELL_DATA_WIDTH-1:0] wbuffer_data_reg;
+    reg [CELL_DATA_WIDTH*BATCH_SIZE-1:0] wbuffer_data_reg;
     reg wbuffer_data_valid_r1;
     reg wbuffer_data_valid_r2;
 
     // dram read data fifo
     reg read_data_fifo_dram_rdata_rd;
     wire read_data_fifo_dram_rdata_valid;
-    wire [CELL_DATA_WIDTH-1:0] read_data_fifo_dram_rdata;
+    wire [CELL_DATA_WIDTH*BATCH_SIZE-1:0] read_data_fifo_dram_rdata;
     
     // dram read meta fifo
     wire read_meta_fifo_dram_wdata_valid;
@@ -182,9 +175,10 @@ module dram_control_unit #(
 
     // wbuffer read data fifo
     wire read_data_fifo_wbuffer_wdata_valid;
+    wire read_data_fifo_wbuffer_wdata_rd;
     reg read_data_fifo_wbuffer_rdata_rd;
     wire read_data_fifo_wbuffer_rdata_valid;
-    wire [CELL_DATA_WIDTH-1:0] read_data_fifo_wbuffer_rdata;
+    wire [CELL_DATA_WIDTH*BATCH_SIZE-1:0] read_data_fifo_wbuffer_rdata;
     
     // wbuffer read meta fifo
     wire read_meta_fifo_wbuffer_wdata_valid;
@@ -220,10 +214,10 @@ module dram_control_unit #(
     assign d_wr_wbuffer_addr = wr_wbuffer_addr;
     assign d_alloc_wbuffer = alloc_wbuffer;
     assign d_wbuffer_hit_cnt = wbuffer_hit_cnt;
-    assign d_wr_dram_addr = wr_dram_addr;
+    assign d_wr_dram_addr = wr_dram_bucket_addr;
     assign d_wbuffer_tag_read_en = wbuffer_tag_read_en;
     assign d_wbuffer_tag_read_addr = wbuffer_tag_read_addr;
-    assign d_wr_dram_addr_reg = wr_dram_addr_reg;
+    assign d_wr_dram_addr_reg = wr_dram_bucket_addr_reg;
     assign d_wr_wbuffer_addr_reg = wr_wbuffer_addr_reg;
     assign d_wr_valid_reg = wr_valid_reg;
     assign d_wr_en = wr_en;
@@ -267,6 +261,7 @@ module dram_control_unit #(
     wbuffer #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
         .ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .BATCH_SIZE(BATCH_SIZE),
         .TCQ(TCQ)
     ) wbuffer_i (
         .clk(clk),
@@ -288,7 +283,7 @@ module dram_control_unit #(
     assign {wbuffer_read_addr, wbuffer_read_type} = wbuffer_read_req_fifo_rdata;
     assign wbuffer_read_req_fifo_rdata_rd = wbuffer_read_rd;
 
-    assign wbuffer_read_rd = (~wdata_valid) | wdata_rd;
+    assign wbuffer_read_rd = (wdata_valid) ? wdata_rd : ((read_data_fifo_wbuffer_wdata_valid) ? read_data_fifo_wbuffer_wdata_rd : 1'b1);
     assign wbuffer_read_en = wbuffer_read_req_fifo_rdata_valid & wbuffer_read_rd;
 
     assign wdata_valid = wbuffer_data_valid_r2 && wbuffer_read_type_r2;
@@ -330,7 +325,7 @@ module dram_control_unit #(
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(wr_en),
-        .wdata({wr_dram_addr, wr_wbuffer_addr}),
+        .wdata({wr_dram_bucket_addr, wr_wbuffer_addr}),
         .wdata_rd(),
         .rdata_rd(wreq_rd),
         .rdata(wreq),
@@ -346,7 +341,7 @@ module dram_control_unit #(
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(rd_en),
-        .wdata({rd_prefetch_addr, rd_dram_addr, rd_wbuffer_addr}),
+        .wdata({rd_dram_bucket_addr, rd_wbuffer_addr}),
         .wdata_rd(),
         .rdata_rd(rreq_rd),
         .rdata(rreq),
@@ -356,11 +351,10 @@ module dram_control_unit #(
 
     read_first_scheduler #(
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .BATCH_SIZE(BATCH_SIZE),
+        .BATCH_SIZE(1), // do not need batch
         .TCQ(TCQ)
     ) read_first_scheduler_i (
         // clock and reset
@@ -376,8 +370,7 @@ module dram_control_unit #(
         .write_req_rd(wreq_rd),
         // req out
         .wbuffer_addr(req_sched_wbuffer_addr),
-        .dram_addr(req_sched_dram_addr),
-        .read_meta_out(req_sched_read_meta),
+        .bucket_addr(req_sched_dram_bucket_addr),
         .req_valid(req_sched_valid),
         .req_type(req_sched_type),
         .req_out_rd(req_sched_rd),
@@ -387,7 +380,7 @@ module dram_control_unit #(
 
     // wbuffer tag map
     wbuffer_tag #(
-        .TAG_WIDTH(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .TAG_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) wbuffer_tag_i (
@@ -395,7 +388,7 @@ module dram_control_unit #(
         .clk(clk),
         .rst_n(rst_n),
         // write tag
-        .tag_in(wr_dram_addr),
+        .tag_in(wr_dram_bucket_addr),
         .wr_tag_addr(wr_wbuffer_addr),
         .wr_tag_en(wr_en),
         // read tag
@@ -406,7 +399,7 @@ module dram_control_unit #(
 
     assign wbuffer_tag_read_en = (req_sched_rd) ? req_sched_valid : req_sched_valid_reg;
     assign wbuffer_tag_read_addr = (req_sched_rd) ? req_sched_wbuffer_addr : req_sched_wbuffer_addr_reg;
-    assign tag_lhs = ((wr_wbuffer_addr_reg == req_sched_wbuffer_addr_reg) && wr_valid_reg) ? wr_dram_addr_reg : wbuffer_tag_read;
+    assign tag_lhs = ((wr_wbuffer_addr_reg == req_sched_wbuffer_addr_reg) && wr_valid_reg) ? wr_dram_bucket_addr_reg : wbuffer_tag_read;
 
     // wbuffer valid map
     always @(posedge clk) begin
@@ -418,7 +411,7 @@ module dram_control_unit #(
             if (wr_en) begin
                 wbuffer_valid_map[wr_wbuffer_addr] <= #TCQ 1;
                 wr_valid_reg <= #TCQ 1;
-                wr_dram_addr_reg <= #TCQ wr_dram_addr;
+                wr_dram_bucket_addr_reg <= #TCQ wr_dram_bucket_addr;
                 wr_wbuffer_addr_reg <= #TCQ wr_wbuffer_addr;
             end
             else begin
@@ -440,9 +433,8 @@ module dram_control_unit #(
                 if (req_sched_valid) begin
                     req_sched_valid_reg <= #TCQ 1;
                     req_sched_wbuffer_addr_reg <= #TCQ req_sched_wbuffer_addr;
-                    req_sched_dram_addr_reg <= #TCQ req_sched_dram_addr;
+                    req_sched_dram_bucket_addr_reg <= #TCQ req_sched_dram_bucket_addr;
                     req_sched_type_reg <= #TCQ req_sched_type;
-                    req_sched_read_meta_reg <= #TCQ req_sched_read_meta;
                 end
                 else begin
                     req_sched_valid_reg <= #TCQ 0;
@@ -459,9 +451,8 @@ module dram_control_unit #(
             if (req_sched_rd) begin
                 if (req_sched_valid_reg) begin
                     req_checked_valid_reg <= #TCQ 1;
-                    req_checked_dram_addr_reg <= #TCQ req_sched_dram_addr_reg;
+                    req_checked_dram_bucket_addr_reg <= #TCQ req_sched_dram_bucket_addr_reg;
                     req_checked_type_reg <= #TCQ req_sched_type_reg;
-                    req_checked_read_meta_reg <= #TCQ req_sched_read_meta_reg;
                 end
                 else begin
                     req_checked_valid_reg <= #TCQ 0;
@@ -471,11 +462,11 @@ module dram_control_unit #(
     end
 
     assign tag_lhs_valid = (wbuffer_hit && (req_wbuffer_checked == req_sched_wbuffer_addr_reg)) ? 0 : wbuffer_valid_map[req_sched_wbuffer_addr_reg];
-    assign tag_rhs = req_sched_dram_addr_reg;
+    assign tag_rhs = req_sched_dram_bucket_addr_reg;
     assign tag_rhs_valid = req_sched_valid_reg;
 
     check_cache #(
-        .TAG_WIDTH(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .TAG_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .CACHE_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .TCQ(TCQ)
     ) check_cache_i (
@@ -495,7 +486,7 @@ module dram_control_unit #(
         .check_rd(req_sched_rd)
     );
 
-    assign req_out = {req_checked_dram_addr_reg, req_checked_type_reg};
+    assign req_out = {req_checked_dram_bucket_addr_reg, req_checked_type_reg};
     assign req_valid = req_checked_valid_reg & (~(req_checked_type_reg ^ wbuffer_hit));
     assign req_sched_rd = (~req_valid) | req_rd;
 
@@ -520,8 +511,8 @@ module dram_control_unit #(
     );
 
     fwft_fifo #(
-        .DATA_WIDTH(CELL_DATA_WIDTH),
-        .DEPTH(READ_DATA_FIFO_DEPTH),
+        .DATA_WIDTH(CELL_DATA_WIDTH*BATCH_SIZE),
+        .DEPTH(WBUFFER_TOTAL_SIZE),
         .TCQ(TCQ)
     ) dram_read_data_fifo_i (
         .clk(clk),
@@ -543,7 +534,7 @@ module dram_control_unit #(
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(read_meta_fifo_dram_wdata_valid),
-        .wdata(req_checked_read_meta_reg),
+        .wdata(req_checked_dram_bucket_addr_reg),
         .wdata_rd(),
         .rdata_rd(read_meta_fifo_dram_rdata_rd),
         .rdata(read_meta_fifo_dram_rdata),
@@ -560,7 +551,7 @@ module dram_control_unit #(
         .rst_n(rst_n),
         .wdata_valid(read_data_fifo_wbuffer_wdata_valid),
         .wdata(wbuffer_data_reg),
-        .wdata_rd(),
+        .wdata_rd(read_data_fifo_wbuffer_wdata_rd),
         .rdata_rd(read_data_fifo_wbuffer_rdata_rd),
         .rdata(read_data_fifo_wbuffer_rdata),
         .rdata_valid(read_data_fifo_wbuffer_rdata_valid),
@@ -575,7 +566,7 @@ module dram_control_unit #(
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(read_meta_fifo_wbuffer_wdata_valid),
-        .wdata(req_checked_read_meta_reg),
+        .wdata(req_checked_dram_bucket_addr_reg),
         .wdata_rd(),
         .rdata_rd(read_meta_fifo_wbuffer_rdata_rd),
         .rdata(read_meta_fifo_wbuffer_rdata),
@@ -598,7 +589,8 @@ module dram_control_unit #(
     dram_cell_arbitrator #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH)
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .TCQ(TCQ)
     ) dram_cell_arbitrator_i (
         // clock and reset
         .clk(clk),

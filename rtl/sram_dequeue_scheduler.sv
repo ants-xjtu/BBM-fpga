@@ -7,13 +7,13 @@ module sram_dequeue_scheduler #(
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 16,
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter PACKED_CELL_NUM = 8,
     parameter READ_DATA_FIFO_DEPTH = 64,
+    parameter WBUFFER_CREDITS = 128,
     parameter TCQ = 1
 ) (
     // debug
-    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_balance,
+    output [$clog2(WBUFFER_CREDITS):0] d_wbuffer_balance,
     output [$clog2(READ_DATA_FIFO_DEPTH):0] d_cell_tx_fifo_balance,
     output [CELL_NUM_WIDTH-1:0] d_wbuffer_credit_req,
     output [CELL_NUM_WIDTH-1:0] d_cell_tx_credit_req,
@@ -50,12 +50,10 @@ module sram_dequeue_scheduler #(
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
     // stat
-    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // start signal
     output reg running
 );
-
-    localparam WBUFFER_SIZE = 1 << WBUFFER_ADDR_WIDTH;
 
     // sram read to tx
     // need reset
@@ -88,7 +86,7 @@ module sram_dequeue_scheduler #(
     reg last_gnt;
 
     // credit
-    reg [WBUFFER_ADDR_WIDTH:0] wbuffer_balance;
+    reg [$clog2(WBUFFER_CREDITS):0] wbuffer_balance;
     reg [$clog2(READ_DATA_FIFO_DEPTH):0] cell_tx_fifo_balance;
 
     // decrease credit
@@ -110,7 +108,7 @@ module sram_dequeue_scheduler #(
     assign d_decrease_wbuffer_credit = decrease_wbuffer_credit;
     assign d_decrease_cell_tx_credit = decrease_cell_tx_fifo_credit;
 
-    assign wbuffer_usage = WBUFFER_SIZE - wbuffer_balance;
+    assign wbuffer_usage = WBUFFER_CREDITS - wbuffer_balance;
 
     reg next_gnt;
     assign sram_read_to_tx_rd = sram_read_to_tx_rd_reg && sram_read_to_tx_credit_grant && sram_read_to_tx_in;
@@ -140,7 +138,7 @@ module sram_dequeue_scheduler #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            wbuffer_balance <= #TCQ WBUFFER_SIZE;
+            wbuffer_balance <= #TCQ WBUFFER_CREDITS;
             cell_tx_fifo_balance <= #TCQ READ_DATA_FIFO_DEPTH;
         end
         else begin

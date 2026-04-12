@@ -83,6 +83,7 @@ SYN_FILES += rtl/hybrid_buffer_interface.sv
 SYN_FILES += rtl/multiplexer.sv
 SYN_FILES += rtl/check_cache.sv
 SYN_FILES += rtl/wbuffer_tag.sv
+SYN_FILES += rtl/dram_bucket_meta.sv
 
 # XDC files
 XDC_FILES = fpga_au50.xdc
@@ -107,6 +108,7 @@ IP_TCL_FILES += ip/ila_dropped_pkt.tcl
 IP_TCL_FILES += ip/ila_hbm_manager.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
 IP_TCL_FILES += ip/wbuffer_tag_mem.tcl
+IP_TCL_FILES += ip/dram_bucket_meta_mem.tcl
 
 # Simulation
 SIM_FILES += sim/traffic_manager_tb.sv
@@ -155,6 +157,7 @@ SIM_FILES += sim/sram_manager_tb.sv
 SIM_FILES += sim/hybrid_buffer_interface_tb.sv
 SIM_FILES += sim/check_cache_tb.sv
 SIM_FILES += sim/wbuffer_tag_tb.sv
+SIM_FILES += sim/dram_bucket_meta_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

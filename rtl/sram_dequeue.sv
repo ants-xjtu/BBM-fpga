@@ -9,13 +9,13 @@ module sram_dequeue #(
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_ID_WIDTH = 64,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 16,
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter PACKED_CELL_NUM = 8,
     parameter READ_DATA_FIFO_DEPTH = 64,
+    parameter WBUFFER_CREDITS = 128,
     parameter TCQ = 1
 ) (
     // debug
-    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_balance,
+    output [$clog2(WBUFFER_CREDITS):0] d_wbuffer_balance,
     output [$clog2(READ_DATA_FIFO_DEPTH):0] d_cell_tx_fifo_balance,
     output [CELL_NUM_WIDTH-1:0] d_wbuffer_credit_req,
     output [CELL_NUM_WIDTH-1:0] d_cell_tx_credit_req,
@@ -50,7 +50,7 @@ module sram_dequeue #(
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
     // stat
-    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // start signal
     output reg running
 );
@@ -147,8 +147,8 @@ module sram_dequeue #(
         .CELL_ID_WIDTH(CELL_ID_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .TCQ(TCQ)
     ) sram_dequeue_scheduler_i (
         // debug

@@ -43,7 +43,7 @@ module dram_queue_manager #(
     wire dram_voq_pd_valid [0:PORT_NUM-1];
     wire dram_voq_pd_rd [0:PORT_NUM-1];
 
-    wire [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] dram_voq_dram_depth [0:PORT_NUM-1];
+    wire [$clog2(DRAM_VOQ_FIFO_DEPTH):0] dram_voq_dram_depth [0:PORT_NUM-1];
     wire [1:0] dram_voq_skid_buffer_depth [0:PORT_NUM-1];
 
     always @(*) begin

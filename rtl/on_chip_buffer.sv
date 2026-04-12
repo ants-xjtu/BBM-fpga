@@ -53,7 +53,8 @@ module on_chip_buffer #(
 
     fwft_fifo #(
         .DATA_WIDTH(ADDR_WIDTH),
-        .DEPTH(MAX_ADDR)
+        .DEPTH(MAX_ADDR),
+        .TCQ(TCQ)
     ) on_chip_buffer_free_list_i (
         .clk(clk),
         .rst_n(rst_n),

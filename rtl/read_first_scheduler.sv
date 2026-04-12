@@ -1,17 +1,14 @@
 `timescale 1ns / 1ps
 
 module read_first_scheduler #(
-    parameter WBUFFER_ADDR_WIDTH = 7,
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
+    parameter WBUFFER_ADDR_WIDTH = 4,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter BATCH_SIZE = 1,
     parameter CELL_NUM_WIDTH = 5,
     parameter TCQ = 1,
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
-    localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH,
-    localparam READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH,
-    localparam WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH,
+    localparam READ_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
+    localparam WRITE_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
     localparam WBUFFER_SIZE = 1 << WBUFFER_ADDR_WIDTH
 ) (
     // clock and reset
@@ -27,8 +24,7 @@ module read_first_scheduler #(
     output reg write_req_rd,
     // req out
     output [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] dram_addr,
-    output [DRAM_READ_META_WIDTH-1:0] read_meta_out,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] bucket_addr,
     output reg req_valid,
     output req_type,
     input req_out_rd,
@@ -38,8 +34,6 @@ module read_first_scheduler #(
 
     localparam READ = 1'b0;
     localparam WRITE = 1'b1;
-
-    localparam HBM_BUCKET_ADDR_START = 5;
 
     // internal reg
     // need reset
@@ -55,24 +49,18 @@ module read_first_scheduler #(
     wire [WBUFFER_ADDR_WIDTH-1:0] wreq_wbuffer_addr;
     wire [WBUFFER_ADDR_WIDTH-1:0] rreq_wbuffer_addr;
 
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rreq_dram_addr;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wreq_dram_addr;
-
-    wire [SRAM_READ_META_WIDTH-1:0] rreq_meta;
-
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] rreq_dram_bucket_addr;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wreq_dram_bucket_addr;
 
-    assign {wreq_dram_addr, wreq_wbuffer_addr} = wreq_reg;
-    assign {rreq_meta, rreq_dram_addr, rreq_wbuffer_addr} = rreq_reg;
-    assign rreq_dram_bucket_addr = rreq_dram_addr[HBM_BUCKET_ADDR_START + DRAM_BUCKET_ADDR_WIDTH - 1:HBM_BUCKET_ADDR_START];
+    assign {wreq_dram_bucket_addr, wreq_wbuffer_addr} = wreq_reg;
+    assign {rreq_dram_bucket_addr, rreq_wbuffer_addr} = rreq_reg;
 
     reg sched_req_type;
 
     // output
     assign req_type = sched_req_type;
-    assign dram_addr = (req_type == READ) ? rreq_dram_addr : wreq_dram_addr;
     assign wbuffer_addr = (req_type == WRITE) ? wreq_wbuffer_addr : rreq_wbuffer_addr;
-    assign read_meta_out = {rreq_dram_bucket_addr, rreq_meta};
+    assign bucket_addr = (req_type == WRITE) ? wreq_dram_bucket_addr : rreq_dram_bucket_addr;
 
     always @(*) begin
         if (~rreq_reg_valid) begin

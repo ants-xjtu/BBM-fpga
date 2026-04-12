@@ -1,81 +1,99 @@
 `timescale 1ns / 1ps
 
-module read_first_scheduler_tb(
+module read_first_scheduler_tb (
 
     );
 
-    parameter WBUFFER_ADDR_WIDTH = 6;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
+    parameter WBUFFER_ADDR_WIDTH = 4;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter PREFETCH_ADDR_WIDTH = 8;
-    parameter BATCH_SIZE = 4;
+    parameter BATCH_SIZE = 1;
     parameter CELL_NUM_WIDTH = 5;
 
-    localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH;
-    localparam DRAM_READ_META_WIDTH = SRAM_READ_META_WIDTH + DRAM_BUCKET_ADDR_WIDTH;
-    localparam READ_REQ_WIDTH = SRAM_READ_META_WIDTH + HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
-    localparam WRITE_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + WBUFFER_ADDR_WIDTH;
+    localparam READ_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH;
+    localparam WRITE_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH;
     localparam WBUFFER_SIZE = 1 << WBUFFER_ADDR_WIDTH;
+    localparam READ_REQ_NUM = 16;
+    localparam WRITE_REQ_NUM = 16;
+    localparam READ = 1'b0;
+    localparam WRITE = 1'b1;
+    localparam PRBS_WIDTH = 23;
+    localparam TCQ = 1;
 
     // clock and reset
     reg clk;
     reg rst_n;
+
     // read req
     wire [READ_REQ_WIDTH-1:0] read_req_in;
     reg read_req_valid;
     wire read_req_rd;
+
     // write req
     wire [WRITE_REQ_WIDTH-1:0] write_req_in;
     reg write_req_valid;
     wire write_req_rd;
+
     // req out
     wire [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] dram_addr;
-    wire [DRAM_READ_META_WIDTH-1:0] read_meta_out;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] bucket_addr;
     wire req_valid;
     wire req_type;
     reg req_out_rd;
+
     // start signal
     wire running;
 
-    // read request
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] read_req_dram_addr;
-    reg [PREFETCH_ADDR_WIDTH-1:0] read_req_prefetch_addr;
+    // read request payload
     reg [WBUFFER_ADDR_WIDTH-1:0] read_req_wbuffer_addr;
-    wire [SRAM_READ_META_WIDTH-1:0] read_meta_in;
-
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] read_req_dram_bucket;
-    reg [4:0] read_cnt;
 
-    assign read_req_dram_addr = {read_req_dram_bucket, read_cnt, 1'b0};
-    assign read_meta_in = {read_req_prefetch_addr};
-    assign read_req_in = {read_meta_in, read_req_dram_addr, read_req_wbuffer_addr};
-
-    // write request
-    reg [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] write_req_dram_addr;
+    // write request payload
     reg [WBUFFER_ADDR_WIDTH-1:0] write_req_wbuffer_addr;
-
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] write_req_dram_bucket;
-    reg [4:0] write_cnt;
 
-    assign write_req_dram_addr = {write_req_dram_bucket, write_cnt, 1'b0};
-    assign write_req_in = {write_req_dram_addr, write_req_wbuffer_addr};
+    // gap PRBS for read source
+    reg [PRBS_WIDTH-1:0] read_gap_prbs_seed;
+    reg read_gap_prbs_load_seed;
+    reg read_gap_prbs_en;
+    wire [PRBS_WIDTH-1:0] read_gap_prbs_out;
 
-    // dram read meta
-    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_bucket_out;
-    wire [PREFETCH_ADDR_WIDTH-1:0] prefetch_addr_out;
-    
-    assign {dram_bucket_out, prefetch_addr_out} = read_meta_out;
+    // gap PRBS for write source
+    reg [PRBS_WIDTH-1:0] write_gap_prbs_seed;
+    reg write_gap_prbs_load_seed;
+    reg write_gap_prbs_en;
+    wire [PRBS_WIDTH-1:0] write_gap_prbs_out;
+
+    reg [PRBS_WIDTH-1:0] req_out_prbs_seed;
+    reg req_out_prbs_load_seed;
+    reg req_out_prbs_en;
+    wire [PRBS_WIDTH-1:0] req_out_prbs_out;
+
+    reg [2:0] read_gap_cnt;
+    reg [2:0] write_gap_cnt;
+    wire [2:0] read_gap_cycles;
+    wire [2:0] write_gap_cycles;
+    reg [2:0] req_out_stall_cnt;
+    wire [2:0] req_out_stall_cycles;
+    integer read_req_sent;
+    integer write_req_sent;
+    integer read_req_recv;
+    integer write_req_recv;
+
+    assign read_req_in = {read_req_dram_bucket, read_req_wbuffer_addr};
+    assign write_req_in = {write_req_dram_bucket, write_req_wbuffer_addr};
+    assign read_gap_cycles = read_gap_prbs_out[2:0];
+    assign write_gap_cycles = write_gap_prbs_out[2:0];
+    assign req_out_stall_cycles = (req_out_prbs_out[2:0] < 3'd5) ? req_out_prbs_out[2:0] : (req_out_prbs_out[2:0] - 3'd5);
 
     read_first_scheduler #(
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .BATCH_SIZE(BATCH_SIZE),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH)
     ) UUT (
-        // clock and reset 
+        // clock and reset
         .clk(clk),
         .rst_n(rst_n),
         // read req
@@ -88,8 +106,7 @@ module read_first_scheduler_tb(
         .write_req_rd(write_req_rd),
         // req out
         .wbuffer_addr(wbuffer_addr),
-        .dram_addr(dram_addr),
-        .read_meta_out(read_meta_out),
+        .bucket_addr(bucket_addr),
         .req_valid(req_valid),
         .req_type(req_type),
         .req_out_rd(req_out_rd),
@@ -97,11 +114,45 @@ module read_first_scheduler_tb(
         .running(running)
     );
 
-    always begin
-        clk = 1;
-        #5;
-        clk = 0;
-        #5;
+    prbs #(
+        .PRBS_WIDTH(PRBS_WIDTH),
+        .SEED(23'h123456)
+    ) read_gap_prbs_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prbs_seed(read_gap_prbs_seed),
+        .prbs_load_seed(read_gap_prbs_load_seed),
+        .prbs_en(read_gap_prbs_en),
+        .prbs_out(read_gap_prbs_out)
+    );
+
+    prbs #(
+        .PRBS_WIDTH(PRBS_WIDTH),
+        .SEED(23'h654321)
+    ) write_gap_prbs_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prbs_seed(write_gap_prbs_seed),
+        .prbs_load_seed(write_gap_prbs_load_seed),
+        .prbs_en(write_gap_prbs_en),
+        .prbs_out(write_gap_prbs_out)
+    );
+
+    prbs #(
+        .PRBS_WIDTH(PRBS_WIDTH),
+        .SEED(23'h345678)
+    ) req_out_prbs_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prbs_seed(req_out_prbs_seed),
+        .prbs_load_seed(req_out_prbs_load_seed),
+        .prbs_en(req_out_prbs_en),
+        .prbs_out(req_out_prbs_out)
+    );
+
+    initial begin
+        clk = 1'b1;
+        forever #5 clk = ~clk;
     end
 
     initial begin
@@ -109,229 +160,166 @@ module read_first_scheduler_tb(
         $dumpvars(0, read_first_scheduler_tb);
     end
 
-    initial begin
-        rst_n = 0;
-        read_req_valid = 0;
-        write_req_valid = 0;
-        req_out_rd = 0;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            read_req_valid <= #TCQ 1'b0;
+            read_req_dram_bucket <= #TCQ {DRAM_BUCKET_ADDR_WIDTH{1'b0}};
+            read_req_wbuffer_addr <= #TCQ {WBUFFER_ADDR_WIDTH{1'b0}};
+            read_gap_cnt <= #TCQ 3'd0;
+            read_req_sent <= #TCQ 0;
+        end
+        else if (running && (read_req_sent < READ_REQ_NUM)) begin
+            if (read_req_valid) begin
+                if (read_req_rd) begin
+                    read_req_sent <= #TCQ read_req_sent + 1;
+                    
+                    if (read_req_sent < READ_REQ_NUM - 1) begin
+                        read_req_dram_bucket <= #TCQ read_req_dram_bucket + 1'b1;
+                        read_req_wbuffer_addr <= #TCQ read_req_wbuffer_addr + 1'b1;
+                        if (read_gap_cycles == 3'd0) begin
+                            read_req_valid <= #TCQ 1'b1;
+                            read_gap_cnt <= #TCQ 3'd0;
+                        end
+                        else begin
+                            read_req_valid <= #TCQ 1'b0;
+                            read_gap_cnt <= #TCQ read_gap_cycles;
+                        end
+                    end
+                    else begin
+                        read_req_valid <= #TCQ 1'b0;
+                    end
+                end
+            end
+            else if (read_gap_cnt > 3'd1) begin
+                read_gap_cnt <= #TCQ read_gap_cnt - 1'b1;
+            end
+            else begin
+                read_gap_cnt <= #TCQ 3'd0;
+                read_req_valid <= #TCQ 1'b1;
+            end
+        end
+    end
 
-        read_req_dram_bucket = 0;
-        write_req_dram_bucket = 0;
-        read_cnt = 0;
-        write_cnt = 0;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            write_req_valid <= #TCQ 1'b0;
+            write_req_dram_bucket <= #TCQ {DRAM_BUCKET_ADDR_WIDTH{1'b0}};
+            write_req_wbuffer_addr <= #TCQ WBUFFER_SIZE - 1;
+            write_gap_cnt <= #TCQ 3'd0;
+            write_req_sent <= #TCQ 0;
+        end
+        else if (running && (write_req_sent < WRITE_REQ_NUM)) begin
+            if (write_req_valid) begin
+                if (write_req_rd) begin
+                    write_req_sent <= #TCQ write_req_sent + 1;
+                                        
+                    if (write_req_sent < WRITE_REQ_NUM - 1) begin
+                        write_req_dram_bucket <= #TCQ write_req_dram_bucket + 1'b1;
+                        write_req_wbuffer_addr <= #TCQ write_req_wbuffer_addr - 1'b1;
+                        if (write_gap_cycles == 3'd0) begin
+                            write_req_valid <= #TCQ 1'b1;
+                            write_gap_cnt <= #TCQ 3'd0;
+                        end
+                        else begin
+                            write_req_valid <= #TCQ 1'b0;
+                            write_gap_cnt <= #TCQ write_gap_cycles;
+                        end
+                    end
+                    else begin
+                        write_req_valid <= #TCQ 1'b0;
+                    end
+                end
+            end
+            else if (write_gap_cnt > 3'd1) begin
+                write_gap_cnt <= #TCQ write_gap_cnt - 1'b1;
+            end
+            else begin
+                write_gap_cnt <= #TCQ 3'd0;
+                write_req_valid <= #TCQ 1'b1;
+            end
+        end
+    end
 
-        read_req_prefetch_addr = 0;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            read_req_recv <= #TCQ 0;
+            write_req_recv <= #TCQ 0;
+        end
+        else if (req_valid && req_out_rd) begin
+            if (req_type == READ) begin
+                read_req_recv <= #TCQ read_req_recv + 1;
+            end
+            else begin
+                write_req_recv <= #TCQ write_req_recv + 1;
+            end
+        end
+    end
 
-        #11
-        req_out_rd = 1;
-        rst_n = 1;
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            req_out_rd <= #TCQ 1'b0;
+            req_out_stall_cnt <= #TCQ 3'd0;
+        end
+        else if (~req_out_rd) begin
+            if (req_out_stall_cnt > 3'd1) begin
+                req_out_rd <= #TCQ 1'b0;
+                req_out_stall_cnt <= #TCQ req_out_stall_cnt - 1'b1;
+            end
+            else begin
+                req_out_rd <= #TCQ 1'b1;
+                req_out_stall_cnt <= #TCQ 3'd0;
+            end
+        end
+        else if (req_valid && req_out_rd) begin
+            if (req_out_stall_cycles != 3'd0) begin
+                req_out_rd <= #TCQ 1'b0;
+                req_out_stall_cnt <= #TCQ req_out_stall_cycles;
+            end
+        end
+    end
 
-        // test consecutive writes
-        #10
-        write_req_dram_bucket = 1;
-        write_cnt = 0;
-        write_req_wbuffer_addr = 0;
-        write_req_valid = 1;
+    initial begin : tb_main
+        rst_n = 1'b0;
+        read_req_valid = 1'b0;
+        write_req_valid = 1'b0;
+        req_out_rd = 1'b0;
 
-        #10
-        write_cnt += 1; // 1
-        write_req_wbuffer_addr += 1; // 1
-        write_req_valid = 1;
+        read_req_wbuffer_addr = {WBUFFER_ADDR_WIDTH{1'b0}};
+        read_req_dram_bucket = {DRAM_BUCKET_ADDR_WIDTH{1'b0}};
+        write_req_wbuffer_addr = WBUFFER_SIZE - 1;
+        write_req_dram_bucket = {DRAM_BUCKET_ADDR_WIDTH{1'b0}};
 
-        #10
-        write_cnt += 1; // 2
-        write_req_wbuffer_addr += 1; // 2
-        write_req_valid = 1;
+        read_gap_prbs_seed = 23'h13579b;
+        read_gap_prbs_load_seed = 1'b0;
+        read_gap_prbs_en = 1'b0;
+        write_gap_prbs_seed = 23'h2468ac;
+        write_gap_prbs_load_seed = 1'b0;
+        write_gap_prbs_en = 1'b0;
+        req_out_prbs_seed = 23'h1bcdef;
+        req_out_prbs_load_seed = 1'b0;
+        req_out_prbs_en = 1'b0;
+        read_req_sent = 0;
+        write_req_sent = 0;
+        read_req_recv = 0;
+        write_req_recv = 0;
+        read_gap_cnt = 3'd0;
+        write_gap_cnt = 3'd0;
+        req_out_stall_cnt = 3'd0;
 
-        #10
-        write_cnt += 1; // 3
-        write_req_wbuffer_addr += 1; // 3
-        write_req_valid = 1;
-        
-        #10
-        write_req_valid = 0;
-
-        // test consecutive reads
-        #10
-        read_req_dram_bucket = 1;
-        read_cnt = 0;
-        read_req_valid = 1;
-        read_req_wbuffer_addr = 0;
-
-        #10
-        read_cnt += 1; // 1
-        read_req_prefetch_addr += 1; // 1
-        read_req_wbuffer_addr += 1; // 1
-
-        #10
-        read_cnt += 1; // 2
-        read_req_prefetch_addr += 1; // 2
-        read_req_wbuffer_addr += 1; // 2
-
-        #10
-        read_cnt += 1; // 3
-        read_req_prefetch_addr += 1; // 3
-        read_req_wbuffer_addr += 1; // 3
-
-        #10
-        read_req_valid = 0;
-
-        // test batch write and read
-        #20
-        // first write batch
-        write_req_dram_bucket += 1; // 2
-        write_cnt = 0;
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 4
-
-        #10
-        write_cnt += 1; // 1
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 5
-
-        #10
-        write_cnt += 1; // 2
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 6
-
-        // read batch
-        read_cnt = 0;
-        read_req_dram_bucket += 1; // 2
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 4
-        read_req_wbuffer_addr += 1; // 4
-
-        #10
-        write_cnt += 1; // 3
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 7
-
-        read_cnt += 1; // 1
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 5
-        read_req_wbuffer_addr += 1; // 5
-
-        #10
-        // next write batch
-        write_req_dram_bucket += 1; // 3
-        write_cnt = 0; // 3
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 8
-
-        #10
-        write_cnt += 1; // 1
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 9
-
-        #10
-        read_cnt += 1; // 2
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 6
-        read_req_wbuffer_addr += 1; // 6
-
-        #10
-        read_cnt += 1; // 3
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 7
-        read_req_wbuffer_addr += 1; // 7
-
-        #10
-        read_req_valid = 0;
-
-        #20
-        write_cnt += 1; // 2
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 10
-
-        #10
-        write_cnt += 1; // 3
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 11
-
-        #10;
-        write_req_valid = 0;
-
-        // test write back pressure
-        #10
-        write_cnt = 0;
-        write_req_dram_bucket += 1; // 4
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 12
-        
-        #10
-        write_cnt += 1; // 1
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 13
-
-        #10
-        write_cnt += 1; // 2
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 14
-        req_out_rd = 0;
+        #11;
+        rst_n = 1'b1;
+        req_out_rd = 1'b1;
+        read_gap_prbs_load_seed = 1'b1;
+        write_gap_prbs_load_seed = 1'b1;
+        req_out_prbs_load_seed = 1'b1;
 
         #10;
-        req_out_rd = 1;
-
-        #10
-        write_cnt += 1; // 3
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 15
-
-        #10
-        req_out_rd = 0;
-        write_req_valid = 0;
-
-        #10
-        req_out_rd = 1;
-
-        // test priority
-        #10;
-        write_cnt = 0; // 0
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 16
-
-        read_cnt = 0; // 0
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 8
-        read_req_wbuffer_addr += 1; // 8
-
-        #10;
-        write_cnt += 1; // 1
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 17
-
-        read_cnt += 1; // 1
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 9
-        read_req_wbuffer_addr += 1; // 9
-
-        #10;
-        read_cnt += 1; // 2
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 10
-        read_req_wbuffer_addr += 1; // 10
-
-        #10;
-        read_cnt += 1; // 3
-        read_req_valid = 1;
-        read_req_prefetch_addr += 1; // 11
-        read_req_wbuffer_addr += 1; // 11
-
-        #10;
-        read_req_valid = 0;
-
-        #20;
-        write_cnt += 1; // 2
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 18
-
-        #10;
-        write_cnt += 1; // 3
-        write_req_valid = 1;
-        write_req_wbuffer_addr += 1; // 19
-
-        #10;
-        write_req_valid = 0;
+        read_gap_prbs_load_seed = 1'b0;
+        write_gap_prbs_load_seed = 1'b0;
+        read_gap_prbs_en = 1'b1;
+        write_gap_prbs_en = 1'b1;
+        req_out_prbs_load_seed = 1'b0;
+        req_out_prbs_en = 1'b1;
 
         #1000;
         $finish;

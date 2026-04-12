@@ -24,3 +24,7 @@ scripts/*.png
 res/
 .Xil
 AGENTS.md
+.codex
+*.vcd
+*xsim*
+

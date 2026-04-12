@@ -119,7 +119,8 @@ module sram_data_distribution #(
 
     fwft_fifo #(
         .DATA_WIDTH(SRAM_READ_META_WIDTH + PORT_WIDTH + 2),
-        .DEPTH(READ_DATA_FIFO_DEPTH)
+        .DEPTH(READ_DATA_FIFO_DEPTH),
+        .TCQ(TCQ)
     ) sram_read_meta_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
@@ -133,7 +134,8 @@ module sram_data_distribution #(
 
     fwft_fifo #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
-        .DEPTH(READ_DATA_FIFO_DEPTH)
+        .DEPTH(READ_DATA_FIFO_DEPTH),
+        .TCQ(TCQ)
     ) sram_read_data_fifo_i (
         .clk(clk),
         .rst_n(rst_n),

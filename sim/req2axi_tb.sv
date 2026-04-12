@@ -12,7 +12,7 @@ module req2axi_tb(
     parameter ENGINE_ID = 0;
     parameter STACK_ID = 0; 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE; 
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1; 
+    localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1; 
 
     localparam READ = 0;
     localparam WRITE = 1;
@@ -21,7 +21,7 @@ module req2axi_tb(
     reg clk;
     reg rst_n;
     // req in
-    wire [REQ_WIDTH-1:0] req;
+    wire [AXI_REQ_WIDTH-1:0] req;
     reg [BURST_LENGTH-1:0] burst_len;
     reg valid_in;
     wire req_rdy;
@@ -51,7 +51,7 @@ module req2axi_tb(
     wire [AXI_PORT_WIDTH-1:0] port_out;
     wire [STACK_WIDTH-1:0] stack_out;
 
-    assign req = {addr, req_type};
+    assign req = {addr, burst_len, req_type};
 
     assign {stack_out, port_out, addr_out} = (axi_awvalid) ? axi_awaddr : axi_araddr;
 
@@ -69,7 +69,6 @@ module req2axi_tb(
         .rst_n(rst_n),
         // req in
         .req_in(req),
-        .burst_length(burst_len),
         .valid_in(valid_in),
         .req_rdy(req_rdy),
         // axi ports

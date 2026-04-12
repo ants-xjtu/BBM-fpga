@@ -8,19 +8,19 @@ module queue_manager #(
     parameter SRAM_ADDR_WIDTH = 12,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter WBUFFER_ADDR_WIDTH = 7,
-    parameter PREFETCH_ADDR_WIDTH = 9,
     parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
     parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
-    parameter PACKED_PD_NUM = 4,
+    parameter PACKED_PD_NUM = 2,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 16,
+    parameter PACKED_CELL_NUM = 8,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
+    parameter PORT_BUFFER_CREDITS = 64,
     parameter TCQ = 1
 ) (
     // debug 
     output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
-    output [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1],
+    output [$clog2(PORT_BUFFER_CREDITS):0] d_egress_buffer_balance [0:PORT_NUM-1],
     output reg d_sram_to_dram_rd [0:PORT_NUM-1],
     output reg d_port_tx_rd [0:PORT_NUM-1],
     output reg d_sram_voq_rd [0:PORT_NUM-1],
@@ -205,11 +205,11 @@ module queue_manager #(
         .PD_WIDTH(PD_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS),
         .TCQ(TCQ)
     ) port_tx_credit_scheduler_i (
         // debug

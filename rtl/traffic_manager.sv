@@ -9,29 +9,31 @@ module traffic_manager #(
     parameter PORT_WIDTH = 3,
     parameter PD_NUM_WIDTH = 32,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter WBUFFER_ADDR_WIDTH = 7,
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
+    parameter WBUFFER_ADDR_WIDTH = 4,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
+    parameter DRAM_READ_REQ_FIFO_DEPTH = 64,
     parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
     parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
     parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 4,
+    parameter PACKED_PD_NUM = 2,
     parameter PD_CELL_NUM = 4,
+    parameter PACKED_CELL_NUM = 8,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter string PORT_RATE = "100G",
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    parameter WBUFFER_CREDITS = 128,
+    parameter PORT_BUFFER_CREDITS = 64,
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
     // debug
     output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
-    output [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1],
+    output [$clog2(PORT_BUFFER_CREDITS):0] d_egress_buffer_balance [0:PORT_NUM-1],
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
     output [SRAM_ADDR_WIDTH:0] d_evict_th,
     output d_bm_running,
@@ -48,9 +50,9 @@ module traffic_manager #(
     output d_wbuffer_hit,
     output d_req_checked_valid,
     output d_req_checked_type,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_lhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_rhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
@@ -60,11 +62,11 @@ module traffic_manager #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
-    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_queue_len,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_data_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_dram_read_data_queue_len,
     output [31:0] d_dram_read_req_cnt,
     output [31:0] d_dram_read_data_cnt,
     output reg [PREFETCH_ADDR_WIDTH-1:0] d_prefetch_addr_req,
@@ -73,10 +75,10 @@ module traffic_manager #(
     output [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] d_dram_voq_depth [0:PORT_NUM-1],
     output [PORT_WIDTH-1:0] d_dram_enqueue_port,
     output [PORT_WIDTH-1:0] d_dram_dequeue_port,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr,
     output d_wbuffer_tag_read_en,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr_reg,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
     output d_wr_valid_reg,
     output d_wr_en,
@@ -102,13 +104,13 @@ module traffic_manager #(
     output [PORT_WIDTH-1:0] port_tx,
     output cell_tx,
     // interface of dram
-    output [CELL_DATA_WIDTH-1:0] wdata_out,
+    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_out,
     output wdata_valid_out,
     input wdata_rd_out,
     output [REQ_WIDTH-1:0] req_out,
     output req_valid_out,
     input req_rd_out,
-    input [CELL_DATA_WIDTH-1:0] rdata_in,
+    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_in,
     input rdata_valid_in,
     output rdata_rd_in,
     // sram write req
@@ -134,15 +136,13 @@ module traffic_manager #(
     output [VOQ_DEPTH_WIDTH-1:0] dram_voq_len [0:PORT_NUM-1],
     output voq_state [0:PORT_NUM-1],
     // stat
-    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // start signal
     output reg running, // need reset
 
     input start_traffic,
     output [31:0] turn
 );
-
-    localparam PACKED_CELL_NUM = PACKED_PD_NUM * PD_CELL_NUM;
 
     // sram enqueue
     wire sram_enqueue;
@@ -264,7 +264,6 @@ module traffic_manager #(
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
@@ -275,6 +274,7 @@ module traffic_manager #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .TCQ(TCQ)
     ) buffer_manager_i (
         // debug
@@ -410,7 +410,6 @@ module traffic_manager #(
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .DRAM_VOQ_FIFO_DEPTH(DRAM_VOQ_FIFO_DEPTH),
         .SRAM_VOQ_FIFO_DEPTH(SRAM_VOQ_FIFO_DEPTH),
         .PD_CELL_NUM(PD_CELL_NUM),
@@ -418,6 +417,7 @@ module traffic_manager #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
+        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS),
         .TCQ(TCQ)
     ) queue_manager_i (
         // debug

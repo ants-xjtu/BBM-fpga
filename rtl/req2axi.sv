@@ -9,15 +9,14 @@ module req2axi #(
     parameter ENGINE_ID = 0, // identify axi ports
     parameter STACK_ID = 0, // identify stack
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE, // address used in AXI protocol
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1, // lower 5 bits of address is always 0, due to HBM burst size (32B)
+    localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1, // lower 5 bits of address is always 0, due to HBM burst size (32B)
     parameter TCQ = 1
 )(
     // clock and reset
     input clk,
     input rst_n,
     // req in
-    input [REQ_WIDTH-1:0] req_in,
-    input [BURST_LENGTH-1:0] burst_length,
+    input [AXI_REQ_WIDTH-1:0] req_in,
     input valid_in,
     output req_rdy,
     // AXI ports
@@ -67,16 +66,17 @@ module req2axi #(
     assign prev_req_done = axi_awvalid ? axi_awready : (axi_arvalid ? axi_arready : 1'b1);
 
     fwft_fifo #(
-        .DATA_WIDTH(REQ_WIDTH + BURST_LENGTH),
+        .DATA_WIDTH(AXI_REQ_WIDTH),
         .DEPTH(2),
-        .TYPE("distributed")
+        .TYPE("distributed"),
+        .TCQ(TCQ)
     ) req_skid_buffer_i (
         .clk(clk),
         .rst_n(rst_n),
-        .wdata({req_in, burst_length}),
+        .wdata(req_in),
         .wdata_valid(valid_in),
         .wdata_rd(req_rdy),
-        .rdata({addr, req_type, burst_len}),
+        .rdata({addr, burst_len, req_type}),
         .rdata_valid(req_valid),
         .rdata_rd(prev_req_done)
     );

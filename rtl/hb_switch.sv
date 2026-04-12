@@ -303,31 +303,37 @@ module hb_switch (
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
-    localparam DRAM_BUCKET_ADDR_WIDTH = 14;
-    localparam WBUFFER_ADDR_WIDTH = 8;
-    localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
+    localparam DRAM_BUCKET_ADDR_WIDTH = 14; // 16K buckets
+    localparam WBUFFER_ADDR_WIDTH = 4;
     localparam PREFETCH_ADDR_WIDTH = 9;
-    localparam SRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
-    localparam DRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
     localparam PORT_TX_FIFO_DEPTH = 16; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 1;
-    localparam PD_CELL_NUM = 16;
+    localparam PD_CELL_NUM = 8;
     localparam VOQ_DEPTH_WIDTH = 15;
     localparam MAX_DRAM_VOQ_DEPTH = 1 << 11;
     localparam STOP_EVICT_TH = 20; // num pkts
     localparam AQM_DROP_TH = 1 << 13; // 8k pkts
+    // hbm
+    localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
     localparam MAX_AXI_PORT_NUM = 16;
     localparam STACK_WIDTH = 1;
-    localparam TXN_DATA_WIDTH = 512;
     localparam BURST_SIZE = 5;
     localparam BURST_LENGTH = 4;
     localparam HBM_DATA_WIDTH = 256;
-    localparam string PORT_RATE = "100G";
+    localparam string PORT_RATE = "400G";
+
+    // related parameters
+    localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;
+    localparam SRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
+    localparam DRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
+    localparam WBUFFER_CREDITS = (1 << WBUFFER_ADDR_WIDTH) * PACKED_CELL_NUM;
+    localparam PORT_BUFFER_CREDITS = 1 << PREFETCH_ADDR_WIDTH >> PORT_WIDTH;
+    localparam TXN_DATA_WIDTH = CELL_DATA_WIDTH;
 
     // start
     wire switch_running;
@@ -397,7 +403,7 @@ module hb_switch (
     wire d_update_map;
     wire d_dram_write_en;
     // stat
-    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
+    wire [$clog2(WBUFFER_CREDITS):0] wbuffer_usage;
 
     // signal for ila
     reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_0;
@@ -571,11 +577,11 @@ module hb_switch (
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
     wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_queue_len;
     wire [WBUFFER_ADDR_WIDTH+1:0] dram_write_queue_len;
-    wire [PREFETCH_ADDR_WIDTH:0] dram_read_queue_len;
+    wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_queue_len;
     wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_meta_queue_len;
-    wire [$clog2(READ_DATA_FIFO_DEPTH):0] wbuffer_read_data_queue_len;
+    wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_data_queue_len;
     wire [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] dram_read_meta_queue_len;
-    wire [$clog2(READ_DATA_FIFO_DEPTH):0] dram_read_data_queue_len;
+    wire [WBUFFER_ADDR_WIDTH:0] dram_read_data_queue_len;
     wire [31:0] dram_read_req_cnt;
     wire [31:0] dram_read_data_cnt;
     wire [PREFETCH_ADDR_WIDTH-1:0] prefetch_addr_req;
@@ -636,6 +642,7 @@ module hb_switch (
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PD_CELL_NUM(PD_CELL_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
         .STOP_EVICT_TH(STOP_EVICT_TH),
@@ -648,7 +655,9 @@ module hb_switch (
         .BURST_SIZE(BURST_SIZE),
         .BURST_LENGTH(BURST_LENGTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
-        .PORT_RATE(PORT_RATE)
+        .PORT_RATE(PORT_RATE),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
+        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS)
     ) switch_top_hybrid_i (
         // debug
         // .d_cell_prefetch_write_en(d_cell_prefetch_write_en),

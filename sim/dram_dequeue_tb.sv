@@ -7,10 +7,9 @@ module dram_dequeue_tb (
     parameter PORT_WIDTH = 3;
     parameter CELL_NUM_WIDTH = 5;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter PREFETCH_ADDR_WIDTH = 8;
-    parameter PACKED_CELL_NUM = 6;
-    parameter WBUFFER_ADDR_WIDTH = 6;
+    parameter PACKED_CELL_NUM = 4;
+    parameter WBUFFER_ADDR_WIDTH = 4;
 
     // clock and reset
     reg clk;
@@ -21,13 +20,12 @@ module dram_dequeue_tb (
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket;
     reg [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer;
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer;
+    // dram read req
     wire dram_dequeue;
     wire [PORT_WIDTH-1:0] dram_dequeue_port_out;
-    // dram read req
-    wire rd_en;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] rd_dram_addr;
-    wire [PREFETCH_ADDR_WIDTH-1:0] rd_prefetch_addr;
-    wire [WBUFFER_ADDR_WIDTH-1:0] rd_wbuffer_addr;
+    wire [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer_out;
+    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_dequeue_bucket_out;
+    wire [PREFETCH_ADDR_WIDTH*PACKED_CELL_NUM-1:0] batch_prefetch_addr;
     // running
     wire running;
 
@@ -35,7 +33,6 @@ module dram_dequeue_tb (
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
@@ -49,13 +46,12 @@ module dram_dequeue_tb (
         .dram_dequeue_bucket(dram_dequeue_bucket),
         .dram_dequeue_prefetch_buffer(dram_dequeue_prefetch_buffer),
         .dram_dequeue_wbuffer(dram_dequeue_wbuffer),
+        // dram read req
         .dram_dequeue(dram_dequeue),
         .dram_dequeue_port_out(dram_dequeue_port_out),
-        // dram read req
-        .rd_en(rd_en),
-        .rd_dram_addr(rd_dram_addr),
-        .rd_prefetch_addr(rd_prefetch_addr),
-        .rd_wbuffer_addr(rd_wbuffer_addr),
+        .dram_dequeue_wbuffer_out(dram_dequeue_wbuffer_out),
+        .dram_dequeue_bucket_out(dram_dequeue_bucket_out),
+        .batch_prefetch_addr(batch_prefetch_addr),
         // running
         .running(running)
     );
@@ -95,7 +91,7 @@ module dram_dequeue_tb (
 
                 #20
                 dram_dequeue_bucket += 1;
-                dram_dequeue_wbuffer += PACKED_CELL_NUM;
+                dram_dequeue_wbuffer += 1;
                 repeat (PACKED_CELL_NUM) begin
                     dram_read_en = 1;
                     dram_dequeue_port = 1;
@@ -104,7 +100,7 @@ module dram_dequeue_tb (
                 end
 
                 dram_dequeue_bucket += 1;
-                dram_dequeue_wbuffer += PACKED_CELL_NUM;
+                dram_dequeue_wbuffer += 1;
                 repeat (PACKED_CELL_NUM) begin
                     dram_read_en = 1;
                     dram_dequeue_port = 2;
@@ -113,7 +109,7 @@ module dram_dequeue_tb (
                 end
 
                 dram_dequeue_bucket += 1;
-                dram_dequeue_wbuffer += PACKED_CELL_NUM;
+                dram_dequeue_wbuffer += 1;
                 repeat (PACKED_CELL_NUM) begin
                     dram_read_en = 1;
                     dram_dequeue_port = 3;

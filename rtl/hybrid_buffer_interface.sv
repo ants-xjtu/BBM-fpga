@@ -3,8 +3,9 @@
 module hybrid_buffer_interface #(
     parameter CELL_DATA_WIDTH = 4096,
     parameter SRAM_ADDR_WIDTH = 12,
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter PACKED_CELL_NUM = 16,
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -36,16 +37,18 @@ module hybrid_buffer_interface #(
     input dram_req_rd_out,
     // dram write data
     input dram_write_data_valid_in,
-    input [CELL_DATA_WIDTH-1:0] dram_write_data_in,
+    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_in,
     output dram_write_data_rd_in,
     output dram_write_data_valid_out,
-    output [CELL_DATA_WIDTH-1:0] dram_write_data_out,
+    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_out,
     input dram_write_data_rd_out,
     // dram read data
-    input [CELL_DATA_WIDTH-1:0] dram_read_data_in,
+    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_in,
     input dram_read_data_valid_in,
-    output [CELL_DATA_WIDTH-1:0] dram_read_data_out,
+    output dram_read_data_rd_in,
+    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_out,
     output dram_read_data_valid_out,
+    input dram_read_data_rd_out,
     // start signal
     output reg running
 );
@@ -64,10 +67,10 @@ module hybrid_buffer_interface #(
     reg [REQ_WIDTH-1:0] dram_req_reg;
 
     reg dram_write_data_valid_reg;
-    reg [CELL_DATA_WIDTH-1:0] dram_write_data_reg;
+    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_reg;
 
     reg dram_read_data_valid_reg;
-    reg [CELL_DATA_WIDTH-1:0] dram_read_data_reg;
+    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_reg;
 
     // output
     assign sram_write_en_out = sram_write_en_reg;
@@ -90,6 +93,7 @@ module hybrid_buffer_interface #(
 
     assign dram_read_data_valid_out = dram_read_data_valid_reg;
     assign dram_read_data_out = dram_read_data_reg;
+    assign dram_read_data_rd_in = (dram_read_data_valid_reg) ? dram_read_data_rd_out : 1'b1;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -181,12 +185,14 @@ module hybrid_buffer_interface #(
             dram_read_data_valid_reg <= #TCQ 0;
         end
         else begin
-            if (dram_read_data_valid_in) begin
-                dram_read_data_valid_reg <= #TCQ 1;
-                dram_read_data_reg <= #TCQ dram_read_data_in;
-            end
-            else begin
-                dram_read_data_valid_reg <= #TCQ 0;
+            if (dram_read_data_rd_in) begin
+                if (dram_read_data_valid_in) begin
+                    dram_read_data_valid_reg <= #TCQ 1;
+                    dram_read_data_reg <= #TCQ dram_read_data_in;
+                end
+                else begin
+                    dram_read_data_valid_reg <= #TCQ 0;
+                end
             end
         end
     end

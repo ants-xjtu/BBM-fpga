@@ -4,15 +4,15 @@ module port_tx_credit_scheduler #(
     parameter PORT_NUM = 8,
     parameter PORT_WIDTH = 3,
     parameter PD_WIDTH = 32,
-    parameter PREFETCH_ADDR_WIDTH = 9,
     parameter CELL_NUM_WIDTH = 5,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 16,
+    parameter PACKED_CELL_NUM = 8,
+    parameter PORT_BUFFER_CREDITS = 64,
     parameter TCQ = 1
 ) (
     // debug
-    output [PREFETCH_ADDR_WIDTH:0] d_egress_buffer_balance [0:PORT_NUM-1],
+    output [$clog2(PORT_BUFFER_CREDITS):0] d_egress_buffer_balance [0:PORT_NUM-1],
     output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
     output d_port_can_be_scheduled [0:PORT_NUM-1],
     output [PORT_WIDTH-1:0] d_next_gnt,
@@ -40,8 +40,6 @@ module port_tx_credit_scheduler #(
     output reg running // need reset
 );
 
-    localparam MAX_OQ_SIZE = 1 << PREFETCH_ADDR_WIDTH >> PORT_WIDTH;
-
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
@@ -49,7 +47,7 @@ module port_tx_credit_scheduler #(
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_reg [0:PORT_NUM-1];
 
     // credit
-    reg [PREFETCH_ADDR_WIDTH:0] egress_buffer_balance [0:PORT_NUM-1];
+    reg [$clog2(PORT_BUFFER_CREDITS):0] egress_buffer_balance [0:PORT_NUM-1];
 
     // credit manager
     reg decrease_egress_buffer_credit [0:PORT_NUM-1];
@@ -96,7 +94,8 @@ module port_tx_credit_scheduler #(
             fwft_fifo #(
                 .DATA_WIDTH(PD_WIDTH),
                 .DEPTH(2),
-                .TYPE("distributed")
+                .TYPE("distributed"),
+                .TCQ(TCQ)
             ) voq_pd_skid_buffer_i (
                 .clk(clk), 
                 .rst_n(rst_n),
@@ -121,7 +120,7 @@ module port_tx_credit_scheduler #(
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                egress_buffer_balance[i] <= #TCQ MAX_OQ_SIZE;
+                egress_buffer_balance[i] <= #TCQ PORT_BUFFER_CREDITS;
             end
         end
         else begin

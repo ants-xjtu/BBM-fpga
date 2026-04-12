@@ -10,7 +10,7 @@ module dram_enqueue_tb #(
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     parameter WBUFFER_ADDR_WIDTH = 6;
-    parameter PACKED_CELL_NUM = 6;
+    parameter PACKED_CELL_NUM = 4;
 
     // clock and reset
     reg clk;
@@ -26,10 +26,7 @@ module dram_enqueue_tb #(
     reg [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
     wire alloc_wbuffer;
     // data to wbuffer
-    wire [CELL_DATA_WIDTH-1:0] cell_write_out;
-    wire wr_en;
-    wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] wr_dram_addr;
-    wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
+    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_out;
     // dram enqueue
     wire dram_enqueue;
     wire [PORT_WIDTH-1:0] dram_enqueue_port;
@@ -62,10 +59,7 @@ module dram_enqueue_tb #(
         .next_wbuffer_addr(next_wbuffer_addr),
         .alloc_wbuffer(alloc_wbuffer),
         // data to wbuffer
-        .cell_write_out(cell_write_out),
-        .wr_en(wr_en),
-        .wr_dram_addr(wr_dram_addr),
-        .wr_wbuffer_addr(wr_wbuffer_addr),
+        .batch_data_out(batch_data_out),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
@@ -90,7 +84,9 @@ module dram_enqueue_tb #(
             cell_sram_to_dram <= {CELL_DATA_WIDTH/2{2'b01}};
         end
         else begin
-            cell_sram_to_dram <= cell_sram_to_dram + 1;
+            if (dram_write_en) begin
+                cell_sram_to_dram <= cell_sram_to_dram + 1;
+            end
         end
     end
 

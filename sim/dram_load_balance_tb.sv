@@ -4,20 +4,23 @@ module dram_load_balance_tb (
 
 );
     
-    parameter CELL_DATA_WIDTH = 32;
+    parameter CELL_DATA_WIDTH = 8;
     parameter TXN_DATA_WIDTH = 8;
     parameter HBM_DATA_WIDTH = 4;
     parameter AXI_PORT_NUM = 4;
     parameter AXI_PORT_WIDTH = 4;
     parameter BURST_LENGTH = 4;
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14;
+    parameter PACKED_CELL_NUM = 4;
+    parameter REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
+    parameter AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1;
 
     // clock and reset
     reg clk;
     reg rst_n;
     // data read from wbuffer
-    reg [CELL_DATA_WIDTH-1:0] wdata_in;
+    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_in;
     reg wdata_valid_in;
     wire wdata_rd_in;
     // data write to dram
@@ -29,8 +32,7 @@ module dram_load_balance_tb (
     reg req_valid_in;
     wire req_rd_in;
     // req to dram
-    wire [REQ_WIDTH-1:0] req_out [0:AXI_PORT_NUM-1];
-    wire [BURST_LENGTH-1:0] burst_length [0:AXI_PORT_NUM-1];
+    wire [AXI_REQ_WIDTH-1:0] req_out [0:AXI_PORT_NUM-1];
     wire req_valid_out [0:AXI_PORT_NUM-1];
     reg req_rd_out [0:AXI_PORT_NUM-1];
     // data read to port 
@@ -66,7 +68,9 @@ module dram_load_balance_tb (
         .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT)
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM)
     ) UUT (
         // clock and reset
         .clk(clk),
@@ -85,7 +89,6 @@ module dram_load_balance_tb (
         .req_rd_in(req_rd_in),
         // req to dram
         .req_out(req_out),
-        .burst_length(burst_length),
         .req_valid_out(req_valid_out),
         .req_rd_out(req_rd_out),
         // data read to port

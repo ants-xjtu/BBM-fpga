@@ -75,7 +75,8 @@ module sram_to_dram_credit_scheduler #(
             fwft_fifo #(
                 .DATA_WIDTH(PD_WIDTH),
                 .DEPTH(2),
-                .TYPE("distributed")
+                .TYPE("distributed"),
+                .TCQ(TCQ)
             ) voq_pd_skid_buffer_i (
                 .clk(clk),
                 .rst_n(rst_n),

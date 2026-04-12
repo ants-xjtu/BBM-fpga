@@ -87,7 +87,8 @@ module prefetch_buffer #(
 
     fwft_fifo #(
         .DATA_WIDTH(ADDR_WIDTH),
-        .DEPTH(MAX_ADDR)
+        .DEPTH(MAX_ADDR),
+        .TCQ(TCQ)
     ) prefetch_addr_mem_free_list_i (
         .clk(clk),
         .rst_n(rst_n),

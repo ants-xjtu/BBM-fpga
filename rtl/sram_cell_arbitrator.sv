@@ -44,7 +44,8 @@ module sram_cell_arbitrator #(
     fwft_fifo #(
         .DATA_WIDTH(DATA_WIDTH + SRAM_READ_META_WIDTH),
         .DEPTH(2),
-        .TYPE("distributed")
+        .TYPE("distributed"),
+        .TCQ(TCQ)
     ) read_data_skid_buffer_i_0 (
         .clk(clk),
         .rst_n(rst_n),
@@ -59,7 +60,8 @@ module sram_cell_arbitrator #(
     fwft_fifo #(
         .DATA_WIDTH(DATA_WIDTH + SRAM_READ_META_WIDTH),
         .DEPTH(2),
-        .TYPE("distributed")
+        .TYPE("distributed"),
+        .TCQ(TCQ)
     ) read_data_skid_buffer_i_1 (
         .clk(clk),
         .rst_n(rst_n),

@@ -1,8 +1,8 @@
 `timescale 1ns / 1ps
 
 module check_cache #(
-    parameter TAG_WIDTH = 23,
-    parameter CACHE_ADDR_WIDTH = 7,
+    parameter TAG_WIDTH = 14,
+    parameter CACHE_ADDR_WIDTH = 4,
     parameter TCQ = 1
 )(
     // clock and reset

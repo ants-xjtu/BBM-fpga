@@ -97,7 +97,8 @@ module port_tx_queue_manager #(
             fwft_fifo #(
                 .DATA_WIDTH(PD_WIDTH),
                 .DEPTH(2),
-                .TYPE("distributed")
+                .TYPE("distributed"),
+                .TCQ(TCQ)
             ) port_tx_pd_skid_buffer_i (
                 .clk(clk),
                 .rst_n(rst_n),

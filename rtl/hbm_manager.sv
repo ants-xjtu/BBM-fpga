@@ -2,16 +2,19 @@
 
 module hbm_manager #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter TXN_DATA_WIDTH = 512, // data width in one txn
+    parameter TXN_DATA_WIDTH = 4096, // data width in one txn
     parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter AXI_PORT_NUM = 8, // number of active AXI ports
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    parameter PACKED_CELL_NUM = 16,
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
+    localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1,
     parameter TCQ = 1
 )(
     // debug
@@ -27,10 +30,10 @@ module hbm_manager #(
     input [REQ_WIDTH-1:0] req_in,
     input req_valid_in,
     output req_rdy_in,
-    input [TXN_DATA_WIDTH-1:0] wdata_in,
+    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_in,
     input wdata_valid_in,
     output wdata_rdy_in,
-    output [TXN_DATA_WIDTH-1:0] rdata_out,
+    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_out,
     output rdata_valid_out,
     input rdata_rdy_out,
     // temp
@@ -98,8 +101,7 @@ module hbm_manager #(
 
     // dram load balance
     wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
-    wire [REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
-    wire [BURST_LENGTH-1:0] burst_length [0:AXI_PORT_NUM-1];
+    wire [AXI_REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
     wire [TXN_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
     wire rdata_valid [0:AXI_PORT_NUM-1];
     wire rdata_rdy [0:AXI_PORT_NUM-1];
@@ -161,6 +163,8 @@ module hbm_manager #(
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
+        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_load_balance_i(
         // clock and reset
@@ -180,7 +184,6 @@ module hbm_manager #(
         .req_rd_in(req_rdy_in),
         // req to dram
         .req_out(req),
-        .burst_length(burst_length),
         .req_valid_out(req_valid),
         .req_rd_out(req_rdy),
         // data read from dram
@@ -215,7 +218,6 @@ module hbm_manager #(
                 .clk(clk),
                 .rst_n(rst_n),
                 .req(req[i]),
-                .burst_length(burst_length[i]),
                 .req_valid(req_valid[i]),
                 .req_rdy(req_rdy[i]),
                 .wdata(wdata[i]),

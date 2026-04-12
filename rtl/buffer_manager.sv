@@ -8,19 +8,19 @@ module buffer_manager #(
     parameter PORT_WIDTH = 3,
     parameter PD_NUM_WIDTH = 32,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter WBUFFER_ADDR_WIDTH = 7,
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
+    parameter WBUFFER_ADDR_WIDTH = 4,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
+    parameter DRAM_READ_REQ_FIFO_DEPTH = 64,
     parameter READ_DATA_FIFO_DEPTH = 64,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_PD_NUM = 4,
-    parameter PACKED_CELL_NUM = 16,
+    parameter PACKED_PD_NUM = 2,
+    parameter PACKED_CELL_NUM = 8,
     parameter STOP_EVICT_TH = 20, // num of packets
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
-    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
+    parameter WBUFFER_CREDITS = 128,
+    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 )(
@@ -30,9 +30,9 @@ module buffer_manager #(
     output d_wbuffer_hit,
     output d_req_checked_valid,
     output d_req_checked_type,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_lhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_tag_rhs,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
@@ -42,15 +42,15 @@ module buffer_manager #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
-    output [PREFETCH_ADDR_WIDTH:0] d_dram_read_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_queue_len,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_wbuffer_read_data_queue_len,
+    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_data_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
-    output [$clog2(READ_DATA_FIFO_DEPTH):0] d_dram_read_data_queue_len,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr,
+    output [WBUFFER_ADDR_WIDTH:0] d_dram_read_data_queue_len,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr,
     output d_wbuffer_tag_read_en,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_tag_read_addr,
-    output [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] d_wr_dram_addr_reg,
+    output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_wr_dram_addr_reg,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr_reg,
     output d_wr_valid_reg,
     output d_wr_en,
@@ -102,13 +102,13 @@ module buffer_manager #(
     input [PREFETCH_ADDR_WIDTH-1:0] dram_dequeue_prefetch_buffer,
     input [WBUFFER_ADDR_WIDTH-1:0] dram_dequeue_wbuffer,
     // interface of dram
-    output [CELL_DATA_WIDTH-1:0] wdata_out,
+    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_out,
     output wdata_valid_out,
     input wdata_rd_out,
     output [REQ_WIDTH-1:0] req_out,
     output req_valid_out,
     input req_rd_out,
-    input [CELL_DATA_WIDTH-1:0] rdata_in,
+    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_in,
     input rdata_valid_in,
     output rdata_rd_in,
     // sram write req
@@ -144,7 +144,7 @@ module buffer_manager #(
     // credits manager
     input increase_cell_tx_fifo_credit,
     // stat
-    output [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // start signal
     output reg running
 );
@@ -197,8 +197,8 @@ module buffer_manager #(
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
+        .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .TCQ(TCQ)
     ) sram_packet_buffer_i (
         // clock and reset
@@ -271,11 +271,9 @@ module buffer_manager #(
         .PORT_WIDTH(PORT_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .READ_DATA_FIFO_DEPTH(READ_DATA_FIFO_DEPTH),
         .TCQ(TCQ)
     ) dram_packet_buffer_i (
         // debug

@@ -36,7 +36,7 @@ module sram_queue_manager #(
     reg [PD_WIDTH-1:0] sram_voq_pd_in [0:PORT_NUM-1] = '{default: 0};
     
     wire sram_voq_pd_rd_in [0:PORT_NUM-1];
-    wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_sram_depth [0:PORT_NUM-1];
+    wire [$clog2(SRAM_VOQ_FIFO_DEPTH):0] sram_voq_sram_depth [0:PORT_NUM-1];
     wire [1:0] sram_voq_skid_buffer_depth [0:PORT_NUM-1];
     
     // sram voq
