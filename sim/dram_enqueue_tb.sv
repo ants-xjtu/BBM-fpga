@@ -8,8 +8,7 @@ module dram_enqueue_tb #(
     parameter PORT_WIDTH = 4;
     parameter CELL_NUM_WIDTH = 5;
     parameter DRAM_BUCKET_ADDR_WIDTH = 4;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter WBUFFER_ADDR_WIDTH = 6;
+    parameter WBUFFER_ADDR_WIDTH = 4;
     parameter PACKED_CELL_NUM = 4;
 
     // clock and reset
@@ -26,7 +25,9 @@ module dram_enqueue_tb #(
     reg [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
     wire alloc_wbuffer;
     // data to wbuffer
-    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_out;
+    wire [CELL_DATA_WIDTH-1:0] cell_write_to_dram;
+    wire cell_write_en;
+    wire [WBUFFER_ADDR_WIDTH-1:0] cell_write_wbuffer_addr;
     // dram enqueue
     wire dram_enqueue;
     wire [PORT_WIDTH-1:0] dram_enqueue_port;
@@ -41,7 +42,6 @@ module dram_enqueue_tb #(
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM)
     ) UUT (
@@ -59,7 +59,9 @@ module dram_enqueue_tb #(
         .next_wbuffer_addr(next_wbuffer_addr),
         .alloc_wbuffer(alloc_wbuffer),
         // data to wbuffer
-        .batch_data_out(batch_data_out),
+        .cell_write_en(cell_write_en),
+        .cell_write_to_dram(cell_write_to_dram),
+        .cell_write_wbuffer_addr(cell_write_wbuffer_addr),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),

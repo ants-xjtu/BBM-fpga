@@ -2,8 +2,7 @@
 
 module wbuffer #(
     parameter DATA_WIDTH = 4096,
-    parameter ADDR_WIDTH = 4,
-    parameter BATCH_SIZE = 8,
+    parameter ADDR_WIDTH = 8,
     parameter TCQ = 1
 )(
     // debug
@@ -16,11 +15,11 @@ module wbuffer #(
     // read port
     input rd_en,
     input [ADDR_WIDTH-1:0] r_addr,
-    output [DATA_WIDTH*BATCH_SIZE-1:0] r_data,
+    output [DATA_WIDTH-1:0] r_data,
     // write port
     input wr_en,
     input [ADDR_WIDTH-1:0] w_addr,
-    input [DATA_WIDTH*BATCH_SIZE-1:0] w_data,
+    input [DATA_WIDTH-1:0] w_data,
     // alloc port
     output [ADDR_WIDTH-1:0] next_free_addr,
     input alloc_en,
@@ -33,7 +32,7 @@ module wbuffer #(
     output reg running // need reset
     );
 
-    localparam BRAM_ADDR_WIDTH = 4;
+    localparam BRAM_ADDR_WIDTH = 8;
     localparam BRAM_DATA_WIDTH = 4096;
 
     localparam RST = 1'b0;
@@ -47,9 +46,9 @@ module wbuffer #(
     reg [ADDR_WIDTH-1:0] rst_addr;
 
     wire [BRAM_ADDR_WIDTH-1:0] b_r_addr;
-    wire [BRAM_DATA_WIDTH-1:0] b_r_data [0:BATCH_SIZE-1]; 
+    wire [BRAM_DATA_WIDTH-1:0] b_r_data; 
     wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;
-    wire [BRAM_DATA_WIDTH-1:0] b_w_data [0:BATCH_SIZE-1];
+    wire [BRAM_DATA_WIDTH-1:0] b_w_data;
 
     wire [ADDR_WIDTH-1:0] free_w_data;
     wire free_w_en;
@@ -57,17 +56,11 @@ module wbuffer #(
     assign b_r_addr = r_addr;
     assign b_w_addr = w_addr;
 
-    assign d_r_data_0 = b_r_data[0];
+    assign r_data = b_r_data;
+    assign b_w_data = w_data;
+
+    assign d_r_data_0 = b_r_data;
     assign d_r_addr = b_r_addr;
-
-    genvar i;
-
-    generate
-        for (i = 0; i < BATCH_SIZE; i++) begin
-            assign r_data[i * DATA_WIDTH +: DATA_WIDTH] = b_r_data[i];
-            assign b_w_data[i] = w_data[i * DATA_WIDTH +: DATA_WIDTH];
-        end
-    endgenerate
 
     assign allocated_wbuffer_cells = cnt;
 
@@ -102,25 +95,21 @@ module wbuffer #(
             endcase
         end
     end
-    
-    generate
-        for (i = 0; i < BATCH_SIZE; i++) begin: wbuffer_data_mem_blk
-            wbuffer_data_mem wbuffer_data_mem_i (
-                // read port A
-                .addra(b_r_addr),
-                .clka(clk),
-                .douta(b_r_data[i]),
-                .ena(rd_en),
-                .wea(1'b0),
-                // write port B
-                .addrb(b_w_addr),
-                .clkb(clk),
-                .dinb(b_w_data[i]),
-                .enb(wr_en),
-                .web(wr_en)
-            );
-        end
-    endgenerate
+
+    wbuffer_data_mem wbuffer_data_mem_i (
+        // read port A
+        .addra(b_r_addr),
+        .clka(clk),
+        .douta(b_r_data),
+        .ena(rd_en),
+        .wea(1'b0),
+        // write port B
+        .addrb(b_w_addr),
+        .clkb(clk),
+        .dinb(b_w_data),
+        .enb(wr_en),
+        .web(wr_en)
+    );
 
     fwft_fifo #(
         .DATA_WIDTH(ADDR_WIDTH),

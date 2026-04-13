@@ -8,7 +8,7 @@ module port_tx_dequeue #(
     parameter CELL_NUM_WIDTH = 5,
     parameter PORT_WIDTH = 3,
     parameter PD_CELL_NUM = 4,
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter WBUFFER_ADDR_WIDTH = 8,
     parameter TCQ = 1
 )(
     // clk and reset

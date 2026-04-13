@@ -5,8 +5,8 @@ module dram_dequeue #(
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter PACKED_CELL_NUM = 8,
-    parameter WBUFFER_ADDR_WIDTH = 4,
+    parameter PACKED_CELL_NUM = 16,
+    parameter WBUFFER_ADDR_WIDTH = 8,
     parameter TCQ = 1
 ) (
     // clock and reset

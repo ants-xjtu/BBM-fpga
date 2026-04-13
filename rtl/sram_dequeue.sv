@@ -8,9 +8,9 @@ module sram_dequeue #(
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 8,
+    parameter PACKED_CELL_NUM = 16,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter WBUFFER_CREDITS = 128,
+    parameter WBUFFER_CREDITS = 256,
     parameter TCQ = 1
 ) (
     // debug
@@ -62,6 +62,7 @@ module sram_dequeue #(
     reg sram_read_to_tx_first_reg;
     reg sram_dequeue_tx_reg;
     reg sram_read_to_tx_valid_reg;
+    reg [SRAM_ADDR_WIDTH-1:0] sram_read_to_tx_start_buffer_reg;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -74,6 +75,7 @@ module sram_dequeue #(
                 sram_read_to_tx_prefetch_buffer_reg <= #TCQ sram_dequeue_tx_prefetch_buffer_in;
                 sram_read_to_tx_first_reg <= #TCQ sram_read_to_tx_first_in;
                 sram_dequeue_tx_reg <= #TCQ sram_dequeue_tx_in;
+                sram_read_to_tx_start_buffer_reg <= #TCQ sram_dequeue_tx_start_buffer_in;
             end
             else begin
                 sram_read_to_tx_valid_reg <= #TCQ 0;
@@ -115,7 +117,7 @@ module sram_dequeue #(
     ) sram_read_to_tx_fifo_i (
         .clk(clk),
         .rst_n(rst_n),
-        .wdata({sram_read_to_tx_prefetch_buffer_reg, sram_read_to_tx_port_reg, sram_dequeue_tx_start_buffer_in, sram_read_to_tx_first_reg, sram_dequeue_tx_reg}),
+        .wdata({sram_read_to_tx_prefetch_buffer_reg, sram_read_to_tx_port_reg, sram_read_to_tx_start_buffer_reg, sram_read_to_tx_first_reg, sram_dequeue_tx_reg}),
         .wdata_valid(sram_read_to_tx_valid_reg),
         .wdata_rd(),
         .rdata({sram_dequeue_tx_prefetch_buffer, sram_dequeue_tx_port, sram_dequeue_tx_start_buffer, sram_read_to_tx_first, sram_dequeue_tx}),

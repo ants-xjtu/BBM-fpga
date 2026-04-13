@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 module read_first_scheduler #(
-    parameter WBUFFER_ADDR_WIDTH = 4,
+    parameter WBUFFER_ADDR_WIDTH = 8,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter BATCH_SIZE = 1,

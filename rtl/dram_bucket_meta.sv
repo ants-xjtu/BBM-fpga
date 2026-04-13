@@ -2,7 +2,7 @@
 
 module dram_bucket_meta #(
     parameter PREFETCH_ADDR_WIDTH = 9,
-    parameter BATCH_SIZE = 8,
+    parameter BATCH_SIZE = 16,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter TCQ = 1,
     localparam DRAM_META_WIDTH = PREFETCH_ADDR_WIDTH
@@ -23,7 +23,7 @@ module dram_bucket_meta #(
 );
 
     localparam BRAM_ADDR_WIDTH = 14;
-    localparam BRAM_DATA_WIDTH = 72;
+    localparam BRAM_DATA_WIDTH = 144;
 
     wire b_w_en;
     wire [BRAM_ADDR_WIDTH-1:0] b_w_addr;

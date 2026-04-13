@@ -311,7 +311,7 @@ module hb_switch (
     localparam PORT_TX_FIFO_DEPTH = 16; // prefetch queue depth
     localparam READ_DATA_FIFO_DEPTH = 64;
     localparam PACKED_PD_NUM = 1;
-    localparam PD_CELL_NUM = 8;
+    localparam PD_CELL_NUM = 16;
     localparam VOQ_DEPTH_WIDTH = 15;
     localparam MAX_DRAM_VOQ_DEPTH = 1 << 11;
     localparam STOP_EVICT_TH = 20; // num pkts
@@ -331,9 +331,9 @@ module hb_switch (
     localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;
     localparam SRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
     localparam DRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
-    localparam WBUFFER_CREDITS = (1 << WBUFFER_ADDR_WIDTH) * PACKED_CELL_NUM;
+    localparam WBUFFER_CREDITS = 1 << WBUFFER_ADDR_WIDTH;
     localparam PORT_BUFFER_CREDITS = 1 << PREFETCH_ADDR_WIDTH >> PORT_WIDTH;
-    localparam TXN_DATA_WIDTH = CELL_DATA_WIDTH;
+    localparam TXN_DATA_WIDTH = CELL_DATA_WIDTH / AXI_PORT_NUM;
 
     // start
     wire switch_running;

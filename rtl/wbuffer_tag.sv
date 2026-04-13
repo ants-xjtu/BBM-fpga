@@ -1,8 +1,8 @@
 `timescale 1ns / 1ps
 
 module wbuffer_tag #(
-    parameter TAG_WIDTH = 23,
-    parameter ADDR_WIDTH = 7,
+    parameter TAG_WIDTH = 14,
+    parameter ADDR_WIDTH = 8,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -18,7 +18,7 @@ module wbuffer_tag #(
     input rd_tag_en
 );
 
-    localparam BRAM_ADDR_WIDTH = 4;
+    localparam BRAM_ADDR_WIDTH = 8;
     localparam BRAM_DATA_WIDTH = 14;
 
     wire [BRAM_ADDR_WIDTH-1:0] b_wr_addr;

@@ -13,7 +13,7 @@ module prefetch_buffer_manager #(
     parameter READ_DATA_FIFO_DEPTH = 64,
     parameter PD_CELL_NUM = 4,
     parameter string PORT_RATE = "100G",
-    parameter WBUFFER_ADDR_WIDTH = 7,
+    parameter WBUFFER_ADDR_WIDTH = 8,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 )(

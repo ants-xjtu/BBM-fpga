@@ -2,15 +2,14 @@
 
 module dram_load_balance #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter TXN_DATA_WIDTH = 4096,
+    parameter TXN_DATA_WIDTH = 512,
     parameter HBM_DATA_WIDTH = 256,
     parameter AXI_PORT_WIDTH = 4,
     parameter AXI_PORT_NUM = 8,
     parameter BURST_LENGTH = 4,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter PACKED_CELL_NUM = 16,
-    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1,
     parameter TCQ = 1
 ) (
@@ -18,7 +17,7 @@ module dram_load_balance #(
     input clk,
     input rst_n,
     // data read from wbuffer
-    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_in,
+    input [CELL_DATA_WIDTH-1:0] wdata_in,
     input wdata_valid_in,
     output reg wdata_rd_in,
     // data write to dram
@@ -34,7 +33,7 @@ module dram_load_balance #(
     output req_valid_out [0:AXI_PORT_NUM-1],
     input req_rd_out [0:AXI_PORT_NUM-1],
     // data read to port
-    output reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_out,
+    output reg [CELL_DATA_WIDTH-1:0] rdata_out,
     output reg rdata_valid_out,
     input rdata_rd_out,
     // data read from dram
@@ -59,11 +58,9 @@ module dram_load_balance #(
     wire [BURST_LENGTH-1:0] burst_len = (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
 
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] req_dram_addr;
-    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] req_bucket_addr;
     wire req_type;
     
-    assign {req_bucket_addr, req_type} = req_in;
-    assign req_dram_addr = {req_bucket_addr, {BURST_LENGTH{1'b0}}};
+    assign {req_dram_addr, req_type} = req_in;
 
     genvar k;
     integer i;
@@ -73,7 +70,7 @@ module dram_load_balance #(
         for (k = 0; k < AXI_PORT_NUM; k++) begin: wdata_skid_buffer_blk
             // skid buffer
             fwft_fifo #(
-                .DATA_WIDTH(CELL_DATA_WIDTH),
+                .DATA_WIDTH(TXN_DATA_WIDTH),
                 .DEPTH(2),
                 .TYPE("distributed"),
                 .TCQ(TCQ)
@@ -86,7 +83,7 @@ module dram_load_balance #(
                 .rdata_valid(wdata_valid_out[k]),
                 .rdata_rd(wdata_rd_out[k]),
                 // write port
-                .wdata(wdata_in[k*CELL_DATA_WIDTH+:CELL_DATA_WIDTH]),
+                .wdata(wdata_in[k*TXN_DATA_WIDTH+:TXN_DATA_WIDTH]),
                 .wdata_valid(wdata_valid_in & wdata_rd_in),
                 .wdata_rd(wdata_rd[k])
             );

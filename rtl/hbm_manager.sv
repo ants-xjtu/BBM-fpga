@@ -2,7 +2,7 @@
 
 module hbm_manager #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter TXN_DATA_WIDTH = 4096, // data width in one txn
+    parameter TXN_DATA_WIDTH = 512, // data width in one txn
     parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
@@ -12,8 +12,7 @@ module hbm_manager #(
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
-    parameter PACKED_CELL_NUM = 16,
-    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1,
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1,
     parameter TCQ = 1
 )(
@@ -30,10 +29,10 @@ module hbm_manager #(
     input [REQ_WIDTH-1:0] req_in,
     input req_valid_in,
     output req_rdy_in,
-    input [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] wdata_in,
+    input [CELL_DATA_WIDTH-1:0] wdata_in,
     input wdata_valid_in,
     output wdata_rdy_in,
-    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] rdata_out,
+    output [CELL_DATA_WIDTH-1:0] rdata_out,
     output rdata_valid_out,
     input rdata_rdy_out,
     // temp
@@ -164,7 +163,6 @@ module hbm_manager #(
         .BURST_LENGTH(BURST_LENGTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(TCQ)
     ) dram_load_balance_i(
         // clock and reset
@@ -733,7 +731,7 @@ module hbm_manager #(
         .AXI_14_AWADDR(axi_awaddr[14]),
         .AXI_14_AWBURST(axi_awburst[14]),
         .AXI_14_AWID(axi_awid[14]),
-        .AXI_14_AWLEN(axi_awlen[13]),
+        .AXI_14_AWLEN(axi_awlen[14]),
         .AXI_14_AWREADY(axi_awready[14]),
         .AXI_14_AWSIZE(axi_awsize[14]),
         .AXI_14_AWVALID(axi_awvalid[14]),

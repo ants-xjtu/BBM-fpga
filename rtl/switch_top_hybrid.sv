@@ -9,18 +9,18 @@ module switch_top_hybrid #(
     parameter PORT_WIDTH = 3,
     parameter PD_NUM_WIDTH = 32,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter WBUFFER_ADDR_WIDTH = 4,
+    parameter WBUFFER_ADDR_WIDTH = 8,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter SRAM_READ_REQ_FIFO_DEPTH = 512,
-    parameter DRAM_READ_REQ_FIFO_DEPTH = 64,
+    parameter DRAM_READ_REQ_FIFO_DEPTH = 512,
     parameter DRAM_VOQ_FIFO_DEPTH = 1 << 11,
     parameter SRAM_VOQ_FIFO_DEPTH = 1 << 10,
     parameter PORT_TX_FIFO_DEPTH = 32,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter PACKED_PD_NUM = 2,
+    parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 8,
+    parameter PACKED_CELL_NUM = 16,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
     parameter STOP_EVICT_TH = 20, // num of pkts
@@ -29,11 +29,11 @@ module switch_top_hybrid #(
     parameter AXI_PORT_WIDTH = 4,
     parameter MAX_AXI_PORT_NUM = 16,
     parameter STACK_WIDTH = 1,
-    parameter TXN_DATA_WIDTH = 4096,
+    parameter TXN_DATA_WIDTH = 512,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter HBM_DATA_WIDTH = 256,
-    parameter WBUFFER_CREDITS = 128,
+    parameter WBUFFER_CREDITS = 256,
     parameter PORT_BUFFER_CREDITS = 64,
     parameter string PORT_RATE = "100G"
 ) (
@@ -67,7 +67,7 @@ module switch_top_hybrid #(
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_queue_len,
-    output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_meta_queue_len,
+    output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_wbuffer_read_meta_queue_len,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_data_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_meta_queue_len,
     output [WBUFFER_ADDR_WIDTH:0] d_dram_read_data_queue_len,
@@ -152,7 +152,7 @@ module switch_top_hybrid #(
     output axi_arready [0:MAX_AXI_PORT_NUM-1]
     );
 
-    localparam REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + 1;
+    localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
 
     // dram req
     wire dram_req_valid_in;
@@ -161,14 +161,14 @@ module switch_top_hybrid #(
     wire [REQ_WIDTH-1:0] dram_req_out;
     // dram write data
     wire dram_write_data_valid_in;
-    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_in;
+    wire [CELL_DATA_WIDTH-1:0] dram_write_data_in;
     wire dram_write_data_rd_in;
-    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_write_data_out;
+    wire [CELL_DATA_WIDTH-1:0] dram_write_data_out;
     // dram read data
-    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_in;
+    wire [CELL_DATA_WIDTH-1:0] dram_read_data_in;
     wire dram_read_data_valid_in;
     wire dram_read_data_rd_in;
-    wire [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] dram_read_data_out;
+    wire [CELL_DATA_WIDTH-1:0] dram_read_data_out;
     wire dram_read_data_valid_out;
     wire dram_read_data_rd_out;
 
@@ -192,14 +192,19 @@ module switch_top_hybrid #(
 
     // start signal
     wire traffic_manager_running;
-    wire hbm_infc_running;
+    wire hbm_manager_running;
+    wire sram_manager_running;
+    wire hb_infc_running;
 
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= 0;
         end
         else begin
-            running <= traffic_manager_running & hbm_infc_running;
+            running <= traffic_manager_running & 
+                        hbm_manager_running &
+                        sram_manager_running &
+                        hb_infc_running;
         end
     end
 
@@ -215,6 +220,7 @@ module switch_top_hybrid #(
         .PORT_WIDTH(PORT_WIDTH),
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .SRAM_READ_REQ_FIFO_DEPTH(SRAM_READ_REQ_FIFO_DEPTH),
@@ -280,7 +286,7 @@ module switch_top_hybrid #(
         .d_wr_dram_addr_reg(d_wr_dram_addr_reg),
         .d_wr_wbuffer_addr_reg(d_wr_wbuffer_addr_reg),
         .d_wr_valid_reg(d_wr_valid_reg),
-        .d_wr_en(wr_en),
+        .d_wr_en(d_wr_en),
         .d_dram_read_en(d_dram_read_en),
         .d_dram_write_en(d_dram_write_en),
         .d_wbuffer_read_data_valid(d_wbuffer_read_data_valid),
@@ -348,7 +354,7 @@ module switch_top_hybrid #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM),
+        .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .TCQ(1)
     ) hybrid_buffer_interfac_i (
         // clock and reset
@@ -391,7 +397,9 @@ module switch_top_hybrid #(
         .dram_read_data_rd_in(dram_read_data_rd_in),
         .dram_read_data_out(dram_read_data_out),
         .dram_read_data_valid_out(dram_read_data_valid_out),
-        .dram_read_data_rd_out(dram_read_data_rd_out)
+        .dram_read_data_rd_out(dram_read_data_rd_out),
+        // start signal
+        .running(hb_infc_running)
     );
 
     sram_manager #(
@@ -411,7 +419,9 @@ module switch_top_hybrid #(
         .sram_read_addr(sram_read_addr_out),
         // sram read data
         .sram_read_data(sram_read_data_in),
-        .sram_read_data_valid(sram_read_data_valid_in)
+        .sram_read_data_valid(sram_read_data_valid_in),
+        // start signal
+        .running(sram_manager_running)
     );
 
     hbm_manager #(
@@ -426,7 +436,6 @@ module switch_top_hybrid #(
         .MAX_AXI_PORT_NUM(MAX_AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .STACK_WIDTH(STACK_WIDTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .TCQ(1)
     ) hbm_manager_i (
         // debug
@@ -452,7 +461,7 @@ module switch_top_hybrid #(
         .DRAM_0_STAT_CATTRIP(DRAM_0_STAT_CATTRIP),
         .DRAM_0_STAT_TEMP(DRAM_0_STAT_TEMP),
         // start signal
-        .running(hbm_infc_running),
+        .running(hbm_manager_running),
 
         .wdata_valid(wdata_valid),
         .wdata_rdy(wdata_rdy),

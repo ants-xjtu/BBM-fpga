@@ -5,8 +5,8 @@ module dram_enqueue #(
     parameter PORT_WIDTH = 3,
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
-    parameter WBUFFER_ADDR_WIDTH = 4,
-    parameter PACKED_CELL_NUM = 8,
+    parameter WBUFFER_ADDR_WIDTH = 8,
+    parameter PACKED_CELL_NUM = 16,
     parameter TCQ = 1
 ) (
     // clock and reset
@@ -23,7 +23,9 @@ module dram_enqueue #(
     input [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr,
     output alloc_wbuffer,
     // data to wbuffer
-    output [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_out,
+    output reg [CELL_DATA_WIDTH-1:0] cell_write_to_dram,
+    output reg cell_write_en,
+    output reg [WBUFFER_ADDR_WIDTH-1:0] cell_write_wbuffer_addr,
     // dram enqueue
     output reg dram_enqueue,
     output [PORT_WIDTH-1:0] dram_enqueue_port,
@@ -41,7 +43,6 @@ module dram_enqueue #(
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr_reg = 0;
     reg [PORT_WIDTH-1:0] dram_enqueue_port_reg = 0;
     reg [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer_reg;
-    reg [CELL_DATA_WIDTH*PACKED_CELL_NUM-1:0] batch_data_reg;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -53,18 +54,22 @@ module dram_enqueue #(
     end
 
     assign alloc_dram_bucket = (batch_cnt == 0) && dram_write_en;
-    assign alloc_wbuffer = (batch_cnt == 0) && dram_write_en;
-
-    assign batch_data_out = batch_data_reg;
+    assign alloc_wbuffer = dram_write_en;
 
     always @(posedge clk) begin
         if (~rst_n) begin
             batch_cnt <= #TCQ 0;
+            cell_write_en <= #TCQ 0;
         end
         else begin
             if (dram_write_en) begin
                 batch_cnt <= #TCQ batch_cnt + 1;
-                batch_data_reg[batch_cnt*CELL_DATA_WIDTH +: CELL_DATA_WIDTH] <= #TCQ cell_sram_to_dram;
+                cell_write_to_dram <= #TCQ cell_sram_to_dram;
+                cell_write_en <= #TCQ 1;
+                cell_write_wbuffer_addr <= #TCQ next_wbuffer_addr;
+            end
+            else begin
+                cell_write_en <= #TCQ 0;
             end
         end
     end
@@ -92,6 +97,9 @@ module dram_enqueue #(
                 else begin
                     dram_enqueue <= #TCQ 0;
                 end
+            end
+            else begin
+                dram_enqueue <= #TCQ 0;
             end
         end
     end

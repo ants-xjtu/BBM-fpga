@@ -6,9 +6,9 @@ module sram_dequeue_scheduler #(
     parameter SRAM_ADDR_WIDTH = 12,
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter PD_CELL_NUM = 4,
-    parameter PACKED_CELL_NUM = 8,
+    parameter PACKED_CELL_NUM = 16,
     parameter READ_DATA_FIFO_DEPTH = 64,
-    parameter WBUFFER_CREDITS = 128,
+    parameter WBUFFER_CREDITS = 256,
     parameter TCQ = 1
 ) (
     // debug

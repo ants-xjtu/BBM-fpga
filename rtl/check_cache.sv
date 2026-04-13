@@ -2,7 +2,7 @@
 
 module check_cache #(
     parameter TAG_WIDTH = 14,
-    parameter CACHE_ADDR_WIDTH = 4,
+    parameter CACHE_ADDR_WIDTH = 8,
     parameter TCQ = 1
 )(
     // clock and reset
@@ -18,7 +18,9 @@ module check_cache #(
     // check cache status
     output [CACHE_ADDR_WIDTH-1:0] cache_addr_out,
     output cache_hit,
-    input check_rd
+    input check_rd,
+    // start signal
+    output reg running
 );
 
     reg [TAG_WIDTH-1:0] tag_lhs_reg;
@@ -31,6 +33,15 @@ module check_cache #(
     // output
     assign cache_addr_out = cache_addr_reg;
     assign cache_hit = tag_lhs_valid_reg & tag_rhs_valid_reg & (tag_lhs_reg == tag_rhs_reg);
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            running <= #TCQ 0;
+        end
+        else begin
+            running <= #TCQ 1;
+        end
+    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
