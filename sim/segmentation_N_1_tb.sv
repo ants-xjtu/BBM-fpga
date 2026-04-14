@@ -1,22 +1,22 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
+// Company:
+// Engineer:
+//
 // Create Date: 07/30/2025 01:24:49 PM
-// Design Name: 
+// Design Name:
 // Module Name: segmentation_N_1_tb
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
+// Project Name:
+// Target Devices:
+// Tool Versions:
+// Description:
+//
+// Dependencies:
+//
 // Revision:
 // Revision 0.01 - File Created
 // Additional Comments:
-// 
+//
 //////////////////////////////////////////////////////////////////////////////////
 
 
@@ -27,7 +27,10 @@ module segmentation_N_1_tb(
     parameter N = 1;
     parameter INPUT_DATA_WIDTH = 32;
     parameter OUTPUT_DATA_WIDTH = 32;
-    
+    parameter DATA_NUM = 8;
+    parameter PRBS_WIDTH = 23;
+    parameter TCQ = 1;
+
     // clock and reset
     reg clk;
     reg rst_n;
@@ -44,6 +47,47 @@ module segmentation_N_1_tb(
     wire running;
     // debug
     wire d_cnt;
+
+    reg start_send;
+    reg [PRBS_WIDTH-1:0] src_gap_prbs_seed;
+    reg src_gap_prbs_load_seed;
+    reg src_gap_prbs_en;
+    wire [PRBS_WIDTH-1:0] src_gap_prbs_out;
+    reg [PRBS_WIDTH-1:0] sink_stall_prbs_seed;
+    reg sink_stall_prbs_load_seed;
+    reg sink_stall_prbs_en;
+    wire [PRBS_WIDTH-1:0] sink_stall_prbs_out;
+    reg [2:0] src_gap_cnt;
+    reg [2:0] sink_stall_cnt;
+    integer send_cnt;
+    integer recv_cnt;
+
+    wire send_fire;
+    wire recv_fire;
+    wire [2:0] src_gap_cycles;
+    wire [2:0] sink_stall_cycles;
+
+    assign send_fire = valid_in && rdy_in;
+    assign recv_fire = valid_out && rdy_out;
+    assign src_gap_cycles = (src_gap_prbs_out[2:0] < 3'd4) ? src_gap_prbs_out[2:0] : (src_gap_prbs_out[2:0] - 3'd4);
+    assign sink_stall_cycles = (sink_stall_prbs_out[2:0] < 3'd4) ? sink_stall_prbs_out[2:0] : (sink_stall_prbs_out[2:0] - 3'd4);
+
+    function [INPUT_DATA_WIDTH-1:0] get_test_data;
+        input integer idx;
+        begin
+            case (idx)
+                0: get_test_data = 32'h11223344;
+                1: get_test_data = 32'h12345678;
+                2: get_test_data = 32'h50505050;
+                3: get_test_data = 32'h22334455;
+                4: get_test_data = 32'h12564156;
+                5: get_test_data = 32'h55667788;
+                6: get_test_data = 32'h15342664;
+                7: get_test_data = 32'haa33dd55;
+                default: get_test_data = 32'hdeadbeef;
+            endcase
+        end
+    endfunction
 
     segmentation #(
         .N(N),
@@ -62,6 +106,30 @@ module segmentation_N_1_tb(
         .d_cnt(d_cnt)
     );
 
+    prbs #(
+        .PRBS_WIDTH(PRBS_WIDTH),
+        .SEED(23'h13579b)
+    ) src_gap_prbs_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prbs_seed(src_gap_prbs_seed),
+        .prbs_load_seed(src_gap_prbs_load_seed),
+        .prbs_en(src_gap_prbs_en),
+        .prbs_out(src_gap_prbs_out)
+    );
+
+    prbs #(
+        .PRBS_WIDTH(PRBS_WIDTH),
+        .SEED(23'h2468ac)
+    ) sink_stall_prbs_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prbs_seed(sink_stall_prbs_seed),
+        .prbs_load_seed(sink_stall_prbs_load_seed),
+        .prbs_en(sink_stall_prbs_en),
+        .prbs_out(sink_stall_prbs_out)
+    );
+
     always begin
         clk = 1'b1;
         #5;
@@ -69,60 +137,104 @@ module segmentation_N_1_tb(
         #5;
     end
 
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            data_in <= #TCQ 0;
+            valid_in <= #TCQ 0;
+            src_gap_cnt <= #TCQ 3'd0;
+            send_cnt <= #TCQ 0;
+        end
+        else if (start_send && (send_cnt < DATA_NUM)) begin
+            if (valid_in) begin
+                if (send_fire) begin
+                    send_cnt <= #TCQ send_cnt + 1;
+                    if (send_cnt < DATA_NUM - 1) begin
+                        if (src_gap_cycles == 3'd0) begin
+                            data_in <= #TCQ get_test_data(send_cnt + 1);
+                            valid_in <= #TCQ 1'b1;
+                            src_gap_cnt <= #TCQ 3'd0;
+                        end
+                        else begin
+                            valid_in <= #TCQ 1'b0;
+                            src_gap_cnt <= #TCQ src_gap_cycles;
+                        end
+                    end
+                    else begin
+                        valid_in <= #TCQ 1'b0;
+                    end
+                end
+            end
+            else if (src_gap_cnt > 3'd1) begin
+                src_gap_cnt <= #TCQ src_gap_cnt - 1'b1;
+            end
+            else begin
+                src_gap_cnt <= #TCQ 3'd0;
+                data_in <= #TCQ get_test_data(send_cnt);
+                valid_in <= #TCQ 1'b1;
+            end
+        end
+        else begin
+            valid_in <= #TCQ 1'b0;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            rdy_out <= #TCQ 1'b0;
+            sink_stall_cnt <= #TCQ 3'd0;
+            recv_cnt <= #TCQ 0;
+        end
+        else if (~rdy_out) begin
+            if (sink_stall_cnt > 3'd1) begin
+                rdy_out <= #TCQ 1'b0;
+                sink_stall_cnt <= #TCQ sink_stall_cnt - 1'b1;
+            end
+            else begin
+                rdy_out <= #TCQ 1'b1;
+                sink_stall_cnt <= #TCQ 3'd0;
+            end
+        end
+        else begin
+            rdy_out <= #TCQ 1'b1;
+            if (recv_fire) begin
+                recv_cnt <= #TCQ recv_cnt + 1;
+                if (sink_stall_cycles != 3'd0) begin
+                    rdy_out <= #TCQ 1'b0;
+                    sink_stall_cnt <= #TCQ sink_stall_cycles;
+                end
+            end
+        end
+    end
+
     initial begin
         rst_n = 0;
+        data_in = 0;
+        valid_in = 0;
+        rdy_out = 0;
+        start_send = 0;
+        send_cnt = 0;
+        recv_cnt = 0;
+        src_gap_prbs_seed = 23'h13579b;
+        src_gap_prbs_load_seed = 0;
+        src_gap_prbs_en = 0;
+        sink_stall_prbs_seed = 23'h2468ac;
+        sink_stall_prbs_load_seed = 0;
+        sink_stall_prbs_en = 0;
+        src_gap_cnt = 0;
+        sink_stall_cnt = 0;
         #11;
         rst_n = 1;
+        src_gap_prbs_load_seed = 1;
+        sink_stall_prbs_load_seed = 1;
 
         #10;
-        rdy_out = 1;
-        
-        // one data strobe
-        #10;
-        data_in = 32'h11223344;
-        valid_in = 1;
-        #10;
-        valid_in = 0;
+        start_send = 1;
+        src_gap_prbs_load_seed = 0;
+        sink_stall_prbs_load_seed = 0;
+        src_gap_prbs_en = 1;
+        sink_stall_prbs_en = 1;
 
-        // one data strobe
-        #10;
-        data_in = 32'h12345678;
-        valid_in = 1;
-        #10;
-        valid_in = 0;
-
-        // two consecutive data strobe
-        #10;
-        valid_in = 1;
-        data_in = 32'h50505050;
-        #10;
-        data_in = 32'h22334455;
-        #10;
-        valid_in = 0;
-
-        #40;
-
-        // data strob more than one cycle
-        data_in = 32'h12564156;
-        valid_in = 1;
-        #10;
-        data_in = 32'h55667788;
-        #10;
-        data_in = 32'h15342664;
-        rdy_out = 0;
-        #10;
-        rdy_out = 1;
-        #10;
-        data_in = 32'haa33dd55;
-        rdy_out = 0;
-        #20;
-        rdy_out = 1;
-        #10;
-        valid_in = 0;
-        rdy_out = 0;
-        #10;
-        rdy_out = 1;
-
+        wait (recv_cnt == DATA_NUM * N);
         #1000;
         $finish;
     end

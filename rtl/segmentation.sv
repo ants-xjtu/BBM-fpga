@@ -17,89 +17,76 @@ module segmentation #(
     input valid_in, // whether input data is valid
     output rdy_in,  // whether upper level can send next data
     // data output
-    output reg [OUTPUT_DATA_WIDTH-1:0] data_out,
+    output [OUTPUT_DATA_WIDTH-1:0] data_out,
     output last_out, // whether it is the last ouput data
     output valid_out, // whether ouput data is valid
     input rdy_out, // whether to output next segmentated data
     // start signal
     output reg running // need reset
     );
-    
-    localparam DATA_INVALID = 2'b00;
-    localparam DATA_VALID = 2'b01;
-    localparam DATA_LAST = 2'b10;
 
     // internal reg
     // need reset
-    // count for data output times
     reg [CNT_WIDTH-1:0] cnt;
-    reg [1:0] state;
-    // do not need reset
-    // temporary storage of data
-    reg [INPUT_DATA_WIDTH-1:0] input_data = 0;
 
-    wire [CNT_WIDTH-1:0] start;
-
-    wire data_valid;
+    wire [INPUT_DATA_WIDTH-1:0] fifo_rdata;
+    wire fifo_rdata_valid;
+    wire fifo_rdata_rd;
+    wire fifo_wdata_rd;
+    wire fire_out;
     wire data_last;
-    assign data_valid = (state == DATA_LAST) || (state == DATA_VALID);
-    assign data_last = (state == DATA_LAST);
+
+    assign fire_out = valid_out && rdy_out;
+    assign data_last = (cnt == N - 1);
+
+    fwft_fifo #(
+        .DATA_WIDTH(INPUT_DATA_WIDTH),
+        .DEPTH(2),
+        .TYPE("distributed"),
+        .TCQ(TCQ)
+    ) data_skid_buffer_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wdata(data_in),
+        .wdata_valid(valid_in),
+        .wdata_rd(fifo_wdata_rd),
+        .rdata(fifo_rdata),
+        .rdata_valid(fifo_rdata_valid),
+        .rdata_rd(fifo_rdata_rd),
+        .current_depth()
+    );
 
     // output logic
-    assign last_out = data_last;
-    assign rdy_in = running && (~data_valid || (data_last && rdy_out));
-    assign valid_out = data_valid;
-    assign start = (cnt == 0) ? N - 1 : cnt - 1;
-    assign data_out = input_data[(start)*OUTPUT_DATA_WIDTH +: OUTPUT_DATA_WIDTH]; //system verilog specific
+    assign last_out = fifo_rdata_valid && data_last;
+    assign rdy_in = fifo_wdata_rd;
+    assign valid_out = fifo_rdata_valid;
+    assign fifo_rdata_rd = fire_out && data_last;
+    assign data_out = fifo_rdata[cnt*OUTPUT_DATA_WIDTH +: OUTPUT_DATA_WIDTH];
 
     assign d_cnt = cnt;
 
-    // state machine
     always @(posedge clk) begin
         if (~rst_n) begin
             cnt <= #TCQ 0;
+        end
+        else begin
+            if (fire_out) begin
+                if (data_last) begin
+                    cnt <= #TCQ 0;
+                end
+                else begin
+                    cnt <= #TCQ cnt + 1;
+                end
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
             running <= #TCQ 0;
-            state <= #TCQ DATA_INVALID;
         end
         else begin
             running <= #TCQ 1;
-            case (state)
-                DATA_INVALID: begin
-                    if (valid_in) begin
-                        input_data <= #TCQ data_in;
-                        if (N == 1) begin
-                            state <= #TCQ DATA_LAST;
-                        end
-                        else begin
-                            state <= #TCQ DATA_VALID;
-                            cnt <= #TCQ cnt + 1;
-                        end
-                    end 
-                end
-                DATA_VALID: begin
-                    if (rdy_out) begin
-                        cnt <= #TCQ cnt + 1;
-                        if (cnt == N - 1) begin
-                            state <= #TCQ DATA_LAST;
-                        end
-                    end
-                end
-                DATA_LAST: begin
-                    if (rdy_out) begin
-                        if (valid_in) begin
-                            input_data <= #TCQ data_in;
-                            if (N > 1) begin
-                                cnt <= #TCQ cnt + 1;
-                                state <= #TCQ DATA_VALID;
-                            end
-                        end
-                        else begin
-                            state <= #TCQ DATA_INVALID;
-                        end
-                    end
-                end
-                default: state <= #TCQ DATA_INVALID; 
-            endcase
         end
     end
 
