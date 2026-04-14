@@ -169,7 +169,7 @@ module dram_control_unit #(
     wire wbuffer_read_rd;
 
     reg wbuffer_read_en_reg;
-    reg [CELL_DATA_WIDTH-1:0] wbuffer_read_addr_reg;
+    reg [WBUFFER_ADDR_WIDTH-1:0] wbuffer_read_addr_reg;
     reg wbuffer_read_type_reg;
 
     reg wbuffer_read_type_r1;
@@ -397,6 +397,7 @@ module dram_control_unit #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .BATCH_PREFETCH_ADDR_WIDTH(BATCH_PREFETCH_ADDR_WIDTH),
         .BATCH_SIZE(1), // do not need batch
         .TCQ(TCQ)
     ) read_first_scheduler_i (
@@ -673,6 +674,7 @@ module dram_control_unit #(
         .DATA_WIDTH(CELL_DATA_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .BATCH_SIZE(BATCH_SIZE),
+        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .TCQ(TCQ)
     ) dram_cell_arbitrator_i (
         // clock and reset

@@ -13,7 +13,7 @@ module dram_packet_buffer #(
     parameter PACKED_CELL_NUM = 16,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
-    localparam DRAM_READ_META_WIDTH = DRAM_BUCKET_ADDR_WIDTH + $clog2(PACKED_CELL_NUM),
+    localparam DRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + $clog2(PACKED_CELL_NUM),
     parameter TCQ = 1
 ) (
     // debug
@@ -149,8 +149,7 @@ module dram_packet_buffer #(
             running <= #TCQ dram_enqueue_running &
                 dram_dequeue_running &
                 dram_control_running &
-                dram_bucket_list_running &
-                dram_bucket_meta_running;
+                dram_bucket_list_running;
         end
     end
 

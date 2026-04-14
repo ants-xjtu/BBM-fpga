@@ -87,6 +87,7 @@ module split_request #(
                     req_bucket_addr_reg <= #TCQ req_bucket_addr_in;
                     req_type_reg <= #TCQ req_type_in;
                     wbuffer_hit_reg <= #TCQ wbuffer_hit;
+                    req_batch_prefetch_addr_reg <= #TCQ req_batch_prefetch_addr;
                 end
                 else begin
                     req_valid_reg <= #TCQ 0;
