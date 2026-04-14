@@ -72,20 +72,20 @@ set map(61) "dram_read_data_cnt"
 set map(62) "req_checked_type"
 set map(63) "req_checked_valid"
 
-set trace_admin true
-set trace_port_tx false
-set trace_tm false
+set trace_admin false
+set trace_port_tx true
+set trace_tm true
 set trace_port_0 false
-set trace_port_1 false
+set trace_port_1 true
 set trace_port_2 false
 set trace_port_3 false
 set trace_port_4 false
 set trace_port_5 false
 set trace_port_6 false
 set trace_port_7 false
-set trace_debug false
+set trace_debug true
 set trace_default false
-set trace_buffer false
+set trace_buffer true
 
 if {$trace_default} {
     # Program and Refresh

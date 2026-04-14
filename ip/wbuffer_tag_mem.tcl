@@ -4,17 +4,17 @@ create_ip -vendor xilinx.com -library ip -name blk_mem_gen -version 8.4 -module_
 set_property -dict [list \
     CONFIG.Memory_Type {True_Dual_Port_RAM} \
     CONFIG.Write_Width_A {14} \
-    CONFIG.Write_Depth_A {256} \
+    CONFIG.Write_Depth_A {128} \
     CONFIG.Read_Width_A {14} \
     CONFIG.Register_PortA_Output_of_Memory_Primitives {FALSE} \
     CONFIG.Write_Width_B {14} \
     CONFIG.Read_Width_B {14} \
     CONFIG.Enable_B {Use_ENB_Pin} \
     CONFIG.Register_PortB_Output_of_Memory_Primitives {FALSE} \
-    CONFIG.Port_A_Clock {450} \
+    CONFIG.Port_A_Clock {400} \
     CONFIG.Port_A_Write_Rate {0} \
     CONFIG.Port_A_Enable_Rate {25} \
-    CONFIG.Port_B_Clock {450} \
+    CONFIG.Port_B_Clock {400} \
     CONFIG.Port_B_Write_Rate {100} \
     CONFIG.Port_B_Enable_Rate {50} \
 ] [get_ips wbuffer_tag_mem] 

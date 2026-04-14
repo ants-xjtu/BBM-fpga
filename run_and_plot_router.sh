@@ -48,7 +48,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_0_throughput.png"
 
 echo "plot port 0 voq stats..."
@@ -92,7 +91,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 1 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_1_throughput.png"
 
 echo "plot port 1 voq stats..."
@@ -136,7 +134,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 2 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_2_throughput.png"
 
 echo "plot port 2 voq stats..."
@@ -180,7 +177,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 3 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_3_throughput.png"
 
 echo "plot port 3 voq stats..."
@@ -224,7 +220,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 4 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_4_throughput.png"
 
 echo "plot port 4 voq stats..."
@@ -268,7 +263,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 5 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_5_throughput.png"
 
 echo "plot port 5 voq stats..."
@@ -312,7 +306,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 6 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_6_throughput.png"
 
 echo "plot port 6 voq stats..."
@@ -356,7 +349,6 @@ python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -t "port 7 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
-    --ylim 0 110 \
     -o "${res_dir}/port_7_throughput.png"
 
 echo "plot port 7 voq stats..."

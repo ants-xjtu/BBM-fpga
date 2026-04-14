@@ -120,8 +120,6 @@ module dram_packet_buffer #(
     wire cell_read_data_valid;
     wire cell_read_data_rd;
 
-    assign {cell_read_bucket_addr, cell_read_cnt} = cell_read_meta;
-
     // rdata out
     reg [CELL_DATA_WIDTH-1:0] cell_read_data_out_r1;
     reg cell_read_data_out_valid_r1;
@@ -152,8 +150,7 @@ module dram_packet_buffer #(
                 dram_dequeue_running &
                 dram_control_running &
                 dram_bucket_list_running &
-                dram_bucket_meta_running &
-                dram_bucket_ref_cnt_running;
+                dram_bucket_meta_running;
         end
     end
 
@@ -238,86 +235,89 @@ module dram_packet_buffer #(
         .running(dram_bucket_list_running)
     );
 
-    wire ref_cnt_update_en;
-    assign ref_cnt_update_en = cell_read_data_valid & cell_read_data_rd;
-    wire [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr;
-    assign ref_cnt_update_addr = cell_read_bucket_addr;
+    // wire ref_cnt_update_en;
+    // assign ref_cnt_update_en = cell_read_data_valid & cell_read_data_rd;
+    // wire [DRAM_BUCKET_ADDR_WIDTH-1:0] ref_cnt_update_addr;
+    // assign ref_cnt_update_addr = cell_read_bucket_addr;
 
-    dram_bucket_ref_cnt #(
-        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .TCQ(TCQ)
-    ) dram_bucket_ref_cnt_i (
-        // clock and rst_n
-        .clk(clk),
-        .rst_n(rst_n),
-        // update ref cnt
-        .ref_cnt_update_en(ref_cnt_update_en),
-        .ref_cnt_update_addr(ref_cnt_update_addr),
-        // free en
-        .free_dram_bucket(free_dram_bucket),
-        .dram_bucket_addr_returned(dram_bucket_addr_returned),
-        // start signal
-        .running(dram_bucket_ref_cnt_running)
-    );
+    // dram_bucket_ref_cnt #(
+    //     .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+    //     .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+    //     .PACKED_CELL_NUM(PACKED_CELL_NUM),
+    //     .TCQ(TCQ)
+    // ) dram_bucket_ref_cnt_i (
+    //     // clock and rst_n
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // update ref cnt
+    //     .ref_cnt_update_en(ref_cnt_update_en),
+    //     .ref_cnt_update_addr(ref_cnt_update_addr),
+    //     // free en
+    //     .free_dram_bucket(free_dram_bucket),
+    //     .dram_bucket_addr_returned(dram_bucket_addr_returned),
+    //     // start signal
+    //     .running(dram_bucket_ref_cnt_running)
+    // );
 
-    dram_bucket_meta #(
-        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
-        .BATCH_SIZE(PACKED_CELL_NUM),
-        .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
-        .TCQ(TCQ)
-    ) dram_bucket_meta_i (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // meta in
-        .dram_meta_in(batch_prefetch_addr),
-        .dram_bucket_addr_wr(dram_dequeue_bucket_out),
-        .dram_meta_wr_en(dram_dequeue),
-        // meta out
-        .dram_meta_out(batch_prefetch_addr_out),
-        .dram_meta_rd_en(cell_read_data_valid & cell_read_data_rd),
-        .dram_bucket_addr_rd(cell_read_bucket_addr),
-        // start
-        .running(dram_bucket_meta_running)
-    );
+    assign free_dram_bucket = cell_read_data_valid & cell_read_data_rd & (cell_read_cnt == PACKED_CELL_NUM - 1);
+    assign dram_bucket_addr_returned = cell_read_bucket_addr;
 
-    assign dram_read_to_tx = cell_read_data_out_valid_r2;
-    assign dram_read_data_out = cell_read_data_out_r2;
-    assign cell_read_data_rd = (~dram_read_to_tx) || dram_read_to_tx_rd;
-    assign read_meta_out = batch_prefetch_addr_out_reg[cell_read_cnt_r2*PREFETCH_ADDR_WIDTH+:PREFETCH_ADDR_WIDTH];
+    // dram_bucket_meta #(
+    //     .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+    //     .BATCH_SIZE(PACKED_CELL_NUM),
+    //     .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+    //     .TCQ(TCQ)
+    // ) dram_bucket_meta_i (
+    //     // clock and reset
+    //     .clk(clk),
+    //     .rst_n(rst_n),
+    //     // meta in
+    //     .dram_meta_in(batch_prefetch_addr),
+    //     .dram_bucket_addr_wr(dram_dequeue_bucket_out),
+    //     .dram_meta_wr_en(dram_dequeue),
+    //     // meta out
+    //     .dram_meta_out(batch_prefetch_addr_out),
+    //     .dram_meta_rd_en(cell_read_data_valid & cell_read_data_rd),
+    //     .dram_bucket_addr_rd(cell_read_bucket_addr),
+    //     // start
+    //     .running(dram_bucket_meta_running)
+    // );
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            cell_read_data_out_valid_r1 <= #TCQ 0;
-            cell_read_data_out_valid_r2 <= #TCQ 0;
-        end
-        else begin
-            if (cell_read_data_rd) begin
-                if (cell_read_data_valid) begin
-                    cell_read_data_out_valid_r1 <= #TCQ 1;
-                    cell_read_data_out_r1 <= #TCQ cell_read_to_tx;
-                    cell_read_cnt_r1 <= #TCQ cell_read_cnt;
-                end
-                else begin
-                    cell_read_data_out_valid_r1 <= #TCQ 0;
-                end
-            end
+    assign dram_read_to_tx = cell_read_data_valid;
+    assign dram_read_data_out = cell_read_to_tx;
+    assign cell_read_data_rd = dram_read_to_tx_rd;
+    assign {read_meta_out, cell_read_bucket_addr, cell_read_cnt} = cell_read_meta;
 
-            if (cell_read_data_rd) begin
-                if (cell_read_data_out_valid_r1) begin
-                    cell_read_data_out_valid_r2 <= #TCQ 1;
-                    cell_read_data_out_r2 <= #TCQ cell_read_data_out_r1;
-                    batch_prefetch_addr_out_reg <= #TCQ batch_prefetch_addr_out;
-                    cell_read_cnt_r2 <= #TCQ cell_read_cnt_r1;
-                end
-                else begin
-                    cell_read_data_out_valid_r2 <= #TCQ 0;
-                end
-            end
-        end
-    end
+    // always @(posedge clk) begin
+    //     if (~rst_n) begin
+    //         cell_read_data_out_valid_r1 <= #TCQ 0;
+    //         cell_read_data_out_valid_r2 <= #TCQ 0;
+    //     end
+    //     else begin
+    //         if (cell_read_data_rd) begin
+    //             if (cell_read_data_valid) begin
+    //                 cell_read_data_out_valid_r1 <= #TCQ 1;
+    //                 cell_read_data_out_r1 <= #TCQ cell_read_to_tx;
+    //                 cell_read_cnt_r1 <= #TCQ cell_read_cnt;
+    //             end
+    //             else begin
+    //                 cell_read_data_out_valid_r1 <= #TCQ 0;
+    //             end
+    //         end
+
+    //         if (cell_read_data_rd) begin
+    //             if (cell_read_data_out_valid_r1) begin
+    //                 cell_read_data_out_valid_r2 <= #TCQ 1;
+    //                 cell_read_data_out_r2 <= #TCQ cell_read_data_out_r1;
+    //                 batch_prefetch_addr_out_reg <= #TCQ batch_prefetch_addr_out;
+    //                 cell_read_cnt_r2 <= #TCQ cell_read_cnt_r1;
+    //             end
+    //             else begin
+    //                 cell_read_data_out_valid_r2 <= #TCQ 0;
+    //             end
+    //         end
+    //     end
+    // end
 
     dram_control_unit #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -378,6 +378,7 @@ module dram_packet_buffer #(
         .rd_en(dram_dequeue),
         .rd_dram_bucket_addr(dram_dequeue_bucket_out),
         .rd_wbuffer_addr(dram_dequeue_wbuffer_out),
+        .rd_batch_prefetch_addr(batch_prefetch_addr),
         // data read to tx
         .rdata_out(cell_read_to_tx),
         .read_meta_out(cell_read_meta),

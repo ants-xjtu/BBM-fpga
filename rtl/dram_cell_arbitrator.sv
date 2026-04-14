@@ -3,8 +3,9 @@
 module dram_cell_arbitrator #(
     parameter DATA_WIDTH = 4096,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
+    parameter PREFETCH_ADDR_WIDTH = 9,
     parameter BATCH_SIZE = 8,
-    localparam DRAM_READ_META_WIDTH = DRAM_BUCKET_ADDR_WIDTH + $clog2(BATCH_SIZE),
+    localparam DRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + $clog2(BATCH_SIZE),
     parameter TCQ = 1
 )(
     // clock and reset

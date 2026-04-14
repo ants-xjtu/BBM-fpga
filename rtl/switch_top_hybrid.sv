@@ -155,6 +155,38 @@ module switch_top_hybrid #(
 
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
 
+    reg rst_tm_r1_n;
+    reg rst_tm_r2_n;
+
+    reg rst_sram_r1_n;
+    reg rst_sram_r2_n;
+
+    reg rst_hbm_r1_n;
+    reg rst_hbm_r2_n;
+
+    reg rst_hb_r1_n;
+    reg rst_hb_r2_n;
+
+    always @(posedge clk) begin
+        rst_tm_r1_n <= rst_n;
+        rst_tm_r2_n <= rst_tm_r1_n;
+    end
+
+    always @(posedge clk) begin
+        rst_sram_r1_n <= rst_n;
+        rst_sram_r2_n <= rst_sram_r1_n;
+    end
+
+    always @(posedge clk) begin
+        rst_hbm_r1_n <= rst_n;
+        rst_hbm_r2_n <= rst_hbm_r1_n;
+    end
+
+    always @(posedge clk) begin
+        rst_hb_r1_n <= rst_n;
+        rst_hb_r2_n <= rst_hb_r1_n;
+    end
+
     // dram req
     wire dram_req_valid_in;
     wire [REQ_WIDTH-1:0] dram_req_in;
@@ -211,7 +243,7 @@ module switch_top_hybrid #(
 
     // debug
     assign d_tm_running = traffic_manager_running;
-    assign d_hbm_running = hbm_infc_running;
+    assign d_hbm_running = hbm_manager_running;
 
     traffic_manager #(
         .PD_WIDTH(PD_WIDTH),
@@ -297,7 +329,7 @@ module switch_top_hybrid #(
         .d_dram_read_data_rd(d_dram_read_data_rd),
         // clock and reset
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_tm_r2_n),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
@@ -361,7 +393,7 @@ module switch_top_hybrid #(
     ) hybrid_buffer_interfac_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_hb_r2_n),
         // sram write req
         .sram_write_en_in(sram_write_en_in),
         .sram_write_addr_in(sram_write_addr_in),
@@ -411,7 +443,7 @@ module switch_top_hybrid #(
     ) sram_manager_i (
         // clock and reset
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_sram_r2_n),
         // sram write req
         .sram_write_en(sram_write_en_out),
         .sram_write_data(sram_write_data_out),
@@ -447,7 +479,7 @@ module switch_top_hybrid #(
         .HBM_REF_CLK_0(HBM_REF_CLK_0),
         .APB_0_PCLK(APB_0_PCLK),
         .clk(clk),
-        .rst_n(rst_n),
+        .rst_n(rst_hbm_r2_n),
         .APB_0_PRESET_N(APB_0_PRESET_N),
         // port signal
         .req_in(dram_req_out),

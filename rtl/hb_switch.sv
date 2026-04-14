@@ -304,7 +304,7 @@ module hb_switch (
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14; // 16K buckets
-    localparam WBUFFER_ADDR_WIDTH = 4;
+    localparam WBUFFER_ADDR_WIDTH = 7;
     localparam PREFETCH_ADDR_WIDTH = 9;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq

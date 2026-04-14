@@ -6,8 +6,9 @@ module read_first_scheduler #(
     parameter PREFETCH_ADDR_WIDTH = 9,
     parameter BATCH_SIZE = 1,
     parameter CELL_NUM_WIDTH = 5,
+    parameter BATCH_PREFETCH_ADDR_WIDTH = 144,
     parameter TCQ = 1,
-    localparam READ_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
+    localparam READ_REQ_WIDTH = BATCH_PREFETCH_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
     localparam WRITE_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
     localparam WBUFFER_SIZE = 1 << WBUFFER_ADDR_WIDTH
 ) (
@@ -25,6 +26,7 @@ module read_first_scheduler #(
     // req out
     output [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] bucket_addr,
+    output [BATCH_PREFETCH_ADDR_WIDTH-1:0] batch_prefetch_addr,
     output reg req_valid,
     output req_type,
     input req_out_rd,
@@ -52,8 +54,10 @@ module read_first_scheduler #(
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] rreq_dram_bucket_addr;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] wreq_dram_bucket_addr;
 
+    wire [BATCH_PREFETCH_ADDR_WIDTH-1:0] rreq_batch_prefetch_addr;
+
     assign {wreq_dram_bucket_addr, wreq_wbuffer_addr} = wreq_reg;
-    assign {rreq_dram_bucket_addr, rreq_wbuffer_addr} = rreq_reg;
+    assign {rreq_batch_prefetch_addr, rreq_dram_bucket_addr, rreq_wbuffer_addr} = rreq_reg;
 
     reg sched_req_type;
 
@@ -61,6 +65,7 @@ module read_first_scheduler #(
     assign req_type = sched_req_type;
     assign wbuffer_addr = (req_type == WRITE) ? wreq_wbuffer_addr : rreq_wbuffer_addr;
     assign bucket_addr = (req_type == WRITE) ? wreq_dram_bucket_addr : rreq_dram_bucket_addr;
+    assign batch_prefetch_addr = rreq_batch_prefetch_addr;
 
     always @(*) begin
         if (~rreq_reg_valid) begin

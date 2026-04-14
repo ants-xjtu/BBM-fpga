@@ -96,7 +96,6 @@ IP_TCL_FILES += ip/dram_bucket_mem.tcl
 IP_TCL_FILES += ip/dram_bucket_ref_cnt_mem.tcl
 IP_TCL_FILES += ip/prefetch_addr_mem.tcl
 IP_TCL_FILES += ip/prefetch_cell_mem.tcl
-IP_TCL_FILES += ip/wbuffer_addr_mem.tcl
 IP_TCL_FILES += ip/wbuffer_data_mem.tcl
 IP_TCL_FILES += ip/vio_0.tcl
 IP_TCL_FILES += ip/ila_hbm.tcl

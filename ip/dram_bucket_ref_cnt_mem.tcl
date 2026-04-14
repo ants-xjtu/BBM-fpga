@@ -11,10 +11,10 @@ set_property -dict [list \
     CONFIG.Read_Width_B {5} \
     CONFIG.Enable_B {Use_ENB_Pin} \
     CONFIG.Register_PortB_Output_of_Memory_Primitives {FALSE} \
-    CONFIG.Port_A_Clock {450} \
+    CONFIG.Port_A_Clock {400} \
     CONFIG.Port_A_Write_Rate {0} \
     CONFIG.Port_A_Enable_Rate {25} \
-    CONFIG.Port_B_Clock {450} \
+    CONFIG.Port_B_Clock {400} \
     CONFIG.Port_B_Write_Rate {100} \
     CONFIG.Port_B_Enable_Rate {25} \
 ] [get_ips dram_bucket_ref_cnt_mem]
