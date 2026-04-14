@@ -32,7 +32,7 @@ module wbuffer #(
     output reg running // need reset
     );
 
-    localparam BRAM_ADDR_WIDTH = 7;
+    localparam BRAM_ADDR_WIDTH = 8;
     localparam BRAM_DATA_WIDTH = 4096;
 
     localparam RST = 1'b0;

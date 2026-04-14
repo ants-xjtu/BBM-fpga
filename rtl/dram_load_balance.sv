@@ -71,7 +71,7 @@ module dram_load_balance #(
             // skid buffer
             fwft_fifo #(
                 .DATA_WIDTH(TXN_DATA_WIDTH),
-                .DEPTH(16),
+                .DEPTH(2),
                 .TYPE("distributed"),
                 .TCQ(TCQ)
             ) wdata_skid_buffer_i (
@@ -103,7 +103,7 @@ module dram_load_balance #(
         for (k = 0; k < AXI_PORT_NUM; k++) begin: req_skid_buffer_blk
             fwft_fifo #(
                 .DATA_WIDTH(AXI_REQ_WIDTH),
-                .DEPTH(16),
+                .DEPTH(2),
                 .TYPE("distributed"),
                 .TCQ(TCQ)
             ) req_skid_buffer_i (
@@ -135,7 +135,7 @@ module dram_load_balance #(
         for (k = 0; k < AXI_PORT_NUM; k++) begin
             fwft_fifo #(
                 .DATA_WIDTH(TXN_DATA_WIDTH),
-                .DEPTH(16),
+                .DEPTH(2),
                 .TYPE("distributed"),
                 .TCQ(TCQ)
             ) rdata_skid_buffer_i (

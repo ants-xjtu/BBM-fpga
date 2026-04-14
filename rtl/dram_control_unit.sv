@@ -378,7 +378,7 @@ module dram_control_unit #(
 
     fwft_fifo #(
         .DATA_WIDTH(DRAM_READ_REQ_WIDTH),
-        .DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
+        .DEPTH(DRAM_READ_REQ_FIFO_DEPTH / BATCH_SIZE),
         .TCQ(TCQ)
     ) fwft_fifo_dram_read_req_i (
         .clk(clk),

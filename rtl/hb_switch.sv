@@ -304,7 +304,7 @@ module hb_switch (
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14; // 16K buckets
-    localparam WBUFFER_ADDR_WIDTH = 7;
+    localparam WBUFFER_ADDR_WIDTH = 8;
     localparam PREFETCH_ADDR_WIDTH = 9;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
@@ -794,7 +794,7 @@ module hb_switch (
     assign sram_write_done = {2'b11, sram_write_en, 1'b1};
 
     wire [31:0] out;
-    // reg [31:0] out_reg;
+    reg [31:0] out_reg;
 
     multiplexer mux(
         .clk(sys_clk),
@@ -881,10 +881,14 @@ module hb_switch (
         .out(out)
     );
 
+    always @(posedge sys_clk) begin
+        out_reg <= out;
+    end
+
     ila_congest ila_congest_i (
         .clk(sys_clk),
         .probe0(start_traffic),
-        .probe1(out)
+        .probe1(out_reg)
     );
 
     // ila_dcu ila_dcu_i (
