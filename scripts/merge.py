@@ -53,7 +53,7 @@ if __name__ == "__main__":
             raise ValueError(f"文件第一列不一致: {file}")
 
         # 取目标列
-        col_name = 'out[31:0]'
+        col_name = 'out_reg[31:0]'
         if col_name not in df.columns:
             raise ValueError(f"文件中不存在列 {col_name}: {file}")
 

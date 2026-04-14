@@ -885,11 +885,11 @@ module hb_switch (
         out_reg <= out;
     end
 
-    ila_congest ila_congest_i (
-        .clk(sys_clk),
-        .probe0(start_traffic),
-        .probe1(out_reg)
-    );
+    // ila_congest ila_congest_i (
+    //     .clk(sys_clk),
+    //     .probe0(start_traffic),
+    //     .probe1(out_reg)
+    // );
 
     // ila_dcu ila_dcu_i (
     //     .clk(sys_clk),
@@ -916,39 +916,39 @@ module hb_switch (
     //     .probe20(wr_en)
     // );
 
-    // ila_hbm_manager ila_hbm_manager_i(
-    //     .clk(sys_clk),
-    //     .probe0(start_traffic),
-    //     .probe1(req_valid_in),
-    //     .probe2(req_rdy_in),
-    //     .probe3(wdata_valid_in),
-    //     .probe4(wdata_rdy_in),
-    //     .probe5(wdata_valid_flat),
-    //     .probe6(wdata_rdy_flat),
-    //     .probe7(req_valid_flat),
-    //     .probe8(req_rdy_flat),
-    //     .probe9(axi_awvalid_flat),
-    //     .probe10(axi_awready_flat),
-    //     .probe11(axi_wvalid_flat),
-    //     .probe12(axi_wready_flat),
-    //     .probe13(axi_arvalid_flat),
-    //     .probe14(axi_arready_flat),
-    //     .probe15(wbuffer_usage),
-    //     .probe16(req_checked_valid),
-    //     .probe17(req_checked_type),
-    //     .probe18(wbuffer_hit),
-    //     .probe19(wbuffer_hit_cnt),
-    //     .probe20(tag_lhs),
-    //     .probe21(tag_lhs_valid),
-    //     .probe22(tag_rhs),
-    //     .probe23(tag_rhs_valid),
-    //     .probe24(sched_wbuffer_addr),
-    //     .probe25(wr_wbuffer_addr_reg),
-    //     .probe26(wr_dram_addr_reg),
-    //     .probe27(wr_valid_reg),
-    //     .probe28(wr_wbuffer_addr),
-    //     .probe29(wr_dram_addr),
-    //     .probe30(alloc_wbuffer)
-    // );
+    ila_hbm_manager ila_hbm_manager_i(
+        .clk(sys_clk),
+        .probe0(start_traffic),
+        .probe1(req_valid_in),
+        .probe2(req_rdy_in),
+        .probe3(wdata_valid_in),
+        .probe4(wdata_rdy_in),
+        .probe5(wdata_valid_flat),
+        .probe6(wdata_rdy_flat),
+        .probe7(req_valid_flat),
+        .probe8(req_rdy_flat),
+        .probe9(axi_awvalid_flat),
+        .probe10(axi_awready_flat),
+        .probe11(axi_wvalid_flat),
+        .probe12(axi_wready_flat),
+        .probe13(axi_arvalid_flat),
+        .probe14(axi_arready_flat),
+        .probe15(wbuffer_usage),
+        .probe16(req_checked_valid),
+        .probe17(req_checked_type),
+        .probe18(wbuffer_hit),
+        .probe19(wbuffer_hit_cnt),
+        .probe20(tag_lhs),
+        .probe21(tag_lhs_valid),
+        .probe22(tag_rhs),
+        .probe23(tag_rhs_valid),
+        .probe24(sched_wbuffer_addr),
+        .probe25(wr_wbuffer_addr_reg),
+        .probe26(wr_dram_addr_reg),
+        .probe27(wr_valid_reg),
+        .probe28(wr_wbuffer_addr),
+        .probe29(wr_dram_addr),
+        .probe30(alloc_wbuffer)
+    );
 
 endmodule
