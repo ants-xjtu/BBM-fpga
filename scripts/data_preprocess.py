@@ -159,23 +159,30 @@ if __name__ == "__main__":
     )
 
     # global packet statistics
-    print("start processing global packet statistics...")
+    print("start processing packet statistics...")
     process_ila_prefix_extract(
         input_csv=args.input,
-        output_csv=f"{args.output}/global_pkt_stats.csv",
-        prefixes=["Sample in Buffer", "total_pkt", "accepted_pkt", "total_dropped_pkt"]
+        output_csv=f"{args.output}/tm_dropped_pkts.csv",
+        prefixes=["Sample in Buffer", "total_dropped_pkt"]
     )
 
     # global buffer statistics
-    print("start processing global buffer statistics...")
+    print("start processing sram buffer statistics...")
     process_ila_prefix_extract(
         input_csv=args.input,
-        output_csv=f"{args.output}/global_buffer_stats.csv",
-        prefixes=["Sample in Buffer", "free_sram_cells"]
+        output_csv=f"{args.output}/sram_buffer_usage.csv",
+        prefixes=["Sample in Buffer", "sram_usage"]
+    )
+
+    print("start processing dram buffer statistics...")
+    process_ila_prefix_extract(
+        input_csv=args.input,
+        output_csv=f"{args.output}/dram_buffer_usage.csv",
+        prefixes=["Sample in Buffer", "dram_usage"]
     )
 
     # write buffer statistics
-    print("start processing write buffer statistics...")
+    print("start processing write wbuffer statistics...")
     process_ila_prefix_extract(
         input_csv=args.input,
         output_csv=f"{args.output}/wbuffer_usage.csv",

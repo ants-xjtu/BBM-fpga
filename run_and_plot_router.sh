@@ -10,25 +10,25 @@ done
 res_dir="res/${input}"
 
 # clear old data
-rm -f *.csv
-rm -f res/*.csv
-rm -rf "${res_dir}"
-mkdir -p "${res_dir}"
+# rm -f *.csv
+# rm -f res/*.csv
+# rm -rf "${res_dir}"
+# mkdir -p "${res_dir}"
 
 # running
-echo "start programing and testing on FPGA..."
-vivado -mode batch -source hbswitch_dbg.tcl
+# echo "start programing and testing on FPGA..."
+# vivado -mode batch -source hbswitch_dbg.tcl
 
-mv res/*.csv "${res_dir}"
+# mv res/*.csv "${res_dir}"
 
 # python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"
 
-if python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"; then
-    find "${res_dir}" -maxdepth 1 -type f -name "*.csv" ! -path "${res_dir}/ila_raw.csv" -delete
-else
-    echo "merge failed, keep original csv files"
-    exit 1
-fi
+# if python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"; then
+#     find "${res_dir}" -maxdepth 1 -type f -name "*.csv" ! -path "${res_dir}/ila_raw.csv" -delete
+# else
+#     echo "merge failed, keep original csv files"
+#     exit 1
+# fi
 
 python scripts/data_preprocess.py -i "${res_dir}/ila_raw.csv" -o "${res_dir}"
 
