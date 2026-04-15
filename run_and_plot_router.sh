@@ -386,22 +386,29 @@ python scripts/draw.py -i "${res_dir}/dropped_pkts.csv" \
 
 # plot tm statistics
 echo "plot tm statistics..."
-python  scripts/draw.py -i "${res_dir}/global_pkt_stats.csv" \
+python  scripts/draw.py -i "${res_dir}/tm_dropped_pkts.csv" \
     -x "Sample in Buffer" \
-    -y "total_pkt" "accepted_pkt" "total_dropped_pkt" \
+    -y "total_dropped_pkt" \
     -t "global_pkt_stats vs time" \
     -xl "clks" \
     -yl "num of packets" \
-    -o "${res_dir}/global_pkt_stats.png"
+    -o "${res_dir}/tm_dropped_pkts.png"
 
-python  scripts/draw.py -i "${res_dir}/global_buffer_stats.csv" \
+python  scripts/draw.py -i "${res_dir}/sram_buffer_usage.csv" \
     -x "Sample in Buffer" \
-    -y "free_sram_cells" \
-    -t "global_buffer_stats vs time" \
+    -y "sram_usage" \
+    -t "sram_buffer_usage vs time" \
     -xl "clks" \
     -yl "num of cells" \
-    --ylim 0 4200 \
-    -o "${res_dir}/global_buffer_stats.png"
+    -o "${res_dir}/sram_buffer_usage.png"
+
+python  scripts/draw.py -i "${res_dir}/dram_buffer_usage.csv" \
+    -x "Sample in Buffer" \
+    -y "dram_usage" \
+    -t "dram_buffer_usage vs time" \
+    -xl "clks" \
+    -yl "num of cells" \
+    -o "${res_dir}/dram_buffer_usage.png"
 
 python  scripts/draw.py -i "${res_dir}/wbuffer_usage.csv" \
     -x "Sample in Buffer" \

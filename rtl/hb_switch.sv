@@ -299,12 +299,12 @@ module hb_switch (
     localparam PD_WIDTH = 32;
     localparam CELL_DATA_WIDTH = 4096;
     localparam SRAM_ADDR_WIDTH = 12;
-    localparam CELL_NUM_WIDTH = 5;
+    localparam CELL_NUM_WIDTH = 6;
     localparam PORT_NUM = 8;
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14; // 16K buckets
-    localparam WBUFFER_ADDR_WIDTH = 8;
+    localparam WBUFFER_ADDR_WIDTH = 7;
     localparam PREFETCH_ADDR_WIDTH = 9;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
@@ -325,7 +325,7 @@ module hb_switch (
     localparam BURST_SIZE = 5;
     localparam BURST_LENGTH = 4;
     localparam HBM_DATA_WIDTH = 256;
-    localparam string PORT_RATE = "400G";
+    localparam string PORT_RATE = "100G";
 
     // related parameters
     localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;
@@ -404,6 +404,8 @@ module hb_switch (
     wire d_dram_write_en;
     // stat
     wire [$clog2(WBUFFER_CREDITS):0] wbuffer_usage;
+    wire [31:0] sram_usage;
+    wire [31:0] dram_usage;
 
     // signal for ila
     reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_0;
@@ -755,6 +757,8 @@ module hb_switch (
         .start_traffic(start_traffic),
         .turn(turn),
         .wbuffer_usage(wbuffer_usage),
+        .sram_usage(sram_usage),
+        .dram_usage(dram_usage),
         .dram_req_valid_out(req_valid_in),
         .dram_req_rd_out(req_rdy_in),
         .dram_write_data_valid_out(wdata_valid_in),
@@ -809,8 +813,8 @@ module hb_switch (
         .probe4(0 + $unsigned({port_tx})),
         .probe5(0 + $unsigned({cell_tx})),
         // tm stats
-        .probe6(0 + $unsigned({total_pkt})),
-        .probe7(0 + $unsigned({accepted_pkt})),
+        .probe6(0 + $unsigned({sram_usage})),
+        .probe7(0 + $unsigned({dram_usage})),
         .probe8(0 + $unsigned({total_dropped_pkt})),
         .probe9(0 + $unsigned({free_sram_cells})),
         .probe10(0 + $unsigned({wbuffer_usage})),
@@ -885,11 +889,11 @@ module hb_switch (
         out_reg <= out;
     end
 
-    // ila_congest ila_congest_i (
-    //     .clk(sys_clk),
-    //     .probe0(start_traffic),
-    //     .probe1(out_reg)
-    // );
+    ila_congest ila_congest_i (
+        .clk(sys_clk),
+        .probe0(start_traffic),
+        .probe1(out_reg)
+    );
 
     // ila_dcu ila_dcu_i (
     //     .clk(sys_clk),
@@ -916,39 +920,39 @@ module hb_switch (
     //     .probe20(wr_en)
     // );
 
-    ila_hbm_manager ila_hbm_manager_i(
-        .clk(sys_clk),
-        .probe0(start_traffic),
-        .probe1(req_valid_in),
-        .probe2(req_rdy_in),
-        .probe3(wdata_valid_in),
-        .probe4(wdata_rdy_in),
-        .probe5(wdata_valid_flat),
-        .probe6(wdata_rdy_flat),
-        .probe7(req_valid_flat),
-        .probe8(req_rdy_flat),
-        .probe9(axi_awvalid_flat),
-        .probe10(axi_awready_flat),
-        .probe11(axi_wvalid_flat),
-        .probe12(axi_wready_flat),
-        .probe13(axi_arvalid_flat),
-        .probe14(axi_arready_flat),
-        .probe15(wbuffer_usage),
-        .probe16(req_checked_valid),
-        .probe17(req_checked_type),
-        .probe18(wbuffer_hit),
-        .probe19(wbuffer_hit_cnt),
-        .probe20(tag_lhs),
-        .probe21(tag_lhs_valid),
-        .probe22(tag_rhs),
-        .probe23(tag_rhs_valid),
-        .probe24(sched_wbuffer_addr),
-        .probe25(wr_wbuffer_addr_reg),
-        .probe26(wr_dram_addr_reg),
-        .probe27(wr_valid_reg),
-        .probe28(wr_wbuffer_addr),
-        .probe29(wr_dram_addr),
-        .probe30(alloc_wbuffer)
-    );
+    // ila_hbm_manager ila_hbm_manager_i(
+    //     .clk(sys_clk),
+    //     .probe0(start_traffic),
+    //     .probe1(req_valid_in),
+    //     .probe2(req_rdy_in),
+    //     .probe3(wdata_valid_in),
+    //     .probe4(wdata_rdy_in),
+    //     .probe5(wdata_valid_flat),
+    //     .probe6(wdata_rdy_flat),
+    //     .probe7(req_valid_flat),
+    //     .probe8(req_rdy_flat),
+    //     .probe9(axi_awvalid_flat),
+    //     .probe10(axi_awready_flat),
+    //     .probe11(axi_wvalid_flat),
+    //     .probe12(axi_wready_flat),
+    //     .probe13(axi_arvalid_flat),
+    //     .probe14(axi_arready_flat),
+    //     .probe15(wbuffer_usage),
+    //     .probe16(req_checked_valid),
+    //     .probe17(req_checked_type),
+    //     .probe18(wbuffer_hit),
+    //     .probe19(wbuffer_hit_cnt),
+    //     .probe20(tag_lhs),
+    //     .probe21(tag_lhs_valid),
+    //     .probe22(tag_rhs),
+    //     .probe23(tag_rhs_valid),
+    //     .probe24(sched_wbuffer_addr),
+    //     .probe25(wr_wbuffer_addr_reg),
+    //     .probe26(wr_dram_addr_reg),
+    //     .probe27(wr_valid_reg),
+    //     .probe28(wr_wbuffer_addr),
+    //     .probe29(wr_dram_addr),
+    //     .probe30(alloc_wbuffer)
+    // );
 
 endmodule

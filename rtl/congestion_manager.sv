@@ -8,8 +8,9 @@ module congestion_manager #(
     parameter CELL_NUM_WIDTH = 5,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter VOQ_DEPTH_WIDTH = 15,
-    parameter PACKED_PD_NUM = 2,
+    parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
+    parameter PACKED_CELL_NUM = 16,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1
@@ -28,6 +29,8 @@ module congestion_manager #(
     output [PD_NUM_WIDTH-1:0] total_dropped_pkt,
     // output [PD_NUM_WIDTH-1:0] sram_buffered_pkt, // numbers of pkts buffered in sram
     // output [PD_NUM_WIDTH-1:0] dram_buffered_pkt, // numbers of pkts buffered in dram
+    output [31:0] sram_usage,
+    output [31:0] dram_usage,
     // cell num
     output [SRAM_ADDR_WIDTH:0] free_sram_cells,
     // voq info
@@ -68,6 +71,19 @@ module congestion_manager #(
 
     integer i;
 
+    reg sram_only_flags [0:PORT_NUM-1];
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                sram_only_flags[i] <= #TCQ 0; 
+            end
+        end
+        else begin
+            // todo: set sram only flag
+        end
+    end
+
     // internal counters
     // need reset
     reg [PD_NUM_WIDTH-1:0] accepted_pkt_reg;
@@ -89,6 +105,10 @@ module congestion_manager #(
     endgenerate
     
     reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
+    reg [31:0] dram_usage_reg; // # of cells
+
+    assign sram_usage = MAX_CELL_NUM - free_sram_cells_reg;
+    assign dram_usage = dram_usage_reg;
 
     // sram enqueue
     reg sram_enqueue_reg;
@@ -100,6 +120,8 @@ module congestion_manager #(
     reg sram_read_en_reg [0:PORT_NUM-1]; // sram dequeue to port tx
     reg sram_evict_en_reg [0:PORT_NUM-1]; // sram dequeue to dram
     reg sram_free;
+    // dram enqueue
+    reg dram_enqueue_reg;
     // dram dequeue
     reg dram_dequeue_reg;
     reg dram_read_en_reg [0:PORT_NUM-1];
@@ -205,6 +227,29 @@ module congestion_manager #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
+            dram_enqueue_reg <= 0;
+        end
+        else begin
+            dram_enqueue_reg <= dram_enqueue;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_usage_reg <= 0;
+        end
+        else begin
+            if (dram_enqueue_reg && !dram_dequeue_reg) begin
+                dram_usage_reg <= dram_usage_reg + PACKED_CELL_NUM;
+            end
+            else if (!dram_enqueue_reg && dram_dequeue_reg) begin
+                dram_usage_reg <= dram_usage_reg - PACKED_CELL_NUM;
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
                 dram_read_en_reg[i] <= #TCQ 0;
             end
@@ -264,7 +309,7 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = free_sram_cells_reg;
+    wire [SRAM_ADDR_WIDTH:0] evict_th = free_sram_cells_reg >> 1;
 
     // debug
     assign d_drop_th = drop_th;
@@ -315,18 +360,18 @@ module congestion_manager #(
         end
         else begin
             for(i = 0; i < PORT_NUM; i++) begin
-                if (voq_state_reg[i] == STABLE) begin
+                if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
                     // stable -> congest
                     if (sram_voq_len[i] > evict_th) begin
                         // DT, alpha = 1
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
-                    else begin
-                        if ((|voq_state_reg_flat) && sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > evict_th) begin
-                            // near threshold
-                            voq_state_reg[i] <= #TCQ CONGEST;
-                        end
-                    end
+                    // else begin
+                    //     if ((|voq_state_reg_flat) && sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > evict_th) begin
+                    //         // near threshold
+                    //         voq_state_reg[i] <= #TCQ CONGEST;
+                    //     end
+                    // end
                 end
                 else begin
                     // congest -> stable

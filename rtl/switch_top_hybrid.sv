@@ -125,6 +125,8 @@ module switch_top_hybrid #(
     output voq_state [0:PORT_NUM-1],
     // stat
     output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
+    output [31:0] sram_usage,
+    output [31:0] dram_usage,
     // dram temp
     output DRAM_0_STAT_CATTRIP,
     output [6:0] DRAM_0_STAT_TEMP,
@@ -376,6 +378,8 @@ module switch_top_hybrid #(
         .voq_state(voq_state),
         // stat
         .wbuffer_usage(wbuffer_usage),
+        .sram_usage(sram_usage),
+        .dram_usage(dram_usage),
         // start signal
         .running(traffic_manager_running),
 

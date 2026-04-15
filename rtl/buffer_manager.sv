@@ -146,6 +146,8 @@ module buffer_manager #(
     input increase_cell_tx_fifo_credit,
     // stat
     output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
+    output [31:0] sram_usage,
+    output [31:0] dram_usage,
     // start signal
     output reg running
 );
@@ -361,6 +363,7 @@ module buffer_manager #(
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PD_CELL_NUM(PD_CELL_NUM),
+        .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
         .TCQ(TCQ)
@@ -378,6 +381,8 @@ module buffer_manager #(
         .total_dropped_pkt(total_dropped_pkt),
         // .sram_buffered_pkt(sram_buffered_pd),
         // .dram_buffered_pkt(dram_buffered_pd),
+        .sram_usage(sram_usage),
+        .dram_usage(dram_usage),
         // cell num
         .free_sram_cells(free_sram_cells),
         // voq info

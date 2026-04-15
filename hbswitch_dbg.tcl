@@ -13,8 +13,8 @@ set map(2) "pkt_valid"
 set map(3) "pd_tx"
 set map(4) "port_tx"
 set map(5) "cell_tx"
-set map(6) "total_pkt"
-set map(7) "accepted_pkt"
+set map(6) "sram_usage"
+set map(7) "dram_usage"
 set map(8) "total_dropped_pkt"
 set map(9) "free_sram_cells"
 set map(10) "wbuffer_usage"
@@ -75,14 +75,14 @@ set map(63) "req_checked_valid"
 set trace_admin false
 set trace_port_tx true
 set trace_tm true
-set trace_port_0 false
+set trace_port_0 true
 set trace_port_1 true
-set trace_port_2 false
-set trace_port_3 false
-set trace_port_4 false
-set trace_port_5 false
-set trace_port_6 false
-set trace_port_7 false
+set trace_port_2 true
+set trace_port_3 true
+set trace_port_4 true
+set trace_port_5 true
+set trace_port_6 true
+set trace_port_7 true
 set trace_debug true
 set trace_default false
 set trace_buffer true
@@ -112,9 +112,9 @@ if {$trace_default} {
         foreach ila_instance $ilas {
             set_property CONTROL.TRIGGER_POSITION 0 [get_hw_ilas $ila_instance]
             # Find the probe for 'start_traffic'. Use a wildcard to be robust.
-            set probe [get_hw_probes *out* -of_objects $ila_instance]
+            set probe [get_hw_probes *start_traffic* -of_objects $ila_instance]
             puts "$probe"
-            set_property COMPARE_VALUE.0 eq32'h00000000 $probe
+            set_property COMPARE_VALUE.0 eq1'b1 $probe
         }
 
         # 3. Arm all ILAs at the same time
@@ -123,7 +123,7 @@ if {$trace_default} {
 
         set vio [lindex [get_hw_vios] 0]
         set_property OUTPUT_VALUE 1 [get_hw_probes user_rst_n -of_objects $vio]
-        set_property OUTPUT_VALUE [format "%08X" 2] [get_hw_probes index -of_objects $vio]
+        set_property OUTPUT_VALUE [format "%08X" 0] [get_hw_probes index -of_objects $vio]
         commit_hw_vio $vio
 
         # 4. Wait for any of the ILAs to be triggered

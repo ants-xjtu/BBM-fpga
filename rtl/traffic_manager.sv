@@ -138,6 +138,8 @@ module traffic_manager #(
     output voq_state [0:PORT_NUM-1],
     // stat
     output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
+    output [31:0] sram_usage,
+    output [31:0] dram_usage,
     // start signal
     output reg running, // need reset
 
@@ -400,6 +402,8 @@ module traffic_manager #(
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         // stat
         .wbuffer_usage(wbuffer_usage),
+        .sram_usage(sram_usage),
+        .dram_usage(dram_usage),
         // start signal
         .running(buffer_manager_running)
     );
