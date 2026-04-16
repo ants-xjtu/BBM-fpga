@@ -2,7 +2,7 @@
 
 module hbm_manager #(
     parameter CELL_DATA_WIDTH = 4096,
-    parameter TXN_DATA_WIDTH = 512, // data width in one txn
+    parameter TXN_DATA_WIDTH = 4096, // data width in one txn
     parameter HBM_DATA_WIDTH = 256,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23, // address width per AXI ports
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,

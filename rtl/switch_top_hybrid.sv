@@ -29,7 +29,7 @@ module switch_top_hybrid #(
     parameter AXI_PORT_WIDTH = 4,
     parameter MAX_AXI_PORT_NUM = 16,
     parameter STACK_WIDTH = 1,
-    parameter TXN_DATA_WIDTH = 512,
+    parameter TXN_DATA_WIDTH = 4096,
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter HBM_DATA_WIDTH = 256,

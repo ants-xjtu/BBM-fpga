@@ -333,7 +333,7 @@ module hb_switch (
     localparam DRAM_READ_REQ_FIFO_DEPTH = 1 << PREFETCH_ADDR_WIDTH;
     localparam WBUFFER_CREDITS = 1 << WBUFFER_ADDR_WIDTH;
     localparam PORT_BUFFER_CREDITS = 1 << PREFETCH_ADDR_WIDTH >> PORT_WIDTH;
-    localparam TXN_DATA_WIDTH = CELL_DATA_WIDTH / AXI_PORT_NUM;
+    localparam TXN_DATA_WIDTH = CELL_DATA_WIDTH;
 
     // start
     wire switch_running;

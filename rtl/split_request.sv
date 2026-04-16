@@ -2,6 +2,7 @@
 
 module split_request #(
     parameter BATCH_SIZE = 16,
+    parameter AXI_PORT_NUM = 8,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter DRAM_BUCKET_ADDR_WIDTH = 14,
     parameter WBUFFER_ADDR_WIDTH = 8,
@@ -37,6 +38,12 @@ module split_request #(
     output reg running
 );
     
+    localparam SLOT_IDX_NUM = BATCH_SIZE / AXI_PORT_NUM;
+    localparam SLOT_IDX_WIDTH = (SLOT_IDX_NUM <= 1) ? 1 : $clog2(SLOT_IDX_NUM);
+    localparam ADDR_ALIGN_WIDTH = 4;
+    localparam ADDR_PREFIX_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT - DRAM_BUCKET_ADDR_WIDTH
+        - SLOT_IDX_WIDTH - ADDR_ALIGN_WIDTH;
+
     // internal reg
     reg [$clog2(BATCH_SIZE)-1:0] batch_cnt;
     reg req_valid_reg;
@@ -47,12 +54,20 @@ module split_request #(
     reg [BATCH_PREFETCH_ADDR_WIDTH-1:0] req_batch_prefetch_addr_reg;
 
     wire req_rd;
+    wire [SLOT_IDX_WIDTH-1:0] slot_idx;
 
     assign cnt = batch_cnt;
     assign req_wbuffer_addr_out = req_wbuffer_addr_reg + cnt;
     assign req_bucket_addr_out = req_bucket_addr_reg;
     assign req_type_out = req_type_reg;
-    assign req_out = {req_bucket_addr_reg, cnt, 1'b0, req_type_reg};
+    assign slot_idx = batch_cnt / AXI_PORT_NUM;
+    assign req_out = {
+        {ADDR_PREFIX_WIDTH{1'b0}},
+        req_bucket_addr_reg,
+        slot_idx,
+        {ADDR_ALIGN_WIDTH{1'b0}},
+        req_type_reg
+    };
     assign req_prefetch_addr_out = req_batch_prefetch_addr_reg[batch_cnt*PREFETCH_ADDR_WIDTH+:PREFETCH_ADDR_WIDTH];
 
     assign req_valid_out = req_valid_reg & (~(req_type_reg ^ wbuffer_hit_reg));

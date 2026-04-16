@@ -4,10 +4,13 @@ module split_request_tb (
 
     );
 
-    parameter BATCH_SIZE = 4;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 7;
-    parameter DRAM_BUCKET_ADDR_WIDTH = 4;
-    parameter WBUFFER_ADDR_WIDTH = 4;
+    parameter BATCH_SIZE = 16;
+    parameter AXI_PORT_NUM = 8;
+    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
+    parameter DRAM_BUCKET_ADDR_WIDTH = 14;
+    parameter WBUFFER_ADDR_WIDTH = 8;
+    parameter PREFETCH_ADDR_WIDTH = 9;
+    parameter BATCH_PREFETCH_ADDR_WIDTH = PREFETCH_ADDR_WIDTH * BATCH_SIZE;
 
     localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
     localparam PRBS_WIDTH = 23;
@@ -27,17 +30,20 @@ module split_request_tb (
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] req_bucket_addr_in;
     reg [WBUFFER_ADDR_WIDTH-1:0] req_wbuffer_addr_in;
     reg req_type_in;
+    reg [BATCH_PREFETCH_ADDR_WIDTH-1:0] req_batch_prefetch_addr;
 
     // req out
     wire req_valid_out;
     wire wbuffer_read_en;
     wire read_meta_dram_valid;
     wire read_meta_wbuffer_valid;
+    wire req_type_out;
     reg req_rd_out;
     wire [WBUFFER_ADDR_WIDTH-1:0] req_wbuffer_addr_out;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] req_bucket_addr_out;
     wire [$clog2(BATCH_SIZE)-1:0] cnt;
     wire [AXI_REQ_WIDTH-1:0] req_out;
+    wire [PREFETCH_ADDR_WIDTH-1:0] req_prefetch_addr_out;
 
     wire running;
 
@@ -53,9 +59,12 @@ module split_request_tb (
 
     split_request #(
         .BATCH_SIZE(BATCH_SIZE),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
+        .BATCH_PREFETCH_ADDR_WIDTH(BATCH_PREFETCH_ADDR_WIDTH),
         .TCQ(TCQ)
     ) UUT (
         // clock and reset
@@ -68,16 +77,19 @@ module split_request_tb (
         .req_bucket_addr_in(req_bucket_addr_in),
         .req_wbuffer_addr_in(req_wbuffer_addr_in),
         .req_type_in(req_type_in),
+        .req_batch_prefetch_addr(req_batch_prefetch_addr),
         // req out
         .req_valid_out(req_valid_out),
         .wbuffer_read_en(wbuffer_read_en),
         .read_meta_dram_valid(read_meta_dram_valid),
         .read_meta_wbuffer_valid(read_meta_wbuffer_valid),
+        .req_type_out(req_type_out),
         .req_rd_out(req_rd_out),
         .req_wbuffer_addr_out(req_wbuffer_addr_out),
         .req_bucket_addr_out(req_bucket_addr_out),
         .cnt(cnt),
         .req_out(req_out),
+        .req_prefetch_addr_out(req_prefetch_addr_out),
         // start signal
         .running(running)
     );
@@ -136,6 +148,7 @@ module split_request_tb (
         req_bucket_addr_in = {DRAM_BUCKET_ADDR_WIDTH{1'b0}};
         req_wbuffer_addr_in = {WBUFFER_ADDR_WIDTH{1'b0}};
         req_type_in = READ;
+        req_batch_prefetch_addr = {BATCH_PREFETCH_ADDR_WIDTH{1'b0}};
         req_rd_out = 1'b0;
 
         req_rd_prbs_seed = 23'h13579b;
