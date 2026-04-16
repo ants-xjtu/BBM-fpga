@@ -103,7 +103,7 @@ module dram_load_balance #(
         for (k = 0; k < AXI_PORT_NUM; k++) begin: req_skid_buffer_blk
             fwft_fifo #(
                 .DATA_WIDTH(AXI_REQ_WIDTH),
-                .DEPTH(2),
+                .DEPTH(16),
                 .TYPE("distributed"),
                 .TCQ(TCQ)
             ) req_skid_buffer_i (

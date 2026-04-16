@@ -33,6 +33,19 @@ module traffic_manager #(
     parameter TCQ = 1
 ) (
     // debug
+    output d_req_sched_valid,
+    output d_req_sched_rd,
+    output d_req_sched_type,
+    output d_req_checked_valid,
+    output d_req_checked_rd,
+    output d_req_checked_type,
+    output d_req_splitted_valid,
+    output d_req_splitted_rd,
+    output d_req_splitted_type,
+    output d_req_out_valid,
+    output d_req_out_rd,
+    output d_req_out_type,
+
     output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
     output [$clog2(PORT_BUFFER_CREDITS):0] d_egress_buffer_balance [0:PORT_NUM-1],
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -49,8 +62,8 @@ module traffic_manager #(
     output d_update_map,
     output d_dram_enqueue,
     output d_wbuffer_hit,
-    output d_req_checked_valid,
-    output d_req_checked_type,
+    // output d_req_checked_valid,
+    // output d_req_checked_type,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
@@ -282,11 +295,24 @@ module traffic_manager #(
         .TCQ(TCQ)
     ) buffer_manager_i (
         // debug
+        .d_req_sched_valid(d_req_sched_valid),
+        .d_req_sched_type(d_req_sched_type),
+        .d_req_sched_rd(d_req_sched_rd),
+        .d_req_checked_valid(d_req_checked_valid),
+        .d_req_checked_type(d_req_checked_type),
+        .d_req_checked_rd(d_req_checked_rd),
+        .d_req_splitted_valid(d_req_splitted_valid),
+        .d_req_splitted_type(d_req_splitted_type),
+        .d_req_splitted_rd(d_req_splitted_rd),
+        .d_req_out_valid(d_req_out_valid),
+        .d_req_out_type(d_req_out_type),
+        .d_req_out_rd(d_req_out_rd),
+
         .d_drop_th(d_drop_th),
         .d_evict_th(d_evict_th),
         .d_dram_write_en(d_dram_write_en),
-        .d_req_checked_valid(d_req_checked_valid),
-        .d_req_checked_type(d_req_checked_type),
+        // .d_req_checked_valid(d_req_checked_valid),
+        // .d_req_checked_type(d_req_checked_type),
         .d_wbuffer_hit(d_wbuffer_hit),
         .d_tag_lhs(d_tag_lhs),
         .d_tag_lhs_valid(d_tag_lhs_valid),

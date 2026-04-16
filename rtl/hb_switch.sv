@@ -304,7 +304,7 @@ module hb_switch (
     localparam PORT_WIDTH = 3;
     localparam PD_NUM_WIDTH = 32;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14; // 16K buckets
-    localparam WBUFFER_ADDR_WIDTH = 7;
+    localparam WBUFFER_ADDR_WIDTH = 8;
     localparam PREFETCH_ADDR_WIDTH = 9;
     localparam DRAM_VOQ_FIFO_DEPTH = 1 << 11; // 2K PD per dram voq
     localparam SRAM_VOQ_FIFO_DEPTH = 1 << 10; // 1K PD per sram voq
@@ -565,8 +565,8 @@ module hb_switch (
     wire [MAX_AXI_PORT_NUM-1:0] axi_arready_flat;
 
     wire wbuffer_hit;
-    wire req_checked_type;
-    wire req_checked_valid;
+    // wire req_checked_type;
+    // wire req_checked_valid;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_lhs;
     wire tag_lhs_valid;
     wire [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] tag_rhs;
@@ -605,6 +605,19 @@ module hb_switch (
     wire wbuffer_read_data_rd;
     wire dram_read_data_valid;
     wire dram_read_data_rd;
+
+    wire req_sched_valid;
+    wire req_sched_type;
+    wire req_sched_rd;
+    wire req_checked_valid;
+    wire req_checked_type;
+    wire req_checked_rd;
+    wire req_splitted_valid;
+    wire req_splitted_type;
+    wire req_splitted_rd;
+    wire req_out_valid;
+    wire req_out_type;
+    wire req_out_rd;
 
     wire d_apb_complete;
     wire d_dlb_running;
@@ -667,6 +680,18 @@ module hb_switch (
         .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS)
     ) switch_top_hybrid_i (
         // debug
+        .d_req_sched_valid(req_sched_valid),
+        .d_req_sched_type(req_sched_type),
+        .d_req_sched_rd(req_sched_rd),
+        .d_req_checked_valid(req_checked_valid),
+        .d_req_checked_type(req_checked_type),
+        .d_req_checked_rd(req_checked_rd),
+        .d_req_splitted_valid(req_splitted_valid),
+        .d_req_splitted_type(req_splitted_type),
+        .d_req_splitted_rd(req_splitted_rd),
+        .d_req_out_valid(req_out_valid),
+        .d_req_out_type(req_out_type),
+        .d_req_out_rd(req_out_rd),
         // .d_cell_prefetch_write_en(d_cell_prefetch_write_en),
         // .d_cell_prefetch_write_addr(d_cell_prefetch_write_addr),
         // .d_cell_prefetch_read_en(d_cell_prefetch_read_en),
@@ -714,10 +739,10 @@ module hb_switch (
         .d_wbuffer_read_data_rd(wbuffer_read_data_rd),
         .d_dram_read_data_valid(dram_read_data_valid),
         .d_dram_read_data_rd(dram_read_data_rd),
-        .d_apb_complete(d_apb_complete),
-        .d_dlb_running(d_dlb_running),
-        .d_tm_running(d_tm_running),
-        .d_hbm_running(d_hbm_running),
+        // .d_apb_complete(d_apb_complete),
+        // .d_dlb_running(d_dlb_running),
+        // .d_tm_running(d_tm_running),
+        // .d_hbm_running(d_hbm_running),
         // clock and reset
         .HBM_REF_CLK_0(HBM_REF_CLK_0), // 100mhz
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
@@ -870,10 +895,10 @@ module hb_switch (
         .probe51(0 + $unsigned({sram_write_done, sram_read_done, dram_write_done, dram_req_done, wbuffer_read_done, dram_read_done, tm_dram_write_done, tm_dram_read_done})),
         // debug
         .probe52(0 + $unsigned({wbuffer_hit_cnt})),
-        // .probe53(0 + $unsigned({wbuffer_read_queue_len})),
-        // .probe54(0 + $unsigned({dram_write_queue_len})),
-        // .probe55(0 + $unsigned({dram_read_queue_len})),
-        // .probe56(0 + $unsigned({wbuffer_read_meta_queue_len})),
+        .probe53(0 + $unsigned({axi_awvalid_flat, axi_awready_flat})),
+        .probe54(0 + $unsigned({axi_wvalid_flat, axi_wready_flat})),
+        .probe55(0 + $unsigned({axi_arvalid_flat, axi_aready_flat})),
+        .probe56(0 + $unsigned({2'b00, req_sched_valid, req_sched_type, 3'b000, req_sched_rd, 2'b00, req_checked_valid, req_checked_type, 3'b000, req_checked_rd, 2'b00, req_splitted_valid, req_splitted_type, 3'b000, req_splitted_rd, 2'b00, req_out_valid, req_out_type, 3'b000, req_out_rd})),
         // .probe57(0 + $unsigned({wbuffer_read_data_queue_len})),
         // .probe58(0 + $unsigned({dram_read_meta_queue_len})),
         // .probe59(0 + $unsigned({dram_read_data_queue_len})),

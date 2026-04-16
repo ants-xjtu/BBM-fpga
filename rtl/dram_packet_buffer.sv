@@ -17,11 +17,24 @@ module dram_packet_buffer #(
     parameter TCQ = 1
 ) (
     // debug
+    output d_req_sched_valid,
+    output d_req_sched_rd,
+    output d_req_sched_type,
+    output d_req_checked_valid,
+    output d_req_checked_rd,
+    output d_req_checked_type,
+    output d_req_splitted_valid,
+    output d_req_splitted_rd,
+    output d_req_splitted_type,
+    output d_req_out_valid,
+    output d_req_out_rd,
+    output d_req_out_type,
+
     output d_free_dram_bucket,
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     output d_wbuffer_hit,
-    output d_req_checked_valid,
-    output d_req_checked_type,
+    // output d_req_checked_valid,
+    // output d_req_checked_type,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
@@ -330,9 +343,22 @@ module dram_packet_buffer #(
         .TCQ(TCQ)
     ) dram_control_unit_i (
         // debug
-        .d_next_wbuffer_addr(d_next_wbuffer_addr),
+        .d_req_sched_valid(d_req_sched_valid),
+        .d_req_sched_type(d_req_sched_type),
+        .d_req_sched_rd(d_req_sched_rd),
         .d_req_checked_valid(d_req_checked_valid),
         .d_req_checked_type(d_req_checked_type),
+        .d_req_checked_rd(d_req_checked_rd),
+        .d_req_splitted_valid(d_req_splitted_valid),
+        .d_req_splitted_type(d_req_splitted_type),
+        .d_req_splitted_rd(d_req_splitted_rd),
+        .d_req_out_valid(d_req_out_valid),
+        .d_req_out_type(d_req_out_type),
+        .d_req_out_rd(d_req_out_rd),
+
+        .d_next_wbuffer_addr(d_next_wbuffer_addr),
+        // .d_req_checked_valid(d_req_checked_valid),
+        // .d_req_checked_type(d_req_checked_type),
         .d_wbuffer_hit(d_wbuffer_hit),
         .d_tag_lhs(d_tag_lhs),
         .d_tag_lhs_valid(d_tag_lhs_valid),

@@ -15,19 +15,29 @@ module dram_control_unit #(
     parameter TCQ = 1
 )(
     // debug
+    output d_req_sched_valid,
+    output d_req_sched_rd,
+    output d_req_sched_type,
+    output d_req_checked_valid,
+    output d_req_checked_rd,
+    output d_req_checked_type,
+    output d_req_splitted_valid,
+    output d_req_splitted_rd,
+    output d_req_splitted_type,
+    output d_req_out_valid,
+    output d_req_out_rd,
+    output d_req_out_type,
     output d_wbuffer_hit,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
-    output d_req_sched_valid,
-    output d_req_checked_valid,
-    output d_req_checked_type,
+    // output d_req_checked_valid,
+    // output d_req_checked_type,
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
     output d_wbuffer_read_en,
-    output d_req_sched_type,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
     output d_alloc_wbuffer,
     output [31:0] d_wbuffer_hit_cnt,
@@ -137,12 +147,14 @@ module dram_control_unit #(
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] req_sched_dram_bucket_addr_reg;
     reg [WBUFFER_ADDR_WIDTH-1:0] req_sched_wbuffer_addr_reg;
     reg [BATCH_PREFETCH_ADDR_WIDTH-1:0] req_sched_batch_prefetch_addr_reg;
+    wire req_checked_rd;
 
     // req checked wcache
     reg req_checked_valid_reg;
     reg req_checked_type_reg;
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] req_checked_dram_bucket_addr_reg;
     reg [BATCH_PREFETCH_ADDR_WIDTH-1:0] req_checked_batch_prefetch_addr_reg;
+    wire req_splitted_rd;
 
     // req splited
     wire [$clog2(BATCH_SIZE)-1:0] batch_cnt;
@@ -218,6 +230,19 @@ module dram_control_unit #(
     wire check_cache_running;
 
     // debug
+    assign d_req_sched_valid = req_sched_valid;
+    assign d_req_sched_type = req_sched_type;
+    assign d_req_sched_rd = req_sched_rd;
+    assign d_req_checked_valid = req_sched_valid_reg;
+    assign d_req_checked_type = req_sched_type_reg;
+    assign d_req_checked_rd = req_checked_rd;
+    assign d_req_splitted_valid = req_checked_valid_reg;
+    assign d_req_splitted_type = req_checked_type_reg;
+    assign d_req_splitted_rd = req_splitted_rd;
+    assign d_req_out_valid = req_valid;
+    assign d_req_out_type = req_out[0];
+    assign d_req_out_rd = req_rd;
+
     assign d_next_wbuffer_addr = next_wbuffer_addr;
     assign d_wbuffer_read_addr = wbuffer_read_addr;
     assign d_wbuffer_hit = wbuffer_hit;
@@ -226,11 +251,7 @@ module dram_control_unit #(
     assign d_tag_rhs = tag_rhs;
     assign d_tag_rhs_valid = tag_rhs_valid;
     assign d_sched_wbuffer_addr = req_sched_wbuffer_addr_reg;
-    assign d_req_sched_valid = req_sched_valid;
     assign d_wbuffer_read_en = wbuffer_read_en;
-    assign d_req_sched_type = req_sched_type;
-    assign d_req_checked_valid = req_checked_valid_reg;
-    assign d_req_checked_type = req_checked_type_reg;
     assign d_wr_wbuffer_addr = wr_wbuffer_addr;
     assign d_alloc_wbuffer = alloc_wbuffer;
     assign d_wbuffer_hit_cnt = wbuffer_hit_cnt;
@@ -489,12 +510,14 @@ module dram_control_unit #(
         end
     end
 
+    assign req_sched_rd = (~req_sched_valid_reg) || req_checked_rd;
+
     always @(posedge clk) begin
         if (~rst_n) begin
             req_checked_valid_reg <= #TCQ 0;
         end
         else begin
-            if (req_sched_rd) begin
+            if (req_checked_rd) begin
                 if (req_sched_valid_reg) begin
                     req_checked_valid_reg <= #TCQ 1;
                     req_checked_dram_bucket_addr_reg <= #TCQ req_sched_dram_bucket_addr_reg;
@@ -507,6 +530,8 @@ module dram_control_unit #(
             end
         end
     end
+
+    assign req_checked_rd = (~req_checked_valid_reg) || req_splitted_rd;
 
     assign tag_lhs_valid = (wbuffer_hit && (req_wbuffer_checked == req_sched_wbuffer_addr_reg)) ? 0 : wbuffer_valid_map[req_sched_wbuffer_addr_reg];
     assign tag_rhs = req_sched_dram_bucket_addr_reg;
@@ -554,7 +579,7 @@ module dram_control_unit #(
         // req in
         .wbuffer_hit(wbuffer_hit),
         .req_valid_in(req_checked_valid_reg),
-        .req_rd_in(req_sched_rd),
+        .req_rd_in(req_splitted_rd),
         .req_bucket_addr_in(req_checked_dram_bucket_addr_reg),
         .req_wbuffer_addr_in(req_wbuffer_checked),
         .req_type_in(req_checked_type_reg),

@@ -38,6 +38,19 @@ module switch_top_hybrid #(
     parameter string PORT_RATE = "100G"
 ) (
     // debug
+    output d_req_sched_valid,
+    output d_req_sched_rd,
+    output d_req_sched_type,
+    output d_req_checked_valid,
+    output d_req_checked_rd,
+    output d_req_checked_type,
+    output d_req_splitted_valid,
+    output d_req_splitted_rd,
+    output d_req_splitted_type,
+    output d_req_out_valid,
+    output d_req_out_rd,
+    output d_req_out_type,
+    
     output d_hbm_running,
     output d_apb_complete,
     output d_dlb_running,
@@ -53,8 +66,8 @@ module switch_top_hybrid #(
     output d_cell_rdy_map,
     output d_update_map,
     output d_wbuffer_hit,
-    output d_req_checked_valid,
-    output d_req_checked_type,
+    // output d_req_checked_valid,
+    // output d_req_checked_type,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_lhs,
     output d_tag_lhs_valid,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
@@ -278,6 +291,19 @@ module switch_top_hybrid #(
         .TCQ(1)
     ) traffic_manager_i (
         // debug
+        .d_req_sched_valid(d_req_sched_valid),
+        .d_req_sched_type(d_req_sched_type),
+        .d_req_sched_rd(d_req_sched_rd),
+        .d_req_checked_valid(d_req_checked_valid),
+        .d_req_checked_type(d_req_checked_type),
+        .d_req_checked_rd(d_req_checked_rd),
+        .d_req_splitted_valid(d_req_splitted_valid),
+        .d_req_splitted_type(d_req_splitted_type),
+        .d_req_splitted_rd(d_req_splitted_rd),
+        .d_req_out_valid(d_req_out_valid),
+        .d_req_out_type(d_req_out_type),
+        .d_req_out_rd(d_req_out_rd),
+
         .d_bm_running(d_bm_running),
         .d_qm_running(d_qm_running),
         .d_s2d_running(d_s2d_running),
@@ -288,8 +314,8 @@ module switch_top_hybrid #(
         .d_cell_prefetch_read_addr(d_cell_prefetch_read_addr),
         .d_cell_rdy_map(d_cell_rdy_map),
         .d_update_map(d_update_map),
-        .d_req_checked_valid(d_req_checked_valid),
-        .d_req_checked_type(d_req_checked_type),
+        // .d_req_checked_valid(d_req_checked_valid),
+        // .d_req_checked_type(d_req_checked_type),
         .d_wbuffer_hit(d_wbuffer_hit),
         .d_tag_lhs(d_tag_lhs),
         .d_tag_lhs_valid(d_tag_lhs_valid),
