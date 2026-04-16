@@ -40,8 +40,9 @@ module split_request #(
     
     localparam SLOT_IDX_NUM = BATCH_SIZE / AXI_PORT_NUM;
     localparam SLOT_IDX_WIDTH = (SLOT_IDX_NUM <= 1) ? 1 : $clog2(SLOT_IDX_NUM);
+    localparam PORT_SEL_WIDTH = (AXI_PORT_NUM <= 1) ? 1 : $clog2(AXI_PORT_NUM);
     localparam ADDR_ALIGN_WIDTH = 4;
-    localparam ADDR_PREFIX_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT - DRAM_BUCKET_ADDR_WIDTH
+    localparam ADDR_PREFIX_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT - PORT_SEL_WIDTH - DRAM_BUCKET_ADDR_WIDTH
         - SLOT_IDX_WIDTH - ADDR_ALIGN_WIDTH;
 
     // internal reg
@@ -55,13 +56,16 @@ module split_request #(
 
     wire req_rd;
     wire [SLOT_IDX_WIDTH-1:0] slot_idx;
+    wire [PORT_SEL_WIDTH-1:0] port_sel;
 
     assign cnt = batch_cnt;
     assign req_wbuffer_addr_out = req_wbuffer_addr_reg + cnt;
     assign req_bucket_addr_out = req_bucket_addr_reg;
     assign req_type_out = req_type_reg;
     assign slot_idx = batch_cnt / AXI_PORT_NUM;
+    assign port_sel = batch_cnt % AXI_PORT_NUM;
     assign req_out = {
+        port_sel,
         {ADDR_PREFIX_WIDTH{1'b0}},
         req_bucket_addr_reg,
         slot_idx,

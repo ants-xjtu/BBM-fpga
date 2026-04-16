@@ -9,6 +9,7 @@ module hbm_manager #(
     parameter BURST_SIZE = 5,
     parameter BURST_LENGTH = 4,
     parameter AXI_PORT_NUM = 8, // number of active AXI ports
+    parameter CHUNK_DATA_WIDTH = CELL_DATA_WIDTH / AXI_PORT_NUM,
     parameter MAX_AXI_PORT_NUM = 16, // maximum of AXI ports
     parameter AXI_PORT_WIDTH = 4,
     parameter STACK_WIDTH = 1,
@@ -57,7 +58,7 @@ module hbm_manager #(
     );
 
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
-    localparam N = TXN_DATA_WIDTH / HBM_DATA_WIDTH;
+    localparam N = CHUNK_DATA_WIDTH / HBM_DATA_WIDTH;
 
     // write addr
     wire [AXI_ADDR_WIDTH-1:0] axi_awaddr [0:MAX_AXI_PORT_NUM-1];
@@ -99,10 +100,10 @@ module hbm_manager #(
     wire APB_0_PSLVERR;
 
     // dram load balance
-    wire [HBM_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
+    wire [CHUNK_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
     wire wdata_last [0:AXI_PORT_NUM-1];
     wire [AXI_REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
-    wire [HBM_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
+    wire [CHUNK_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
     wire rdata_last [0:AXI_PORT_NUM-1];
     wire rdata_valid [0:AXI_PORT_NUM-1];
     wire rdata_rdy [0:AXI_PORT_NUM-1];
@@ -158,6 +159,7 @@ module hbm_manager #(
 
     dram_load_balance #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .CHUNK_DATA_WIDTH(CHUNK_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .AXI_PORT_NUM(AXI_PORT_NUM),
@@ -208,6 +210,7 @@ module hbm_manager #(
                 .N(N),
                 .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
                 .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
+                .CHUNK_DATA_WIDTH(CHUNK_DATA_WIDTH),
                 .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
                 .BURST_LENGTH(BURST_LENGTH),
                 .BURST_SIZE(BURST_SIZE),

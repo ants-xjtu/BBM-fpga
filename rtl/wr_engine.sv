@@ -4,6 +4,7 @@ module wr_engine #(
     parameter N = 2,
     parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23,
     parameter HBM_DATA_WIDTH = 256,
+    parameter CHUNK_DATA_WIDTH = 512,
     parameter TXN_DATA_WIDTH = 4096,
     parameter BURST_LENGTH = 4,
     parameter BURST_SIZE = 5,
@@ -22,11 +23,11 @@ module wr_engine #(
     input [AXI_REQ_WIDTH-1:0] req,
     input req_valid,
     output req_rdy,
-    input [HBM_DATA_WIDTH-1:0] wdata,
+    input [CHUNK_DATA_WIDTH-1:0] wdata,
     input wdata_last,
     input wdata_valid,
     output wdata_rdy,
-    output [HBM_DATA_WIDTH-1:0] rdata,
+    output [CHUNK_DATA_WIDTH-1:0] rdata,
     output rdata_last,
     output rdata_valid,
     input rdata_rdy,
@@ -66,6 +67,9 @@ module wr_engine #(
     output reg running
 );
 
+    localparam LAST_MASK_WIDTH = N;
+    localparam READ_PHASE_WIDTH = (N <= 1) ? 1 : $clog2(N);
+
     wire req_running;
     wire seg_data_running;
     wire seg_last_running;
@@ -84,19 +88,25 @@ module wr_engine #(
 
     wire inte_data_rdy_in;
     wire inte_data_valid_out;
-    wire [HBM_DATA_WIDTH-1:0] inte_data_out;
+    wire [CHUNK_DATA_WIDTH-1:0] inte_data_out;
     wire inte_last_rdy_in;
     wire inte_last_valid_out;
-    wire inte_last_data_out;
+    wire [LAST_MASK_WIDTH-1:0] inte_last_data_out;
     wire inte_valid_in;
     wire inte_pair_valid;
     wire inte_rdy_out;
+    wire read_chunk_last;
+    wire [LAST_MASK_WIDTH-1:0] wlast_mask;
+    wire [READ_PHASE_WIDTH-1:0] read_phase;
+    wire read_phase_last;
+    reg [READ_PHASE_WIDTH-1:0] read_phase_reg;
 
     assign wresp_id = axi_bid;
     assign wresp_valid = axi_bvalid;
 
     assign axi_wstrb = ~0;
     assign axi_bready = 1'b1;
+    assign wlast_mask = {wdata_last, {(LAST_MASK_WIDTH - 1){1'b0}}};
 
     assign wdata_rdy = seg_data_rdy_in & seg_last_rdy_in;
     assign seg_valid_in = wdata_valid & wdata_rdy;
@@ -106,17 +116,21 @@ module wr_engine #(
     assign axi_wlast = seg_last_data_out;
     assign axi_wvalid = seg_pair_valid;
 
+    assign read_phase = read_phase_reg;
+    assign read_phase_last = (read_phase == N - 1);
     assign axi_rready = inte_data_rdy_in & inte_last_rdy_in;
     assign inte_valid_in = axi_rvalid & axi_rready;
     assign inte_pair_valid = inte_data_valid_out & inte_last_valid_out;
     assign inte_rdy_out = rdata_rdy & inte_pair_valid;
+    assign read_chunk_last = inte_last_data_out[LAST_MASK_WIDTH-1];
     assign rdata = inte_data_out;
-    assign rdata_last = inte_last_data_out;
+    assign rdata_last = read_chunk_last;
     assign rdata_valid = inte_pair_valid;
 
     always @(posedge clk) begin
         if (~rst_n) begin
             running <= #TCQ 1'b0;
+            read_phase_reg <= #TCQ {READ_PHASE_WIDTH{1'b0}};
         end
         else begin
             running <= #TCQ req_running &
@@ -124,6 +138,15 @@ module wr_engine #(
                 seg_last_running &
                 inte_data_running &
                 inte_last_running;
+
+            if (inte_valid_in) begin
+                if (read_phase_last) begin
+                    read_phase_reg <= #TCQ {READ_PHASE_WIDTH{1'b0}};
+                end
+                else begin
+                    read_phase_reg <= #TCQ read_phase_reg + 1'b1;
+                end
+            end
         end
     end
 
@@ -160,8 +183,8 @@ module wr_engine #(
     );
 
     segmentation #(
-        .N(1),
-        .INPUT_DATA_WIDTH(HBM_DATA_WIDTH),
+        .N(N),
+        .INPUT_DATA_WIDTH(CHUNK_DATA_WIDTH),
         .TCQ(TCQ)
     ) segmentation_data_i (
         .d_cnt(),
@@ -178,14 +201,14 @@ module wr_engine #(
     );
 
     segmentation #(
-        .N(1),
-        .INPUT_DATA_WIDTH(1),
+        .N(N),
+        .INPUT_DATA_WIDTH(LAST_MASK_WIDTH),
         .TCQ(TCQ)
     ) segmentation_last_i (
         .d_cnt(),
         .clk(clk),
         .rst_n(rst_n),
-        .data_in(wdata_last),
+        .data_in(wlast_mask),
         .valid_in(seg_valid_in),
         .rdy_in(seg_last_rdy_in),
         .data_out(seg_last_data_out),
@@ -196,7 +219,7 @@ module wr_engine #(
     );
 
     integration #(
-        .N(1),
+        .N(N),
         .INPUT_DATA_WIDTH(HBM_DATA_WIDTH),
         .TCQ(TCQ)
     ) integration_data_i (
@@ -205,7 +228,7 @@ module wr_engine #(
         .rst_n(rst_n),
         .data_in(axi_rdata),
         .valid_in(inte_valid_in),
-        .last_in(1'b1),
+        .last_in(read_phase_last),
         .rdy_in(inte_data_rdy_in),
         .data_out(inte_data_out),
         .valid_out(inte_data_valid_out),
@@ -214,16 +237,16 @@ module wr_engine #(
     );
 
     integration #(
-        .N(1),
+        .N(N),
         .INPUT_DATA_WIDTH(1),
         .TCQ(TCQ)
     ) integration_last_i (
         .d_cnt(),
         .clk(clk),
         .rst_n(rst_n),
-        .data_in(axi_rlast),
+        .data_in(read_phase_last ? axi_rlast : 1'b0),
         .valid_in(inte_valid_in),
-        .last_in(1'b1),
+        .last_in(read_phase_last),
         .rdy_in(inte_last_rdy_in),
         .data_out(inte_last_data_out),
         .valid_out(inte_last_valid_out),

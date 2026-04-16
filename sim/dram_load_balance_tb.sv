@@ -3,16 +3,18 @@
 module dram_load_balance_tb;
 
     localparam CELL_DATA_WIDTH = 4096;
+    localparam AXI_PORT_NUM = 8;
+    localparam CHUNK_DATA_WIDTH = CELL_DATA_WIDTH / AXI_PORT_NUM;
     localparam TXN_DATA_WIDTH = 4096;
     localparam HBM_DATA_WIDTH = 256;
-    localparam AXI_PORT_NUM = 8;
     localparam AXI_PORT_WIDTH = 4;
     localparam BURST_LENGTH = 4;
     localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
     localparam DRAM_BUCKET_ADDR_WIDTH = 14;
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1;
     localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1;
-    localparam CELL_BEAT_NUM = CELL_DATA_WIDTH / HBM_DATA_WIDTH;
+    localparam PORT_SEL_WIDTH = $clog2(AXI_PORT_NUM);
+    localparam CHUNKS_PER_TXN = TXN_DATA_WIDTH / CHUNK_DATA_WIDTH;
     localparam READ = 1'b0;
     localparam WRITE = 1'b1;
     localparam [BURST_LENGTH-1:0] EXPECTED_BURST_LEN = (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
@@ -23,7 +25,7 @@ module dram_load_balance_tb;
     reg [CELL_DATA_WIDTH-1:0] wdata_in;
     reg wdata_valid_in;
     wire wdata_rd_in;
-    wire [HBM_DATA_WIDTH-1:0] wdata_out [0:AXI_PORT_NUM-1];
+    wire [CHUNK_DATA_WIDTH-1:0] wdata_out [0:AXI_PORT_NUM-1];
     wire wdata_last_out [0:AXI_PORT_NUM-1];
     wire wdata_valid_out [0:AXI_PORT_NUM-1];
     reg wdata_rd_out [0:AXI_PORT_NUM-1];
@@ -38,7 +40,7 @@ module dram_load_balance_tb;
     wire [CELL_DATA_WIDTH-1:0] rdata_out;
     wire rdata_valid_out;
     reg rdata_rd_out;
-    reg [HBM_DATA_WIDTH-1:0] rdata_in [0:AXI_PORT_NUM-1];
+    reg [CHUNK_DATA_WIDTH-1:0] rdata_in [0:AXI_PORT_NUM-1];
     reg rdata_last_in [0:AXI_PORT_NUM-1];
     reg rdata_valid_in [0:AXI_PORT_NUM-1];
     wire rdata_rd_in [0:AXI_PORT_NUM-1];
@@ -46,16 +48,15 @@ module dram_load_balance_tb;
     wire running;
 
     integer i;
-    integer beat_idx;
-    reg [CELL_DATA_WIDTH-1:0] test_cell_0;
-    reg [CELL_DATA_WIDTH-1:0] test_cell_1;
+    integer chunk_idx;
+    reg [CELL_DATA_WIDTH-1:0] test_cells [0:CHUNKS_PER_TXN-1];
 
-    function automatic [REQ_WIDTH-1:0] make_req;
+    function automatic [HBM_ADDR_WIDTH_PER_AXI_PORT-1:0] make_encoded_addr;
         input [DRAM_BUCKET_ADDR_WIDTH-1:0] bucket;
         input slot_idx;
-        input req_type;
+        input [PORT_SEL_WIDTH-1:0] port_sel;
         begin
-            make_req = {make_local_addr(bucket, slot_idx), req_type};
+            make_encoded_addr = {port_sel, 1'b0, bucket, slot_idx, 4'b0};
         end
     endfunction
 
@@ -64,6 +65,16 @@ module dram_load_balance_tb;
         input slot_idx;
         begin
             make_local_addr = {4'b0000, bucket, slot_idx, 4'b0};
+        end
+    endfunction
+
+    function automatic [REQ_WIDTH-1:0] make_req;
+        input [DRAM_BUCKET_ADDR_WIDTH-1:0] bucket;
+        input slot_idx;
+        input [PORT_SEL_WIDTH-1:0] port_sel;
+        input req_type;
+        begin
+            make_req = {make_encoded_addr(bucket, slot_idx, port_sel), req_type};
         end
     endfunction
 
@@ -77,6 +88,14 @@ module dram_load_balance_tb;
         end
     endfunction
 
+    function automatic [CHUNK_DATA_WIDTH-1:0] get_chunk;
+        input [CELL_DATA_WIDTH-1:0] cell_value;
+        input integer port_idx;
+        begin
+            get_chunk = cell_value[port_idx*CHUNK_DATA_WIDTH +: CHUNK_DATA_WIDTH];
+        end
+    endfunction
+
     task automatic clear_inputs;
         begin
             req_in = {REQ_WIDTH{1'b0}};
@@ -87,7 +106,7 @@ module dram_load_balance_tb;
             for (i = 0; i < AXI_PORT_NUM; i = i + 1) begin
                 req_rd_out[i] = 1'b0;
                 wdata_rd_out[i] = 1'b1;
-                rdata_in[i] = {HBM_DATA_WIDTH{1'b0}};
+                rdata_in[i] = {CHUNK_DATA_WIDTH{1'b0}};
                 rdata_last_in[i] = 1'b0;
                 rdata_valid_in[i] = 1'b0;
             end
@@ -140,24 +159,23 @@ module dram_load_balance_tb;
         end
     endtask
 
-    task automatic push_read_cell;
+    task automatic push_read_chunk;
         input integer port_idx;
-        input [CELL_DATA_WIDTH-1:0] cell_value;
-        begin
-            for (beat_idx = 0; beat_idx < CELL_BEAT_NUM; beat_idx = beat_idx + 1) begin : push_beats
-                @(negedge clk);
-                rdata_in[port_idx] = cell_value[beat_idx*HBM_DATA_WIDTH +: HBM_DATA_WIDTH];
-                rdata_last_in[port_idx] = (beat_idx == CELL_BEAT_NUM - 1);
-                rdata_valid_in[port_idx] = 1'b1;
-                forever begin
-                    @(posedge clk);
-                    if (rdata_rd_in[port_idx]) begin
-                        @(negedge clk);
-                        rdata_valid_in[port_idx] = 1'b0;
-                        rdata_last_in[port_idx] = 1'b0;
-                        rdata_in[port_idx] = {HBM_DATA_WIDTH{1'b0}};
-                        disable push_beats;
-                    end
+        input [CHUNK_DATA_WIDTH-1:0] chunk_value;
+        input chunk_last;
+        begin : push_read_chunk_blk
+            @(negedge clk);
+            rdata_in[port_idx] = chunk_value;
+            rdata_last_in[port_idx] = chunk_last;
+            rdata_valid_in[port_idx] = 1'b1;
+            forever begin
+                @(posedge clk);
+                if (rdata_rd_in[port_idx]) begin
+                    @(negedge clk);
+                    rdata_valid_in[port_idx] = 1'b0;
+                    rdata_last_in[port_idx] = 1'b0;
+                    rdata_in[port_idx] = {CHUNK_DATA_WIDTH{1'b0}};
+                    disable push_read_chunk_blk;
                 end
             end
         end
@@ -165,9 +183,10 @@ module dram_load_balance_tb;
 
     dram_load_balance #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .AXI_PORT_NUM(AXI_PORT_NUM),
+        .CHUNK_DATA_WIDTH(CHUNK_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
-        .AXI_PORT_NUM(AXI_PORT_NUM),
         .AXI_PORT_WIDTH(AXI_PORT_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
@@ -211,15 +230,20 @@ module dram_load_balance_tb;
     end
 
     initial begin
-        test_cell_0 = make_cell(32'h1000_0000);
-        test_cell_1 = make_cell(32'h2000_0000);
+        for (i = 0; i < CHUNKS_PER_TXN; i = i + 1) begin
+            test_cells[i] = make_cell(32'h1000_0000 + i * 32'h0100_0000);
+        end
 
         reset_dut();
 
-        send_req(make_req(14'h0123, 1'b1, READ));
+        for (i = 0; i < AXI_PORT_NUM; i = i + 1) begin
+            req_rd_out[i] = 1'b1;
+        end
+
+        send_req(make_req(14'h0123, 1'b1, 3, READ));
         @(posedge clk);
         for (i = 0; i < AXI_PORT_NUM; i = i + 1) begin
-            if (i == 0) begin
+            if (i == 3) begin
                 if (!req_valid_out[i]) $fatal(1, "expected req_valid_out[%0d] high", i);
                 if (req_out[i] !== {make_local_addr(14'h0123, 1'b1), EXPECTED_BURST_LEN, READ}) begin
                     $fatal(1, "unexpected local request encoding on port %0d", i);
@@ -233,71 +257,59 @@ module dram_load_balance_tb;
         reset_dut();
 
         for (i = 0; i < AXI_PORT_NUM; i = i + 1) begin
-            req_rd_out[i] = 1'b1;
             wdata_rd_out[i] = 1'b1;
+            req_rd_out[i] = 1'b1;
         end
 
-        send_req(make_req(14'h0456, 1'b0, WRITE));
-        send_wcell(test_cell_0);
-        @(posedge clk);
-        if (wdata_rd_in) $fatal(1, "wdata ready should drop while a cell is being sliced");
+        send_wcell(test_cells[0]);
+        send_wcell(test_cells[1]);
+        repeat (2) @(posedge clk);
+        for (i = 0; i < AXI_PORT_NUM; i = i + 1) begin
+            if (wdata_valid_out[i]) $fatal(1, "write data should wait for request credit on port %0d", i);
+        end
 
-        beat_idx = 0;
-        while (beat_idx < CELL_BEAT_NUM) begin
+        send_req(make_req(14'h0200, 1'b0, 0, WRITE));
+        @(posedge clk);
+        if (!wdata_valid_out[0]) $fatal(1, "port 0 should start draining after request arrives");
+        if (wdata_out[0] !== get_chunk(test_cells[0], 0)) $fatal(1, "unexpected first chunk on port 0");
+        if (wdata_last_out[0]) $fatal(1, "first chunk should not assert last");
+
+        for (chunk_idx = 2; chunk_idx < CHUNKS_PER_TXN; chunk_idx = chunk_idx + 1) begin
+            send_wcell(test_cells[chunk_idx]);
+        end
+
+        for (chunk_idx = 1; chunk_idx < CHUNKS_PER_TXN; chunk_idx = chunk_idx + 1) begin
             @(posedge clk);
-            if (wdata_valid_out[0] && wdata_rd_out[0]) begin
-                if (wdata_out[0] !== test_cell_0[beat_idx*HBM_DATA_WIDTH +: HBM_DATA_WIDTH]) begin
-                    $fatal(1, "unexpected sliced beat %0d on port 0", beat_idx);
-                end
-                if (wdata_last_out[0] !== (beat_idx == CELL_BEAT_NUM - 1)) begin
-                    $fatal(1, "unexpected last flag on beat %0d", beat_idx);
-                end
-                beat_idx = beat_idx + 1;
+            if (!wdata_valid_out[0]) $fatal(1, "expected port 0 chunk %0d", chunk_idx);
+            if (wdata_out[0] !== get_chunk(test_cells[chunk_idx], 0)) begin
+                $fatal(1, "unexpected chunk %0d on port 0", chunk_idx);
+            end
+            if (wdata_last_out[0] !== (chunk_idx == CHUNKS_PER_TXN - 1)) begin
+                $fatal(1, "unexpected last flag on chunk %0d", chunk_idx);
             end
         end
 
+        send_req(make_req(14'h0200, 1'b0, 1, WRITE));
         @(posedge clk);
-        if (!wdata_rd_in) $fatal(1, "wdata ready should return high after the last beat is queued");
+        if (!wdata_valid_out[1]) $fatal(1, "port 1 should drain stored chunks after request arrives");
+        if (wdata_out[1] !== get_chunk(test_cells[0], 1)) $fatal(1, "unexpected first stored chunk on port 1");
 
         reset_dut();
 
-        for (i = 0; i < AXI_PORT_NUM; i = i + 1) begin
-            req_rd_out[i] = 1'b1;
-        end
+        push_read_chunk(1, get_chunk(test_cells[0], 1), 1'b0);
+        push_read_chunk(2, get_chunk(test_cells[0], 2), 1'b0);
+        push_read_chunk(3, get_chunk(test_cells[0], 3), 1'b0);
+        push_read_chunk(4, get_chunk(test_cells[0], 4), 1'b0);
+        push_read_chunk(5, get_chunk(test_cells[0], 5), 1'b0);
+        push_read_chunk(6, get_chunk(test_cells[0], 6), 1'b0);
+        push_read_chunk(7, get_chunk(test_cells[0], 7), 1'b0);
+        repeat (3) @(posedge clk);
+        if (rdata_valid_out) $fatal(1, "read output should wait for all ports");
 
-        send_req(make_req(14'h00aa, 1'b0, READ));
-        send_req(make_req(14'h00bb, 1'b0, READ));
-
-        push_read_cell(1, test_cell_1);
-        repeat (4) @(posedge clk);
-        if (rdata_valid_out) $fatal(1, "read data should not bypass the head-of-line port");
-
-        push_read_cell(0, test_cell_0);
-        begin : wait_first_read
-            forever begin
-                @(posedge clk);
-                if (rdata_valid_out) begin
-                    if (rdata_out !== test_cell_0) $fatal(1, "unexpected first assembled read cell");
-                    disable wait_first_read;
-                end
-            end
-        end
-
-        @(negedge clk);
-        rdata_rd_out = 1'b1;
+        push_read_chunk(0, get_chunk(test_cells[0], 0), 1'b0);
         @(posedge clk);
-        @(negedge clk);
-        rdata_rd_out = 1'b0;
-
-        begin : wait_second_read
-            forever begin
-                @(posedge clk);
-                if (rdata_valid_out) begin
-                    if (rdata_out !== test_cell_1) $fatal(1, "unexpected second assembled read cell");
-                    disable wait_second_read;
-                end
-            end
-        end
+        if (!rdata_valid_out) $fatal(1, "read output should assert when all port chunks are present");
+        if (rdata_out !== test_cells[0]) $fatal(1, "unexpected assembled read cell");
 
         @(negedge clk);
         rdata_rd_out = 1'b1;

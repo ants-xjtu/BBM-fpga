@@ -2,18 +2,20 @@
 
 module wr_engine_tb;
 
-    parameter N = 4;
-    parameter HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
-    parameter HBM_DATA_WIDTH = 8;
-    parameter TXN_DATA_WIDTH = 32;
-    parameter BURST_LENGTH = 4;
-    parameter BURST_SIZE = 5;
-    parameter STACK_WIDTH = 1;
-    parameter STACK_ID = 0;
-    parameter AXI_PORT_WIDTH = 4;
-    parameter ENGINE_ID = 0;
+    localparam N = 2;
+    localparam HBM_ADDR_WIDTH_PER_AXI_PORT = 23;
+    localparam HBM_DATA_WIDTH = 8;
+    localparam CHUNK_DATA_WIDTH = 16;
+    localparam TXN_DATA_WIDTH = 64;
+    localparam BURST_LENGTH = 4;
+    localparam BURST_SIZE = 5;
+    localparam STACK_WIDTH = 1;
+    localparam STACK_ID = 0;
+    localparam AXI_PORT_WIDTH = 4;
+    localparam ENGINE_ID = 0;
     localparam AXI_ADDR_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + AXI_PORT_WIDTH + STACK_WIDTH + BURST_SIZE;
     localparam AXI_REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + BURST_LENGTH + 1;
+    localparam CHUNKS_PER_TXN = TXN_DATA_WIDTH / CHUNK_DATA_WIDTH;
     localparam READ = 1'b0;
     localparam WRITE = 1'b1;
 
@@ -24,11 +26,11 @@ module wr_engine_tb;
     reg [BURST_LENGTH-1:0] burst_len;
     reg req_valid;
     wire req_rdy;
-    reg [HBM_DATA_WIDTH-1:0] wdata;
+    reg [CHUNK_DATA_WIDTH-1:0] wdata;
     reg wdata_last;
     reg wdata_valid;
     wire wdata_rdy;
-    wire [HBM_DATA_WIDTH-1:0] rdata;
+    wire [CHUNK_DATA_WIDTH-1:0] rdata;
     wire rdata_last;
     wire rdata_valid;
     reg rdata_rdy;
@@ -72,10 +74,10 @@ module wr_engine_tb;
 
     assign req = {req_addr, burst_len, req_type};
 
-    task automatic send_write_beat;
-        input [HBM_DATA_WIDTH-1:0] data_value;
+    task automatic send_write_chunk;
+        input [CHUNK_DATA_WIDTH-1:0] data_value;
         input last_value;
-        begin : send_write_beat_blk
+        begin : send_write_chunk_blk
             @(negedge clk);
             wdata = data_value;
             wdata_last = last_value;
@@ -86,8 +88,8 @@ module wr_engine_tb;
                     @(negedge clk);
                     wdata_valid = 1'b0;
                     wdata_last = 1'b0;
-                    wdata = {HBM_DATA_WIDTH{1'b0}};
-                    disable send_write_beat_blk;
+                    wdata = {CHUNK_DATA_WIDTH{1'b0}};
+                    disable send_write_chunk_blk;
                 end
             end
         end
@@ -118,6 +120,7 @@ module wr_engine_tb;
         .N(N),
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
+        .CHUNK_DATA_WIDTH(CHUNK_DATA_WIDTH),
         .TXN_DATA_WIDTH(TXN_DATA_WIDTH),
         .BURST_LENGTH(BURST_LENGTH),
         .BURST_SIZE(BURST_SIZE),
@@ -188,10 +191,10 @@ module wr_engine_tb;
     initial begin
         rst_n = 1'b0;
         req_valid = 1'b0;
-        burst_len = 4'd0;
+        burst_len = (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1;
         req_addr = {HBM_ADDR_WIDTH_PER_AXI_PORT{1'b0}};
         req_type = READ;
-        wdata = {HBM_DATA_WIDTH{1'b0}};
+        wdata = {CHUNK_DATA_WIDTH{1'b0}};
         wdata_last = 1'b0;
         wdata_valid = 1'b0;
         rdata_rdy = 1'b0;
@@ -215,7 +218,6 @@ module wr_engine_tb;
         rdata_rdy = 1'b1;
 
         @(negedge clk);
-        burst_len = 4'd3;
         req_addr = 23'h123456;
         req_type = WRITE;
         req_valid = 1'b1;
@@ -223,16 +225,26 @@ module wr_engine_tb;
         @(negedge clk);
         req_valid = 1'b0;
 
-        for (beat_idx = 0; beat_idx < 4; beat_idx = beat_idx + 1) begin
-            send_write_beat(beat_idx + 8'h11, beat_idx == 3);
+        if (!axi_awvalid) $fatal(1, "expected write address valid");
+        if (axi_awlen !== burst_len) $fatal(1, "unexpected awlen");
+
+        send_write_chunk(16'h1122, 1'b0);
+        @(posedge clk);
+        if (!(axi_wvalid && (axi_wdata == 8'h22) && !axi_wlast)) begin
+            $fatal(1, "unexpected first write beat");
+        end
+        @(posedge clk);
+        if (!(axi_wvalid && (axi_wdata == 8'h11) && !axi_wlast)) begin
+            $fatal(1, "unexpected second write beat");
         end
 
-        repeat (4) begin
+        for (beat_idx = 1; beat_idx < CHUNKS_PER_TXN; beat_idx = beat_idx + 1) begin
+            send_write_chunk(16'h3300 + beat_idx, beat_idx == CHUNKS_PER_TXN - 1);
             @(posedge clk);
-            if (axi_wvalid && axi_wready && (axi_wlast !== (beat_idx == 4))) begin
-                // keep the TB lightweight; compile/elaboration is the main gate here
-            end
+            @(posedge clk);
         end
+
+        if (!axi_wlast) $fatal(1, "expected axi_wlast on the final beat of the final chunk");
 
         @(negedge clk);
         req_type = READ;
@@ -242,12 +254,17 @@ module wr_engine_tb;
         @(negedge clk);
         req_valid = 1'b0;
 
-        push_read_beat(8'haa, 1'b0);
-        push_read_beat(8'hbb, 1'b0);
-        push_read_beat(8'hcc, 1'b0);
-        push_read_beat(8'hdd, 1'b1);
+        for (beat_idx = 0; beat_idx < TXN_DATA_WIDTH / HBM_DATA_WIDTH; beat_idx = beat_idx + 1) begin
+            push_read_beat(8'h80 + beat_idx, beat_idx == (TXN_DATA_WIDTH / HBM_DATA_WIDTH) - 1);
+            if (beat_idx[0] == 1'b1) begin
+                @(posedge clk);
+                if (!rdata_valid) $fatal(1, "expected chunk output after two read beats");
+            end
+        end
 
-        #100;
+        if (!rdata_last) $fatal(1, "expected rdata_last on the final chunk");
+
+        #20;
         $finish;
     end
 
