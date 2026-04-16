@@ -99,9 +99,11 @@ module hbm_manager #(
     wire APB_0_PSLVERR;
 
     // dram load balance
-    wire [TXN_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
+    wire [HBM_DATA_WIDTH-1:0] wdata [0:AXI_PORT_NUM-1];
+    wire wdata_last [0:AXI_PORT_NUM-1];
     wire [AXI_REQ_WIDTH-1:0] req [0:AXI_PORT_NUM-1];
-    wire [TXN_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
+    wire [HBM_DATA_WIDTH-1:0] rdata [0:AXI_PORT_NUM-1];
+    wire rdata_last [0:AXI_PORT_NUM-1];
     wire rdata_valid [0:AXI_PORT_NUM-1];
     wire rdata_rdy [0:AXI_PORT_NUM-1];
 
@@ -174,6 +176,7 @@ module hbm_manager #(
         .wdata_rd_in(wdata_rdy_in),
         // data write to dram
         .wdata_out(wdata),
+        .wdata_last_out(wdata_last),
         .wdata_valid_out(wdata_valid),
         .wdata_rd_out(wdata_rdy),
         // req from scheduler
@@ -186,6 +189,7 @@ module hbm_manager #(
         .req_rd_out(req_rdy),
         // data read from dram
         .rdata_in(rdata),
+        .rdata_last_in(rdata_last),
         .rdata_valid_in(rdata_valid),
         .rdata_rd_in(rdata_rdy),
         // data read to port
@@ -219,9 +223,11 @@ module hbm_manager #(
                 .req_valid(req_valid[i]),
                 .req_rdy(req_rdy[i]),
                 .wdata(wdata[i]),
+                .wdata_last(wdata_last[i]),
                 .wdata_rdy(wdata_rdy[i]),
                 .wdata_valid(wdata_valid[i]),
                 .rdata(rdata[i]),
+                .rdata_last(rdata_last[i]),
                 .rdata_valid(rdata_valid[i]),
                 .rdata_rdy(rdata_rdy[i]),
                 .wresp_valid(), // unused
