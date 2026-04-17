@@ -30,6 +30,12 @@ module dram_packet_buffer #(
     output d_req_out_rd,
     output d_req_out_type,
 
+    output d_wbuffer_read_en,
+    output d_wbuffer_read_rd,
+    output d_wbuffer_read_en_reg,
+    output d_increase_wbuffer_credit,
+    output [15:0] d_wr_req_cnt,
+
     output d_free_dram_bucket,
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     output d_wbuffer_hit,
@@ -42,7 +48,7 @@ module dram_packet_buffer #(
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
     output d_alloc_wbuffer,
-    output [31:0] d_wbuffer_hit_cnt,
+    output [15:0] d_wbuffer_hit_cnt,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
@@ -355,6 +361,13 @@ module dram_packet_buffer #(
         .d_req_out_valid(d_req_out_valid),
         .d_req_out_type(d_req_out_type),
         .d_req_out_rd(d_req_out_rd),
+
+        .d_wbuffer_read_en(d_wbuffer_read_en),
+        .d_wbuffer_read_rd(d_wbuffer_read_rd),
+        .d_wbuffer_read_en_reg(d_wbuffer_read_en_reg),
+        .d_increase_wbuffer_credit(d_increase_wbuffer_credit),
+
+        .d_wr_req_cnt(d_wr_req_cnt),
 
         .d_next_wbuffer_addr(d_next_wbuffer_addr),
         // .d_req_checked_valid(d_req_checked_valid),

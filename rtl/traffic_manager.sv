@@ -46,6 +46,13 @@ module traffic_manager #(
     output d_req_out_rd,
     output d_req_out_type,
 
+    output d_wbuffer_read_en,
+    output d_wbuffer_read_rd,
+    output d_wbuffer_read_en_reg,
+    output d_increase_wbuffer_credit,
+    output d_decrease_wbuffer_credit,
+    output [15:0] d_wr_req_cnt,
+
     output d_decrease_egress_buffer_credit [0:PORT_NUM-1],
     output [$clog2(PORT_BUFFER_CREDITS):0] d_egress_buffer_balance [0:PORT_NUM-1],
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -72,7 +79,7 @@ module traffic_manager #(
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     output d_alloc_wbuffer,
-    output [31:0] d_wbuffer_hit_cnt,
+    output [15:0] d_wbuffer_hit_cnt,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_next_dram_bucket_addr,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
@@ -307,6 +314,14 @@ module traffic_manager #(
         .d_req_out_valid(d_req_out_valid),
         .d_req_out_type(d_req_out_type),
         .d_req_out_rd(d_req_out_rd),
+
+        .d_wbuffer_read_en(d_wbuffer_read_en),
+        .d_wbuffer_read_rd(d_wbuffer_read_rd),
+        .d_wbuffer_read_en_reg(d_wbuffer_read_en_reg),
+        .d_increase_wbuffer_credit(d_increase_wbuffer_credit),
+        .d_decrease_wbuffer_credit(d_decrease_wbuffer_credit),
+
+        .d_wr_req_cnt(d_wr_req_cnt),
 
         .d_drop_th(d_drop_th),
         .d_evict_th(d_evict_th),

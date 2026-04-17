@@ -64,7 +64,7 @@ set map(53) "axi_aw_flat"
 set map(54) "axi_w_flat"
 set map(55) "axi_ar_flat"
 set map(56) "read_first_scheuler"
-set map(57) "wbuffer_read_data_queue_len"
+set map(57) "wbuffer_read"
 set map(58) "dram_read_meta_queue_len"
 set map(59) "dram_read_data_queue_len"
 set map(60) "dram_read_req_cnt"
@@ -241,7 +241,7 @@ if {$trace_admin} {
 
 # trace tm stats
 if {$trace_tm} {
-    for {set a 6} {$a < 11} {incr a} {
+    for {set a 10} {$a < 11} {incr a} {
         # Program and Refresh
         current_hw_device [lindex [get_hw_devices] 0]
         refresh_hw_device -update_hw_probes false [lindex [get_hw_devices] 0]
@@ -1112,7 +1112,7 @@ if {$trace_buffer} {
 
 # debug
 if {$trace_debug} {
-    for {set a 52} {$a < 57} {incr a} {
+    for {set a 52} {$a < 53} {incr a} {
         # Program and Refresh
         current_hw_device [lindex [get_hw_devices] 0]
         refresh_hw_device -update_hw_probes false [lindex [get_hw_devices] 0]

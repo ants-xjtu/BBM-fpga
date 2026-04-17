@@ -33,14 +33,21 @@ module dram_control_unit #(
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] d_tag_rhs,
     output d_tag_rhs_valid,
     output [WBUFFER_ADDR_WIDTH-1:0] d_sched_wbuffer_addr,
+
+    output d_wbuffer_read_en,
+    output d_wbuffer_read_rd,
+    output d_wbuffer_read_en_reg,
+    output d_increase_wbuffer_credit,
+
+    output [15:0] d_wr_req_cnt,
+
     // output d_req_checked_valid,
     // output d_req_checked_type,
     output [WBUFFER_ADDR_WIDTH-1:0] d_next_wbuffer_addr,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wbuffer_read_addr,
-    output d_wbuffer_read_en,
     output [WBUFFER_ADDR_WIDTH-1:0] d_wr_wbuffer_addr,
     output d_alloc_wbuffer,
-    output [31:0] d_wbuffer_hit_cnt,
+    output [15:0] d_wbuffer_hit_cnt,
     output [WBUFFER_ADDR_WIDTH:0] d_wbuffer_read_queue_len,
     output [WBUFFER_ADDR_WIDTH+1:0] d_dram_write_queue_len,
     output [$clog2(DRAM_READ_REQ_FIFO_DEPTH):0] d_dram_read_queue_len,
@@ -139,7 +146,8 @@ module dram_control_unit #(
     reg [DRAM_BUCKET_ADDR_WIDTH-1:0] wr_dram_bucket_addr_reg;
     reg wr_valid_reg;
 
-    reg [31:0] wbuffer_hit_cnt; // debug
+    reg [15:0] wbuffer_hit_cnt; // debug
+    reg [15:0] wr_req_cnt;
     
     // req scheduled out
     reg req_sched_valid_reg;
@@ -243,6 +251,12 @@ module dram_control_unit #(
     assign d_req_out_type = req_out[0];
     assign d_req_out_rd = req_rd;
 
+    assign d_wbuffer_read_en = wbuffer_read_en;
+    assign d_wbuffer_read_rd = wbuffer_read_rd;
+    assign d_wbuffer_read_en_reg = wbuffer_read_en_reg;
+    assign d_increase_wbuffer_credit = increase_wbuffer_credit;
+    assign d_wr_req_cnt = wr_req_cnt;
+
     assign d_next_wbuffer_addr = next_wbuffer_addr;
     assign d_wbuffer_read_addr = wbuffer_read_addr;
     assign d_wbuffer_hit = wbuffer_hit;
@@ -251,7 +265,7 @@ module dram_control_unit #(
     assign d_tag_rhs = tag_rhs;
     assign d_tag_rhs_valid = tag_rhs_valid;
     assign d_sched_wbuffer_addr = req_sched_wbuffer_addr_reg;
-    assign d_wbuffer_read_en = wbuffer_read_en;
+    
     assign d_wr_wbuffer_addr = wr_wbuffer_addr;
     assign d_alloc_wbuffer = alloc_wbuffer;
     assign d_wbuffer_hit_cnt = wbuffer_hit_cnt;
@@ -270,10 +284,15 @@ module dram_control_unit #(
     always @(posedge clk) begin
         if (~rst_n) begin
             wbuffer_hit_cnt <= #TCQ 0;
+            wr_req_cnt <= #TCQ 0;
         end
         else begin
-            if (wbuffer_read_req_fifo_wdata_valid && (~req_type_out)) begin
+            if (wbuffer_read_req_fifo_wdata_valid && req_type_out) begin
                 wbuffer_hit_cnt <= #TCQ wbuffer_hit_cnt + 1;
+            end
+
+            if (wr_en) begin
+                wr_req_cnt <= #TCQ wr_req_cnt + 1;
             end
         end
     end
@@ -557,7 +576,7 @@ module dram_control_unit #(
         // check cache status
         .cache_addr_out(req_wbuffer_checked),
         .cache_hit(cache_hit),
-        .check_rd(req_sched_rd),
+        .check_rd(req_splitted_rd),
         // start signal
         .running(check_cache_running)
     );

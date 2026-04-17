@@ -575,7 +575,7 @@ module hb_switch (
     wire [WBUFFER_ADDR_WIDTH-1:0] wr_wbuffer_addr;
     wire [WBUFFER_ADDR_WIDTH-1:0] next_wbuffer_addr;
     wire alloc_wbuffer;
-    wire [31:0] wbuffer_hit_cnt;
+    wire [15:0] wbuffer_hit_cnt;
     wire [DRAM_BUCKET_ADDR_WIDTH-1:0] next_dram_bucket_addr;
     wire [WBUFFER_ADDR_WIDTH:0] wbuffer_read_queue_len;
     wire [WBUFFER_ADDR_WIDTH+1:0] dram_write_queue_len;
@@ -618,6 +618,14 @@ module hb_switch (
     wire req_out_valid;
     wire req_out_type;
     wire req_out_rd;
+
+    wire wbuffer_read_en;
+    wire wbuffer_read_rd;
+    wire wbuffer_read_en_reg;
+    wire increase_wbuffer_credit;
+    wire decrease_wbuffer_credit;
+
+    wire [15:0] wr_req_cnt;
 
     wire d_apb_complete;
     wire d_dlb_running;
@@ -692,6 +700,14 @@ module hb_switch (
         .d_req_out_valid(req_out_valid),
         .d_req_out_type(req_out_type),
         .d_req_out_rd(req_out_rd),
+
+        .d_wbuffer_read_en(wbuffer_read_en),
+        .d_wbuffer_read_rd(wbuffer_read_rd),
+        .d_wbuffer_read_en_reg(wbuffer_read_en_reg),
+        .d_increase_wbuffer_credit(increase_wbuffer_credit),
+        .d_decrease_wbuffer_credit(decrease_wbuffer_credit),
+
+        .d_wr_req_cnt(wr_req_cnt),
         // .d_cell_prefetch_write_en(d_cell_prefetch_write_en),
         // .d_cell_prefetch_write_addr(d_cell_prefetch_write_addr),
         // .d_cell_prefetch_read_en(d_cell_prefetch_read_en),
@@ -894,12 +910,12 @@ module hb_switch (
         // debug
         .probe51(0 + $unsigned({sram_write_done, sram_read_done, dram_write_done, dram_req_done, wbuffer_read_done, dram_read_done, tm_dram_write_done, tm_dram_read_done})),
         // debug
-        .probe52(0 + $unsigned({wbuffer_hit_cnt})),
+        .probe52(0 + $unsigned({wbuffer_hit_cnt, {wr_req_cnt << 4}})),
         .probe53(0 + $unsigned({axi_awvalid_flat, axi_awready_flat})),
         .probe54(0 + $unsigned({axi_wvalid_flat, axi_wready_flat})),
         .probe55(0 + $unsigned({axi_arvalid_flat, axi_aready_flat})),
         .probe56(0 + $unsigned({2'b00, req_sched_valid, req_sched_type, 3'b000, req_sched_rd, 2'b00, req_checked_valid, req_checked_type, 3'b000, req_checked_rd, 2'b00, req_splitted_valid, req_splitted_type, 3'b000, req_splitted_rd, 2'b00, req_out_valid, req_out_type, 3'b000, req_out_rd})),
-        // .probe57(0 + $unsigned({wbuffer_read_data_queue_len})),
+        .probe57(0 + $unsigned({wbuffer_usage, 3'b0, decrease_wbuffer_credit, 3'b0, increase_wbuffer_credit, 3'b0, wbuffer_read_en, 3'b0, wbuffer_read_en_reg, 3'b0, wbuffer_read_rd})),
         // .probe58(0 + $unsigned({dram_read_meta_queue_len})),
         // .probe59(0 + $unsigned({dram_read_data_queue_len})),
         // .probe60(0 + $unsigned({dram_read_req_cnt})),

@@ -30,6 +30,11 @@ module check_cache #(
     reg tag_rhs_valid_reg;
     reg [CACHE_ADDR_WIDTH-1:0] cache_addr_reg;
 
+    wire tag_valid;
+    wire tag_rd;
+    assign tag_valid = tag_rhs_valid_reg;
+    assign tag_rd = (~tag_valid) || (check_rd);
+
     // output
     assign cache_addr_out = cache_addr_reg;
     assign cache_hit = tag_lhs_valid_reg & tag_rhs_valid_reg & (tag_lhs_reg == tag_rhs_reg);
@@ -49,7 +54,7 @@ module check_cache #(
             tag_rhs_valid_reg <= #TCQ 0;
         end
         else begin
-            if (check_rd) begin
+            if (tag_rd) begin
                 if (tag_lhs_valid_in) begin
                     tag_lhs_valid_reg <= #TCQ 1;
                     tag_lhs_reg <= #TCQ tag_lhs_in;

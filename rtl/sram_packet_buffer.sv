@@ -15,6 +15,8 @@ module sram_packet_buffer #(
     localparam READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
 ) (
+    // debug
+    output d_decrease_wbuffer_credit,
     // clock and reset
     input clk,
     input rst_n,
@@ -161,6 +163,8 @@ module sram_packet_buffer #(
         .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .TCQ(TCQ)
     ) sram_dequeue_i (
+        // debug
+        .d_decrease_wbuffer_credit(d_decrease_wbuffer_credit),
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
