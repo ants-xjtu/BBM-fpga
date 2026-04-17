@@ -340,11 +340,20 @@ module dram_control_unit #(
         .wdata({wr_dram_addr, wr_wbuffer_addr}),
         .wrank(current_rank),
         .rdata_rd(wreq_rd),
-        .rrank(),
+        .rrank(min_rank_candidate),
         .rdata(wreq),
         .rdata_valid(wreq_valid),
         .current_rank_median(median_rank)
     );
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            min_rank <= 0;
+        end
+        else begin
+            if (wreq_rd && wreq_valid) min_rank <= min_rank_candidate;
+        end
+    end
 
     fwft_fifo #(
         .DATA_WIDTH(DRAM_READ_REQ_WIDTH),

@@ -237,7 +237,6 @@ module buffer_manager #(
         .admission_grant_map(admission_grant_map),
         .voq_state(voq_state),
         .rank(rank),
-        .min_rank(min_rank),
         .median_rank(median_rank),
         .current_rank(current_rank),
         // wbuffer

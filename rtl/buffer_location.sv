@@ -38,7 +38,6 @@ module buffer_location #(
     input admission_grant_map [0:PORT_NUM-1],
     input voq_state [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
-    input [RANK_WIDTH-1:0] min_rank,
     input [RANK_WIDTH-1:0] median_rank,
     output reg [RANK_WIDTH-1:0] current_rank,
     // wbuffer
