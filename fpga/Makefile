@@ -164,6 +164,8 @@ SIM_FILES += sim/hybrid_buffer_interface_tb.sv
 SIM_FILES += sim/check_cache_tb.sv
 SIM_FILES += sim/wbuffer_tag_tb.sv
 SIM_FILES += sim/dram_bucket_meta_tb.sv
+SIM_FILES += sim/fwft_pifo_tb.sv
+SIM_FILES += sim/pifo_tb.sv
 
 # Configuration
 CONFIG_TCL_FILES = config.tcl

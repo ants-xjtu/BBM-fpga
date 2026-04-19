@@ -73,6 +73,18 @@ shift #(.BITDATA(1+BITPIFO+BITPIFO+BITPRIO+BITPORT), .DELAY(FLOP_IDX)) push_hi_d
 reg [BITPIFO-1:0] pop_0_bmp_id;
 reg               pop_0_bmp_hit;
 pop_pe_idx  #(.NUMPIFO(NUMPIFO), .BITPORT(BITPORT)) pop_idx_inst  (.port(oprt_0), .pf_port(pf_port), .pf_cnt(pf_cnt), .pop_idx(pop_0_bmp_id), .pop_hit(pop_0_bmp_hit));
+reg [BITPIFO-1:0] pop_0_next_bmp_id;
+reg               pop_0_next_bmp_hit;
+
+always_comb begin
+  pop_0_next_bmp_id = '0;
+  pop_0_next_bmp_hit = 1'b0;
+  for(integer i=0; i<NUMPIFO; i=i+1)
+    if(!pop_0_next_bmp_hit && i<pf_cnt && i>pop_0_bmp_id && pf_port[i]==oprt_0) begin
+      pop_0_next_bmp_id = i[BITPIFO-1:0];
+      pop_0_next_bmp_hit = 1'b1;
+    end
+end
 
 reg [BITPIFO-1:0] push_1_bmp_id;
 push_pe_idx #(.NUMPIFO(NUMPIFO), .BITPRIO(BITPRIO)) push_1_idx_inst (.prio(upri_1), .pf_prio(pf_prio), .pf_cnt(pf_cnt), .push_idx(push_1_bmp_id));
@@ -83,7 +95,15 @@ always_comb begin
   pop_0_idx = pop_0_bmp_id;
   pop_0_hit_tmp = pop_0_bmp_hit;
 
-  if(pop_0_hit_del && pop_0_idx > pop_0_idx_del)
+  // If the previously accepted pop removes the current first hit, advance to
+  // the next same-port entry before applying index shifts. This prevents a
+  // stale hit from surviving when the queue becomes empty for this port.
+  if(pop_0_hit_del && pop_0_hit_tmp && pop_0_idx == pop_0_idx_del) begin
+    pop_0_idx = pop_0_next_bmp_id;
+    pop_0_hit_tmp = pop_0_next_bmp_hit;
+  end
+
+  if(pop_0_hit_del && pop_0_hit_tmp && pop_0_idx > pop_0_idx_del)
     pop_0_idx = pop_0_idx -1;
 
   pop_0_idx_tmp = pop_0_idx;

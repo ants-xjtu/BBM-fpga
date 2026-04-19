@@ -408,7 +408,7 @@ module dram_control_unit #(
 
     fwft_pifo #(
         .DATA_WIDTH(DRAM_WRITE_REQ_WIDTH),
-        .DEPTH(WBUFFER_TOTAL_SIZE << 1),
+        .DEPTH(WBUFFER_TOTAL_SIZE),
         .BATCH(BATCH_SIZE),
         .RANK_WIDTH(RANK_WIDTH)
     ) fwft_fifo_dram_write_req_i (
