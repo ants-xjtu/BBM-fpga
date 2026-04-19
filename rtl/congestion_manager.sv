@@ -126,7 +126,7 @@ module congestion_manager #(
     reg sram_evict_en_reg [0:PORT_NUM-1]; // sram dequeue to dram
     reg sram_free;
     // dram enqueue
-    reg dram_enqueue_reg;
+    // reg dram_enqueue_reg;
     // dram dequeue
     reg dram_dequeue_reg;
     reg dram_read_en_reg [0:PORT_NUM-1];
