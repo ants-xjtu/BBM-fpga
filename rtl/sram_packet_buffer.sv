@@ -28,19 +28,15 @@ module sram_packet_buffer #(
     input [CELL_NUM_WIDTH-1:0] cell_num_in,
     input pkt_valid,
     output next_pkt,
+    input [PORT_WIDTH-1:0] cell_to_sram_port,
     // pkt decision
     output pkt_drop,
     // congestion manager
     input admission_grant_map [0:PORT_NUM-1],
     // sram write req
-    output sram_write_en,
+    input sram_write_en,
     output [SRAM_ADDR_WIDTH-1:0] sram_write_addr,
     output [CELL_DATA_WIDTH-1:0] sram_write_data,
-    // sram enqueue
-    output sram_enqueue,
-    output [PORT_WIDTH-1:0] sram_enqueue_port,
-    output [CELL_NUM_WIDTH-1:0] sram_enqueue_cell_num,
-    output [SRAM_ADDR_WIDTH-1:0] sram_enqueue_start_buffer,
     // sram dequeue to port tx
     input sram_read_to_tx_in,
     input [PORT_WIDTH-1:0] sram_dequeue_tx_port_in,
@@ -74,6 +70,7 @@ module sram_packet_buffer #(
     // credits
     input increase_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
+    input decrease_wbuffer_credit,
     // stat
     output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
     // start signal
@@ -107,48 +104,14 @@ module sram_packet_buffer #(
             running <= #TCQ 0;
         end
         else begin
-            running <= #TCQ sram_enqueue_running & 
-                sram_dequeue_running & 
+            running <= #TCQ sram_dequeue_running & 
                 sram_data_distribution_running &
                 on_chip_buffer_running;
         end
     end
 
-    sram_enqueue #(
-        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
-        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PORT_WIDTH(PORT_WIDTH),
-        .PORT_NUM(PORT_NUM),
-        .TCQ(TCQ)
-    ) sram_enqueue_i (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // pkt in
-        .port_in(port_in),
-        .cell_num_in(cell_num_in),
-        .pkt_valid(pkt_valid),
-        .next_pkt(next_pkt),
-        // sram enqueue
-        .pkt_drop(pkt_drop),
-        .sram_enqueue(sram_enqueue),
-        .sram_enqueue_port(sram_enqueue_port),
-        .sram_enqueue_cell_num(sram_enqueue_cell_num),
-        .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        // cell in
-        .cell_in(cell_in),
-        .cell_valid_in(cell_valid_in),
-        .cell_rd(cell_rd),
-        // cell out
-        .cell_write_to_sram(sram_write_data),
-        .sram_write_en(sram_write_en),
-        .sram_write_addr(sram_write_addr),
-        // congestion manager
-        .admission_grant_map(admission_grant_map),
-        // start signal
-        .running(sram_enqueue_running)
-    );
+    // debug
+    assign d_sram_write_addr = sram_write_addr;
 
     sram_dequeue #(
         .PORT_NUM(PORT_NUM),
@@ -193,6 +156,7 @@ module sram_packet_buffer #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        .decrease_wbuffer_credit(decrease_wbuffer_credit),
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal

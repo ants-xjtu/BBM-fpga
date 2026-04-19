@@ -12,7 +12,8 @@ module dram_control_unit #(
     localparam BATCH_PREFETCH_ADDR_WIDTH = PREFETCH_ADDR_WIDTH * BATCH_SIZE,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam DRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + $clog2(BATCH_SIZE),
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 )(
     // debug
     output d_req_sched_valid,
@@ -104,7 +105,10 @@ module dram_control_unit #(
     // sram to dram credit send
     output reg increase_wbuffer_credit,
     // start signal
-    output reg running
+    output reg running,
+    input [RANK_WIDTH-1:0] current_rank,
+    output [RANK_WIDTH-1:0] median_rank,
+    output reg [RANK_WIDTH-1:0] min_rank
     );
 
     localparam DRAM_WRITE_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH;
@@ -400,21 +404,34 @@ module dram_control_unit #(
         end
     end
 
-    fwft_fifo #(
+    wire [RANK_WIDTH-1:0] min_rank_candidate;
+
+    fwft_pifo #(
         .DATA_WIDTH(DRAM_WRITE_REQ_WIDTH),
         .DEPTH(WBUFFER_TOTAL_SIZE << 1),
-        .TCQ(TCQ)
+        .BATCH(BATCH_SIZE),
+        .RANK_WIDTH(RANK_WIDTH)
     ) fwft_fifo_dram_write_req_i (
         .clk(clk),
         .rst_n(rst_n),
         .wdata_valid(wr_en),
         .wdata({wr_dram_bucket_addr, wr_wbuffer_addr}),
-        .wdata_rd(),
+        .wrank(current_rank),
         .rdata_rd(wreq_rd),
+        .rrank(min_rank_candidate),
         .rdata(wreq),
         .rdata_valid(wreq_valid),
-        .current_depth(d_dram_write_queue_len)
+        .current_rank_median(median_rank)
     );
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            min_rank <= 0;
+        end
+        else begin
+            if (wreq_rd && wreq_valid) min_rank <= min_rank_candidate;
+        end
+    end
 
     fwft_fifo #(
         .DATA_WIDTH(DRAM_READ_REQ_WIDTH),

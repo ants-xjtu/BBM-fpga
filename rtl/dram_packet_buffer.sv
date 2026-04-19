@@ -14,7 +14,8 @@ module dram_packet_buffer #(
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     localparam DRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + $clog2(PACKED_CELL_NUM),
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 ) (
     // debug
     output d_req_sched_valid,
@@ -80,6 +81,7 @@ module dram_packet_buffer #(
     output [PORT_WIDTH-1:0] dram_enqueue_port,
     output [CELL_NUM_WIDTH-1:0] dram_enqueue_cell_num,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] dram_enqueue_bucket,
+    input [RANK_WIDTH-1:0] current_rank,
     output [WBUFFER_ADDR_WIDTH-1:0] dram_enqueue_wbuffer,
     // dram dequeue
     input dram_read_en,
@@ -106,7 +108,9 @@ module dram_packet_buffer #(
     // credits
     output increase_wbuffer_credit,
     // start signal
-    output reg running
+    output reg running,
+    output [RANK_WIDTH-1:0] median_rank,
+    output [RANK_WIDTH-1:0] min_rank
 );
 
     // dram bucket
@@ -172,6 +176,8 @@ module dram_packet_buffer #(
         end
     end
 
+    wire [RANK_WIDTH-1:0] next_rank;
+
     dram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
@@ -179,7 +185,8 @@ module dram_packet_buffer #(
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .TCQ(TCQ)
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH)
     ) dram_enqueue_i (
         // clock and reset
         .clk(clk),
@@ -205,7 +212,9 @@ module dram_packet_buffer #(
         .dram_enqueue_bucket(dram_enqueue_bucket),
         .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // start signal
-        .running(dram_enqueue_running)
+        .running(dram_enqueue_running),
+        .current_rank(current_rank),
+        .next_rank(next_rank)
     );
 
     dram_dequeue #(
@@ -346,7 +355,8 @@ module dram_packet_buffer #(
         .HBM_ADDR_WIDTH_PER_AXI_PORT(HBM_ADDR_WIDTH_PER_AXI_PORT),
         .BATCH_SIZE(PACKED_CELL_NUM),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
-        .TCQ(TCQ)
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH)
     ) dram_control_unit_i (
         // debug
         .d_req_sched_valid(d_req_sched_valid),
@@ -437,7 +447,10 @@ module dram_packet_buffer #(
         // credit
         .increase_wbuffer_credit(increase_wbuffer_credit),
         // start signal
-        .running(dram_control_running)
+        .running(dram_control_running),
+        .current_rank(next_rank),
+        .median_rank(median_rank),
+        .min_rank(min_rank)
     );
 
 endmodule

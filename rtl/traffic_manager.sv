@@ -496,9 +496,6 @@ module traffic_manager #(
         .pd_to_tx_rd(pd_to_tx_rd),
         // credit
         .increase_egress_buffer_credit(increase_egress_buffer_credit),
-        // voq state
-        .voq_state(voq_state),
-        .dram_voq_len(dram_voq_len),
         // start signal
         .running(queue_manager_running),
 

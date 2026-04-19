@@ -650,6 +650,11 @@ module hb_switch (
         end
     endgenerate
 
+
+    wire [31:0] total_read_bytes;
+    wire [31:0] total_write_bytes;
+
+
     switch_top_hybrid #(
         .PD_WIDTH(PD_WIDTH),
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),

@@ -13,7 +13,8 @@ module congestion_manager #(
     parameter PACKED_CELL_NUM = 16,
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 ) (
     // debug
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -62,6 +63,9 @@ module congestion_manager #(
     input [CELL_NUM_WIDTH-1:0] admission_cell_num,
     input [PORT_WIDTH-1:0] admission_port,
     output reg admission_grant_map [0:PORT_NUM-1],
+    // current rank
+    output reg [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
+    input [RANK_WIDTH-1:0] min_rank,
     // start signal
     output reg running
 );
@@ -69,7 +73,7 @@ module congestion_manager #(
     localparam MAX_CELL_NUM = 1 << SRAM_ADDR_WIDTH;
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
 
-    integer i;
+    integer i, j;
 
     reg sram_only_flags [0:PORT_NUM-1];
 
@@ -105,7 +109,7 @@ module congestion_manager #(
         end
     endgenerate
     
-    reg [SRAM_ADDR_WIDTH:0] free_sram_cells_reg;
+    reg [SRAM_ADDR_WIDTH+2:0] free_sram_cells_reg;
     reg [31:0] dram_usage_reg; // # of cells
 
     assign sram_usage = MAX_CELL_NUM - free_sram_cells_reg;
@@ -129,6 +133,11 @@ module congestion_manager #(
     reg [PORT_WIDTH-1:0] dram_dequeue_port_reg;
     // pkt drop
     reg pkt_drop_reg;
+    // dram enqueue
+    reg dram_enqueue_reg;
+    reg dram_write_en_reg [0:PORT_NUM-1];
+    reg [PORT_WIDTH-1:0] dram_enqueue_port_reg;
+    reg dram_alloc;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -153,6 +162,34 @@ module congestion_manager #(
                 end
                 else begin
                     sram_write_en_reg[i] <= #TCQ 0;
+                end
+            end
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            dram_enqueue_reg <= #TCQ 0;
+        end
+        else begin
+            dram_enqueue_reg <= #TCQ dram_enqueue;
+            dram_enqueue_port_reg <= #TCQ dram_enqueue_port;
+        end
+    end
+
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                dram_write_en_reg[i] <= #TCQ 0;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (dram_write_en && (i == dram_enqueue_port)) begin
+                    dram_write_en_reg[i] <= #TCQ 1;
+                end
+                else begin
+                    dram_write_en_reg[i] <= #TCQ 0;
                 end
             end
         end
@@ -304,7 +341,7 @@ module congestion_manager #(
     localparam DROP = 1'b0;
     localparam ADMIT = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] drop_th = free_sram_cells_reg + free_sram_cells_reg;
+    wire [SRAM_ADDR_WIDTH+2:0] drop_th = free_sram_cells_reg + free_sram_cells_reg;
 
     // evict control
     localparam STABLE = 1'b0;
@@ -335,7 +372,7 @@ module congestion_manager #(
                             // no enough space
                             admission_grant_map[i] <= #TCQ DROP;
                         end
-                        else if (sram_voq_len[i] + admission_cell_num > {2'b0, free_sram_cells_reg} + {2'b0, free_sram_cells_reg}) begin
+                        else if (sram_voq_len[i] + admission_cell_num > drop_th) begin
                             // DT drop, alpha = 2
                             admission_grant_map[i] <= #TCQ DROP;
                         end
@@ -488,11 +525,64 @@ module congestion_manager #(
         end
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
-                if (sram_write_en_reg[i] && ~sram_read_en_reg[i] && ~dram_read_en_reg[i]) begin
+                if ((sram_write_en_reg[i] || dram_write_en_reg[i]) && ~sram_read_en_reg[i] && ~dram_read_en_reg[i]) begin
                     voq_len_reg[i] <= #TCQ voq_len_reg[i] + 1;
                 end
-                else if (~sram_write_en_reg[i] && (sram_read_en_reg[i] || dram_read_en_reg[i])) begin
+                else if (~sram_write_en_reg[i] && ~dram_write_en_reg[i] && (sram_read_en_reg[i] || dram_read_en_reg[i])) begin
                     voq_len_reg[i] <= #TCQ voq_len_reg[i] - 1;
+                end
+            end
+        end
+    end
+
+    reg [RANK_WIDTH-1:0] lambda [0:PORT_NUM-1];
+    reg [RANK_WIDTH-1:0] mu [0:PORT_NUM-1];
+
+    reg [RANK_WIDTH-1:0] step [0:PORT_NUM-1];
+    wire [7:0] bram_douta [0:PORT_NUM-1];
+
+    generate
+        for (kk = 0; kk < PORT_NUM; kk = kk + 1) begin
+            integer_inverse_table u_bram (
+                .clka(clk),
+                .wea(1'b0),
+                .addra(lambda[kk] - mu[kk]),
+                .douta(bram_douta[kk])
+            );
+        end
+    endgenerate
+
+    localparam thes = 1 << 8;
+
+    always @(posedge clk) begin
+        if(~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                lambda[i] <= 0;
+                mu[i] <= 0;
+                rank[i] <= 0;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if ((mu[i] + lambda[i]) < thes) begin
+                    if (sram_write_en_reg[i] || dram_read_en_reg[i]) begin
+                        lambda[i] <= lambda[i] + 1;
+                    end
+                    if (sram_read_en_reg[i] || dram_read_en_reg[i]) begin
+                        mu[i] <= mu[i] + 1;
+                    end
+                end
+                else begin
+                    mu[i] <= 0;
+                    lambda[i] <= 0;
+                    if(lambda[i] <= mu[i]) begin
+                        step[i] = 0;
+                    end
+                    else begin
+                        step[i] = bram_douta[i];
+                    end
+
+                    rank[i] <= (rank[i] > min_rank ? rank[i] : min_rank) + step[i];
                 end
             end
         end

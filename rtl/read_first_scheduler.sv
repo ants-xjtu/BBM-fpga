@@ -8,6 +8,7 @@ module read_first_scheduler #(
     parameter CELL_NUM_WIDTH = 5,
     parameter BATCH_PREFETCH_ADDR_WIDTH = 144,
     parameter TCQ = 1,
+    parameter RANK_WIDTH = 16,
     localparam READ_REQ_WIDTH = BATCH_PREFETCH_ADDR_WIDTH + DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
     localparam WRITE_REQ_WIDTH = DRAM_BUCKET_ADDR_WIDTH + WBUFFER_ADDR_WIDTH,
     localparam WBUFFER_SIZE = 1 << WBUFFER_ADDR_WIDTH
@@ -25,6 +26,7 @@ module read_first_scheduler #(
     output reg write_req_rd,
     // req out
     output [WBUFFER_ADDR_WIDTH-1:0] wbuffer_addr,
+    output [RANK_WIDTH-1:0] wbuffer_rank,
     output [DRAM_BUCKET_ADDR_WIDTH-1:0] bucket_addr,
     output [BATCH_PREFETCH_ADDR_WIDTH-1:0] batch_prefetch_addr,
     output reg req_valid,

@@ -47,6 +47,7 @@ module sram_dequeue #(
     output sram_read_first,
     // credit
     input increase_wbuffer_credit,
+    input decrease_wbuffer_credit,
     input increase_cell_tx_fifo_credit,
     // stat
     output [$clog2(WBUFFER_CREDITS):0] wbuffer_usage,
@@ -187,6 +188,7 @@ module sram_dequeue #(
         .sram_read_rd(1'b1),
         // credit
         .increase_wbuffer_credit(increase_wbuffer_credit),
+        .decrease_wbuffer_credit(decrease_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
         // stat
         .wbuffer_usage(wbuffer_usage),

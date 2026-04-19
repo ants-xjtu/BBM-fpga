@@ -23,7 +23,8 @@ module buffer_manager #(
     parameter WBUFFER_CREDITS = 256,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
-    parameter TCQ = 1
+    parameter TCQ = 1,
+    parameter RANK_WIDTH = 16
 )(
     // debug
     output d_req_sched_valid,
@@ -145,6 +146,8 @@ module buffer_manager #(
     output [CELL_DATA_WIDTH-1:0] sram_read_data_out,
     output [SRAM_READ_META_WIDTH-1:0] sram_read_meta_out,
     output sram_read_to_tx_out,
+    // dram write req
+    output dram_write_en,
     // dram read data
     output [CELL_DATA_WIDTH-1:0] dram_read_data_out,
     output [SRAM_READ_META_WIDTH-1:0] dram_read_meta_out,
@@ -197,7 +200,7 @@ module buffer_manager #(
     wire congestion_manager_running;
 
     // debug
-    assign d_dram_write_en = sram_read_to_dram;
+    assign d_dram_write_en = dram_write_en;
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -209,6 +212,59 @@ module buffer_manager #(
                 congestion_manager_running;
         end
     end
+    
+    wire [CELL_DATA_WIDTH-1:0] cell_write;
+    wire [PORT_WIDTH-1:0] cell_port;
+
+    wire [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
+    wire [RANK_WIDTH-1:0] min_rank;
+    wire [RANK_WIDTH-1:0] median_rank;
+    wire [RANK_WIDTH-1:0] current_rank;
+
+    buffer_location #(
+        .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
+        .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
+        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
+        .PORT_WIDTH(PORT_WIDTH),
+        .PORT_NUM(PORT_NUM),
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .PD_CELL_NUM(PD_CELL_NUM)
+    ) buffer_location_i (
+        // clock and reset
+        .clk(clk),
+        .rst_n(rst_n),
+        // pkt in
+        .port_in(port_in),
+        .cell_num_in(cell_num_in),
+        .pkt_valid(pkt_valid),
+        .next_pkt(next_pkt),
+        .pkt_drop(pkt_drop),
+        // cell in
+        .cell_in(cell_in),
+        .cell_valid_in(cell_valid_in),
+        .cell_rd(cell_rd),
+        // cell out
+        .sram_write_en(sram_write_en),
+        .sram_enqueue(sram_enqueue),
+        // sram enqueue
+        .sram_enqueue_port(sram_enqueue_port),
+        .sram_enqueue_cell_num(sram_enqueue_cell_num),
+        .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
+        .sram_write_addr(sram_write_addr),
+        .dram_write_en(dram_write_en),
+        .cell_write(cell_write),
+        .cell_port(cell_port),
+        // congestion manager
+        .admission_grant_map(admission_grant_map),
+        .voq_state(voq_state),
+        .rank(rank),
+        .median_rank(median_rank),
+        .current_rank(current_rank),
+        // wbuffer
+        .wbuffer_usage(wbuffer_usage)
+    );
 
     sram_packet_buffer #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
@@ -232,24 +288,16 @@ module buffer_manager #(
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
-        .cell_rd(cell_rd),
         .port_in(port_in),
         .cell_num_in(cell_num_in),
         .pkt_valid(pkt_valid),
-        .next_pkt(next_pkt),
-        // pkt decision
-        .pkt_drop(pkt_drop),
+        .cell_to_sram_port(cell_port),
         // congestion manager
         .admission_grant_map(admission_grant_map),
         // sram write req
         .sram_write_en(sram_write_en),
         .sram_write_addr(sram_write_addr),
         .sram_write_data(sram_write_data),
-        // sram enqueue
-        .sram_enqueue(sram_enqueue),
-        .sram_enqueue_port(sram_enqueue_port),
-        .sram_enqueue_cell_num(sram_enqueue_cell_num),
-        .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
         // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
@@ -283,6 +331,7 @@ module buffer_manager #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         .increase_cell_tx_fifo_credit(increase_cell_tx_fifo_credit),
+        .decrease_wbuffer_credit(dram_write_en),
         // stat
         .wbuffer_usage(wbuffer_usage),
         // start signal
@@ -300,7 +349,8 @@ module buffer_manager #(
         .PREFETCH_ADDR_WIDTH(PREFETCH_ADDR_WIDTH),
         .DRAM_READ_REQ_FIFO_DEPTH(DRAM_READ_REQ_FIFO_DEPTH),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .TCQ(TCQ)
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH)
     ) dram_packet_buffer_i (
         // debug
         .d_req_sched_valid(d_req_sched_valid),
@@ -356,14 +406,15 @@ module buffer_manager #(
         .clk(clk),
         .rst_n(rst_n),
         // dram write
-        .dram_write_en(sram_read_to_dram),
-        .cell_sram_to_dram(sram_read_data_out),
-        .cell_sram_to_dram_port(sram_read_port),
+        .dram_write_en(dram_write_en),
+        .cell_sram_to_dram(cell_write),
+        .cell_sram_to_dram_port(cell_port),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
         .dram_enqueue_port(dram_enqueue_port),
         .dram_enqueue_cell_num(dram_enqueue_cell_num),
         .dram_enqueue_bucket(dram_enqueue_bucket),
+        .current_rank(current_rank),
         .dram_enqueue_wbuffer(dram_enqueue_wbuffer),
         // dram dequeue
         .dram_read_en(dram_read_en),
@@ -390,7 +441,9 @@ module buffer_manager #(
         // credits
         .increase_wbuffer_credit(increase_wbuffer_credit),
         // start signal
-        .running(dram_packet_buffer_running)
+        .running(dram_packet_buffer_running),
+        .min_rank(min_rank),
+        .median_rank(median_rank)
     );
 
     congestion_manager #(
@@ -446,14 +499,17 @@ module buffer_manager #(
         .sram_dequeue_to_dram(sram_dequeue_to_dram),
         // dram enqueue
         .dram_enqueue(dram_enqueue),
-        .dram_write_en(sram_read_to_dram),
-        .dram_enqueue_port(sram_read_port),
+        .dram_write_en(dram_write_en),
+        .dram_enqueue_port(cell_port),
         // dram dequeue
         .dram_dequeue(dram_dequeue),
         .dram_read_en(dram_read_en),
         .dram_dequeue_port(dram_dequeue_port),
         // pd drop
         .pkt_drop(pkt_drop),
+        // current rank
+        .rank(rank),
+        .min_rank(min_rank),
         // start signal
         .running(congestion_manager_running)
     );
