@@ -85,7 +85,7 @@ module congestion_manager #(
         end
         else begin
             // todo: set sram only flag
-            sram_only_flags[0] <= #TCQ 1;
+            // sram_only_flags[0] <= #TCQ 1;
         end
     end
 
@@ -347,7 +347,7 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = free_sram_cells_reg >> 1;
+    wire [SRAM_ADDR_WIDTH:0] evict_th = 128 << 10; // 128KB
 
     // debug
     assign d_drop_th = drop_th;
@@ -411,9 +411,9 @@ module congestion_manager #(
                     //     end
                     // end
                 end
-                else begin
+                else if (voq_state_reg[i] == CONGEST) begin
                     // congest -> stable
-                    if (voq_len_reg[i] < STOP_EVICT_TH * PD_CELL_NUM) begin
+                    if (voq_len_reg[i] <= evict_th) begin
                         voq_state_reg[i] <= #TCQ STABLE;
                     end
                 end
