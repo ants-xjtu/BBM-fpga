@@ -83,7 +83,7 @@ set trace_port_4 true
 set trace_port_5 true
 set trace_port_6 true
 set trace_port_7 true
-set trace_debug true
+set trace_debug false
 set trace_default false
 set trace_buffer true
 
@@ -241,7 +241,7 @@ if {$trace_admin} {
 
 # trace tm stats
 if {$trace_tm} {
-    for {set a 10} {$a < 11} {incr a} {
+    for {set a 6} {$a < 11} {incr a} {
         # Program and Refresh
         current_hw_device [lindex [get_hw_devices] 0]
         refresh_hw_device -update_hw_probes false [lindex [get_hw_devices] 0]
