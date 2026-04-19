@@ -37,7 +37,8 @@ module buffer_location #(
     // congestion manager
     input admission_grant_map [0:PORT_NUM-1],
     input voq_state [0:PORT_NUM-1],
-    input [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
+    input [RANK_WIDTH-1:0] step [0:PORT_NUM-1],
+    input [RANK_WIDTH-1:0] min_rank,
     input [RANK_WIDTH-1:0] median_rank,
     output reg [RANK_WIDTH-1:0] current_rank,
     // wbuffer
@@ -74,7 +75,7 @@ module buffer_location #(
     assign cell_port = port_in_reg;
 
     wire prev_decision;
-    assign prev_decision = ~(voq_state[port_in_reg] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || current_rank < median_rank) && wbuffer_usage < (1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1);
+    assign prev_decision = ~(voq_state[port_in_reg] && (wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1)) || current_rank < median_rank) && wbuffer_usage < (1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1 && (|step[port_in_reg]));
     // decision = 0 -> dram_write_en
     reg decision;
 
@@ -141,6 +142,8 @@ module buffer_location #(
         endcase
     end
 
+    reg [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
+
     integer i;
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -151,6 +154,9 @@ module buffer_location #(
             running <= #TCQ 0;
             decision <= #TCQ 0;
             current_rank <= #TCQ 0;
+            for (i = 0; i < PORT_NUM; i++) begin
+                rank[i] <= #TCQ 0;
+            end
         end
         else begin
             running <= #TCQ 1;
@@ -163,7 +169,7 @@ module buffer_location #(
                         state <= #TCQ PD_JUDGE;
                         cnt <= # TCQ 1;
                         next_pkt <= #TCQ 0;
-                        current_rank <= rank[port_in];
+                        current_rank <= (rank[port_in] > min_rank ? rank[port_in] : min_rank);
                     end
                     else begin
                         next_pkt <= #TCQ 1;
@@ -180,6 +186,10 @@ module buffer_location #(
                     end
 
                     decision <= prev_decision;
+
+                    if (~prev_decision) begin
+                        rank[port_in_reg] <= (rank[port_in_reg] > min_rank ? rank[port_in_reg] : min_rank) + step[port_in_reg];
+                    end
                 end
                 PD_ENQ: begin
                     cnt <= #TCQ cnt + 1;
@@ -198,6 +208,7 @@ module buffer_location #(
                         cnt <= # TCQ 1;
                         state <= #TCQ PD_JUDGE;
                         next_pkt <= #TCQ 0;
+                        current_rank <= (rank[port_in] > min_rank ? rank[port_in] : min_rank);
                     end
                     else begin
                         cnt <= #TCQ 0;
@@ -219,7 +230,7 @@ module buffer_location #(
                         cnt <= # TCQ 1;
                         state <= #TCQ PD_JUDGE;
                         next_pkt <= #TCQ 0;
-                        current_rank <= rank[port_in];
+                        current_rank <= (rank[port_in] > min_rank ? rank[port_in] : min_rank);
                     end
                     else begin
                         cnt <= #TCQ 0;

@@ -216,7 +216,7 @@ module buffer_manager #(
     wire [CELL_DATA_WIDTH-1:0] cell_write;
     wire [PORT_WIDTH-1:0] cell_port;
 
-    wire [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
+    wire [RANK_WIDTH-1:0] step [0:PORT_NUM-1];
     wire [RANK_WIDTH-1:0] min_rank;
     wire [RANK_WIDTH-1:0] median_rank;
     wire [RANK_WIDTH-1:0] current_rank;
@@ -259,7 +259,8 @@ module buffer_manager #(
         // congestion manager
         .admission_grant_map(admission_grant_map),
         .voq_state(voq_state),
-        .rank(rank),
+        .step(step),
+        .min_rank(min_rank),
         .median_rank(median_rank),
         .current_rank(current_rank),
         // wbuffer
@@ -508,8 +509,7 @@ module buffer_manager #(
         // pd drop
         .pkt_drop(pkt_drop),
         // current rank
-        .rank(rank),
-        .min_rank(min_rank),
+        .step(step),
         // start signal
         .running(congestion_manager_running)
     );
