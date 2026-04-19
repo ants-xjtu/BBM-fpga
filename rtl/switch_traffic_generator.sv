@@ -52,8 +52,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(0),
-        .ON(250),
-        .OFF(250)
+        .ON(160),
+        .OFF(160)
     ) input_port_i_0 (
         // clock and reset
         .clk(clk),
@@ -74,8 +74,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(1),
-        .ON(250),
-        .OFF(250)
+        .ON(160),
+        .OFF(160)
     ) input_port_i_1 (
         // clock and reset
         .clk(clk),
@@ -96,8 +96,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(2),
-        .ON(250),
-        .OFF(250)
+        .ON(160),
+        .OFF(160)
     ) input_port_i_2 (
         // clock and reset
         .clk(clk),
@@ -115,11 +115,11 @@ module switch_traffic_generator #(
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
+        .PORT_RATE("200G"),
+        .TYPE("ON-OFF"),
         .DEST_PORT(3),
-        .ON(),
-        .OFF()
+        .ON(160),
+        .OFF(160)
     ) input_port_i_3 (
         // clock and reset
         .clk(clk),
