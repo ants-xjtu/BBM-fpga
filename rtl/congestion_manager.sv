@@ -565,7 +565,7 @@ module congestion_manager #(
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
                 if ((mu[i] + lambda[i]) < thes) begin
-                    if (sram_write_en_reg[i] || dram_read_en_reg[i]) begin
+                    if (sram_write_en_reg[i] || dram_write_en_reg[i]) begin
                         lambda[i] <= lambda[i] + 1;
                     end
                     if (sram_read_en_reg[i] || dram_read_en_reg[i]) begin
