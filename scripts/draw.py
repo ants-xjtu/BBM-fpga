@@ -134,6 +134,7 @@ def plot_from_csv(csv_file, x_column, y_columns, title, xlabel, ylabel, output_f
     ax.legend(title='Sensors') # 显示图例
     plt.xticks(rotation=45, ha="right") # 旋转X轴刻度标签，防止重叠
     plt.tight_layout() # 自动调整布局，防止标签被截断
+    plt.ylim(bottom = 0);
 
     # --- 4. 设置坐标轴范围 ---
     if xlim is not None:
