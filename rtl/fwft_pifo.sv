@@ -1,7 +1,7 @@
 module fwft_pifo #(
     parameter DATA_WIDTH = 8,
     parameter DEPTH = 8,
-    parameter BATCH = 1,
+    parameter BATCH = 16,
     parameter RANK_WIDTH = 16
 )(
     output d_pop,
@@ -35,7 +35,6 @@ module fwft_pifo #(
         end
     end
 
-    wire wdata_rd;
     wire pop;
     wire pop_valid;
     wire [BITDATA-1 : 0] pop_data;
@@ -55,29 +54,11 @@ module fwft_pifo #(
         .rst_n(rst_n),
         .wdata({pop_data, pop_rank}),
         .wdata_valid(pop_valid),
-        .wdata_rd(wdata_rd),
+        .wdata_rd(pop),
         .rdata({rdata, rrank}),
         .rdata_valid(rdata_valid),
         .rdata_rd(rdata_rd)
     );
-    
-    reg [2:0] pop_interval_cnt;
-
-    always @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            pop_interval_cnt <= 3'd0;
-        end else begin
-            if (pop_interval_cnt == 3'd1) begin
-                if (wdata_rd) begin
-                    pop_interval_cnt <= 3'd0;
-                end
-            end else begin
-                pop_interval_cnt <= pop_interval_cnt + 1;
-            end
-        end
-    end
-    
-    assign pop = (pop_interval_cnt == 3'd1) && wdata_rd;
 
     pifo #(
         .NUMPIFO(NUMPIFO),
