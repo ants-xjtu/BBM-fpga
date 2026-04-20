@@ -64,8 +64,7 @@ module congestion_manager #(
     input [PORT_WIDTH-1:0] admission_port,
     output reg admission_grant_map [0:PORT_NUM-1],
     // current rank
-    output reg [RANK_WIDTH-1:0] rank [0:PORT_NUM-1],
-    input [RANK_WIDTH-1:0] min_rank,
+    output reg [RANK_WIDTH-1:0] step [0:PORT_NUM-1],
     // start signal
     output reg running
 );
@@ -347,7 +346,7 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = 128 << 10; // 128KB
+    wire [SRAM_ADDR_WIDTH:0] evict_th = 256;
 
     // debug
     assign d_drop_th = drop_th;
@@ -400,7 +399,7 @@ module congestion_manager #(
             for(i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
                     // stable -> congest
-                    if (sram_voq_len[i] > evict_th) begin
+                    if (voq_len_reg[i] > evict_th) begin
                         // DT, alpha = 1
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
@@ -538,7 +537,6 @@ module congestion_manager #(
     reg [RANK_WIDTH-1:0] lambda [0:PORT_NUM-1];
     reg [RANK_WIDTH-1:0] mu [0:PORT_NUM-1];
 
-    reg [RANK_WIDTH-1:0] step [0:PORT_NUM-1];
     wire [7:0] bram_douta [0:PORT_NUM-1];
 
     generate
@@ -559,13 +557,13 @@ module congestion_manager #(
             for (i = 0; i < PORT_NUM; i++) begin
                 lambda[i] <= 0;
                 mu[i] <= 0;
-                rank[i] <= 0;
+                step[i] <= 0;
             end
         end
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
                 if ((mu[i] + lambda[i]) < thes) begin
-                    if (sram_write_en_reg[i] || dram_read_en_reg[i]) begin
+                    if (sram_write_en_reg[i] || dram_write_en_reg[i]) begin
                         lambda[i] <= lambda[i] + 1;
                     end
                     if (sram_read_en_reg[i] || dram_read_en_reg[i]) begin
@@ -576,13 +574,11 @@ module congestion_manager #(
                     mu[i] <= 0;
                     lambda[i] <= 0;
                     if(lambda[i] <= mu[i]) begin
-                        step[i] = 0;
+                        step[i] <= 0;
                     end
                     else begin
-                        step[i] = bram_douta[i];
+                        step[i] <= bram_douta[i];
                     end
-
-                    rank[i] <= (rank[i] > min_rank ? rank[i] : min_rank) + step[i];
                 end
             end
         end
