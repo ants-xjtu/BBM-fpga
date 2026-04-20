@@ -9,7 +9,8 @@ module buffer_location #(
     parameter TCQ = 1,
     parameter RANK_WIDTH = 16,
     parameter WBUFFER_ADDR_WIDTH = 6,
-    parameter PD_CELL_NUM = 3
+    parameter PD_CELL_NUM = 3,
+    parameter VOQ_DEPTH_WIDTH = 15
 )(
     input clk,
     input rst_n,
@@ -37,6 +38,7 @@ module buffer_location #(
     // congestion manager
     input admission_grant_map [0:PORT_NUM-1],
     input voq_state [0:PORT_NUM-1],
+    input [VOQ_DEPTH_WIDTH-1:0] voq_len [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] step [0:PORT_NUM-1],
     input [RANK_WIDTH-1:0] min_rank,
     input [RANK_WIDTH-1:0] median_rank,
@@ -161,6 +163,13 @@ module buffer_location #(
         else begin
             running <= #TCQ 1;
             cell_rd <= #TCQ 1;
+
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (voq_len[i] == 0) begin
+                    rank[i] <= #TCQ 0;
+                end
+            end
+
             case (state)
                 IDLE: begin
                     if (pkt_valid) begin

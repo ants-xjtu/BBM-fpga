@@ -83,7 +83,7 @@ set trace_port_4 true
 set trace_port_5 true
 set trace_port_6 true
 set trace_port_7 true
-set trace_debug true
+set trace_debug false
 set trace_default false
 set trace_buffer true
 
