@@ -45,7 +45,7 @@ echo "plot port 0 throughput..."
 python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -x "time" \
     -y "port_0" \
-    -t "port throughtput vs time" \
+    -t "port 0 throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
     -o "${res_dir}/port_0_throughput.png"
