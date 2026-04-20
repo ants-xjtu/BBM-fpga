@@ -67,7 +67,7 @@ module fwft_pifo #(
         if (!rst_n) begin
             pop_interval_cnt <= 3'd0;
         end else begin
-            if (pop_interval_cnt == 3'd3) begin
+            if (pop_interval_cnt == 3'd1) begin
                 if (wdata_rd) begin
                     pop_interval_cnt <= 3'd0;
                 end
@@ -77,7 +77,7 @@ module fwft_pifo #(
         end
     end
     
-    assign pop = (pop_interval_cnt == 3'd3) && wdata_rd;
+    assign pop = (pop_interval_cnt == 3'd1) && wdata_rd;
 
     pifo #(
         .NUMPIFO(NUMPIFO),
