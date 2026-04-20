@@ -30,7 +30,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_0
-    title: dram voq length vs time
+    title: voq 0 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -39,7 +39,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_1
-    title: dram voq length vs time
+    title: voq 1 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -48,7 +48,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_2
-    title: dram voq length vs time
+    title: voq 2 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -57,7 +57,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_3
-    title: dram voq length vs time
+    title: voq 3 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -66,7 +66,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_4
-    title: dram voq length vs time
+    title: voq 4 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -75,7 +75,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_5
-    title: dram voq length vs time
+    title: voq 5 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -84,7 +84,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_6
-    title: dram voq length vs time
+    title: voq 6 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -93,7 +93,7 @@ targets:
     csv: dram_voq_len.csv
     x: Sample in Buffer
     y: dram_voq_len_7
-    title: dram voq length vs time
+    title: voq 7 length(dram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -111,7 +111,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_0
-    title: dropped pkts vs time
+    title: voq 0 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -120,7 +120,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_1
-    title: dropped pkts vs time
+    title: voq 1 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -129,7 +129,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_2
-    title: dropped pkts vs time
+    title: voq 2 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -138,7 +138,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_3
-    title: dropped pkts vs time
+    title: voq 3 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -147,7 +147,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_4
-    title: dropped pkts vs time
+    title: voq 4 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -156,7 +156,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_5
-    title: dropped pkts vs time
+    title: voq 5 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -165,7 +165,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_6
-    title: dropped pkts vs time
+    title: voq 6 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -174,7 +174,7 @@ targets:
     csv: dropped_pkts.csv
     x: Sample in Buffer
     y: dropped_pkt_7
-    title: dropped pkts vs time
+    title: voq 7 dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -273,7 +273,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_0
-    title: sram voq length vs time
+    title: voq 0 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -282,7 +282,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_1
-    title: sram voq length vs time
+    title: voq 1 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -291,7 +291,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_2
-    title: sram voq length vs time
+    title: voq 2 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -300,7 +300,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_3
-    title: sram voq length vs time
+    title: voq 3 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -309,7 +309,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_4
-    title: sram voq length vs time
+    title: voq 4 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -318,7 +318,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_5
-    title: sram voq length vs time
+    title: voq 5 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -327,7 +327,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_6
-    title: sram voq length vs time
+    title: voq 6 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -336,7 +336,7 @@ targets:
     csv: sram_voq_len.csv
     x: Sample in Buffer
     y: sram_voq_len_7
-    title: sram voq length vs time
+    title: voq 7 length(sram) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -372,7 +372,7 @@ targets:
     csv: tm_dropped_pkts.csv
     x: Sample in Buffer
     y: total_dropped_pkt
-    title: global pkt stats vs time
+    title: tm total dropped packets vs time
     xlabel: clks
     ylabel: num of packets
     read_csv_kwargs: {}
@@ -381,7 +381,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_0
-    title: voq length vs time
+    title: voq 0 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -390,7 +390,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_1
-    title: voq length vs time
+    title: voq 1 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -399,7 +399,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_2
-    title: voq length vs time
+    title: voq 2 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -408,7 +408,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_3
-    title: voq length vs time
+    title: voq 3 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -417,7 +417,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_4
-    title: voq length vs time
+    title: voq 4 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -426,7 +426,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_5
-    title: voq length vs time
+    title: voq 5 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -435,7 +435,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_6
-    title: voq length vs time
+    title: voq 6 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
@@ -444,7 +444,7 @@ targets:
     csv: voq_len.csv
     x: Sample in Buffer
     y: voq_len_7
-    title: voq length vs time
+    title: voq 7 length(total) vs time
     xlabel: clks
     ylabel: num of cells
     read_csv_kwargs: {}
