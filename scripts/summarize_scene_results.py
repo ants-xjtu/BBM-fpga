@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor, as_completed
+import multiprocessing
 import os
 import tempfile
 from dataclasses import dataclass, field
@@ -544,6 +546,26 @@ def summarize_scene(scene_dir: Path, targets: list[TargetSpec], formats: list[st
     return success_count, skipped_count
 
 
+def summarize_scene_job(
+    scene_dir_str: str,
+    targets: list[TargetSpec],
+    formats: list[str],
+) -> tuple[str, int, int, int]:
+    scene_dir = Path(scene_dir_str)
+    algorithms = algorithm_directories(scene_dir)
+    success_count, skipped_count = summarize_scene(scene_dir, targets, formats)
+    return scene_dir.name, len(algorithms), success_count, skipped_count
+
+
+def resolve_jobs(scene_count: int, requested_jobs: int | None) -> int:
+    if scene_count <= 1:
+        return 1
+    if requested_jobs is not None:
+        return max(1, min(requested_jobs, scene_count))
+    cpu_count = os.cpu_count() or 1
+    return max(1, min(cpu_count, scene_count))
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Summarize per-scene experiment results across algorithms.",
@@ -572,6 +594,11 @@ def parse_args() -> argparse.Namespace:
         default=list(DEFAULT_FORMATS),
         help="Output figure formats (default: png pdf).",
     )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        help="Number of scenes to process in parallel. Default: min(scene count, CPU count).",
+    )
     return parser.parse_args()
 
 
@@ -586,20 +613,43 @@ def main() -> int:
     target_file = Path(args.targets).resolve() if args.targets else DEFAULT_TARGETS_PATH.resolve()
     targets = load_targets_from_yaml(target_file)
     print(f"[info] using target config '{target_file}' with {len(targets)} targets")
+    jobs = resolve_jobs(len(scenes), args.jobs)
 
     processed_scenes = 0
     generated_targets = 0
 
-    for scene_dir in scenes:
-        algorithms = algorithm_directories(scene_dir)
-        print(f"[info] processing scene '{scene_dir.name}' with {len(algorithms)} algorithms and {len(targets)} targets")
-        success_count, skipped_count = summarize_scene(scene_dir, targets, list(args.formats))
-        print(
-            f"[info] scene '{scene_dir.name}' completed: "
-            f"{success_count} targets generated, {skipped_count} targets skipped"
-        )
-        processed_scenes += 1
-        generated_targets += success_count
+    if jobs == 1:
+        for scene_dir in scenes:
+            algorithms = algorithm_directories(scene_dir)
+            print(
+                f"[info] processing scene '{scene_dir.name}' "
+                f"with {len(algorithms)} algorithms and {len(targets)} targets"
+            )
+            success_count, skipped_count = summarize_scene(scene_dir, targets, list(args.formats))
+            print(
+                f"[info] scene '{scene_dir.name}' completed: "
+                f"{success_count} targets generated, {skipped_count} targets skipped"
+            )
+            processed_scenes += 1
+            generated_targets += success_count
+    else:
+        print(f"[info] processing {len(scenes)} scenes in parallel with {jobs} workers")
+        mp_context = multiprocessing.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=jobs, mp_context=mp_context) as executor:
+            future_to_scene = {
+                executor.submit(summarize_scene_job, str(scene_dir), targets, list(args.formats)): scene_dir
+                for scene_dir in scenes
+            }
+            for future in as_completed(future_to_scene):
+                scene_dir = future_to_scene[future]
+                scene_name, algorithm_count, success_count, skipped_count = future.result()
+                print(
+                    f"[info] scene '{scene_name}' completed: "
+                    f"{success_count} targets generated, {skipped_count} targets skipped "
+                    f"across {algorithm_count} algorithms"
+                )
+                processed_scenes += 1
+                generated_targets += success_count
 
     if processed_scenes == 0:
         warn("no scenes were processed")
