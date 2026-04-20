@@ -1,0 +1,468 @@
+targets:
+  - name: dram_buffer_usage
+    csv: dram_buffer_usage.csv
+    x: Sample in Buffer
+    y: dram_usage
+    title: dram buffer usage vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_read_throughput
+    csv: dram_read_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: dram read throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: dram_total_throughput
+    csv: dram_total_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: dram total throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_0
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_0
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_1
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_1
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_2
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_2
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_3
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_3
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_4
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_4
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_5
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_5
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_6
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_6
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_voq_len_port_7
+    csv: dram_voq_len.csv
+    x: Sample in Buffer
+    y: dram_voq_len_7
+    title: dram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: dram_write_throughput
+    csv: dram_write_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: dram write throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_0
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_0
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_1
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_1
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_2
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_2
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_3
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_3
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_4
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_4
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_5
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_5
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_6
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_6
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: dropped_pkts_port_7
+    csv: dropped_pkts.csv
+    x: Sample in Buffer
+    y: dropped_pkt_7
+    title: dropped pkts vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: port_0_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_0
+    title: port 0 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_1_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_1
+    title: port 1 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_2_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_2
+    title: port 2 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_3_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_3
+    title: port 3 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_4_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_4
+    title: port 4 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_5_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_5
+    title: port 5 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_6_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_6
+    title: port 6 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: port_7_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_7
+    title: port 7 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: sram_buffer_usage
+    csv: sram_buffer_usage.csv
+    x: Sample in Buffer
+    y: sram_usage
+    title: sram buffer usage vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_read_throughput
+    csv: sram_read_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: sram read throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_0
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_0
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_1
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_1
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_2
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_2
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_3
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_3
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_4
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_4
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_5
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_5
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_6
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_6
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_voq_len_port_7
+    csv: sram_voq_len.csv
+    x: Sample in Buffer
+    y: sram_voq_len_7
+    title: sram voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: sram_write_throughput
+    csv: sram_write_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: sram write throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: tm_dram_read_throughput
+    csv: tm_dram_read_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: tm dram read throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: tm_dram_write_throughput
+    csv: tm_dram_write_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: tm dram write throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: tm_dropped_pkts
+    csv: tm_dropped_pkts.csv
+    x: Sample in Buffer
+    y: total_dropped_pkt
+    title: global pkt stats vs time
+    xlabel: clks
+    ylabel: num of packets
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_0
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_0
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_1
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_1
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_2
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_2
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_3
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_3
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_4
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_4
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_5
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_5
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_6
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_6
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: voq_len_port_7
+    csv: voq_len.csv
+    x: Sample in Buffer
+    y: voq_len_7
+    title: voq length vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: wbuffer_read_throughput
+    csv: wbuffer_read_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: wbuffer read throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: wbuffer_usage
+    csv: wbuffer_usage.csv
+    x: Sample in Buffer
+    y: wbuffer_usage
+    title: write buffer usage vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
