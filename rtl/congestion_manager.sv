@@ -82,6 +82,7 @@ module congestion_manager #(
         else begin
             // todo: set sram only flag
             sram_only_flags[0] <= #TCQ 1;
+            sram_only_flags[1] <= #TCQ 1;
         end
     end
 
