@@ -27,4 +27,5 @@ AGENTS.md
 .codex
 *.vcd
 *xsim*
+*bits
 
