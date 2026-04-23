@@ -346,7 +346,7 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = 256;
+    wire [SRAM_ADDR_WIDTH:0] evict_th = 64;
 
     // debug
     assign d_drop_th = drop_th;
