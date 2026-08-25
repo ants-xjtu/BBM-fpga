@@ -346,7 +346,25 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = 64;
+    wire [SRAM_ADDR_WIDTH:0] evict_th = 256;
+
+    // Shared proactive DT evict table. Each entry stores the right-shift
+    // amount used to apply alpha to the current number of free SRAM cells:
+    // 0 -> alpha = 1, 1 -> alpha = 1/2, 2 -> alpha = 1/4.
+    (* rom_style = "distributed" *) reg [1:0] dt_evict_th_table [0:255];
+    integer dt_table_idx;
+
+    initial begin
+        for (dt_table_idx = 0; dt_table_idx < 256; dt_table_idx = dt_table_idx + 1) begin
+            dt_evict_th_table[dt_table_idx] = 2'd0;
+        end
+        for (dt_table_idx = 16; dt_table_idx < 32; dt_table_idx = dt_table_idx + 1) begin
+            dt_evict_th_table[dt_table_idx] = 2'd2;
+        end
+        for (dt_table_idx = 32; dt_table_idx < 96; dt_table_idx = dt_table_idx + 1) begin
+            dt_evict_th_table[dt_table_idx] = 2'd1;
+        end
+    end
 
     // debug
     assign d_drop_th = drop_th;
@@ -399,16 +417,11 @@ module congestion_manager #(
             for(i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
                     // stable -> congest
-                    if (voq_len_reg[i] > evict_th) begin
-                        // DT, alpha = 1
+                    if (voq_len_reg[i] > evict_th &&
+                        sram_voq_len_reg[i] >
+                            (free_sram_cells_reg >> dt_evict_th_table[step[i][7:0]])) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
-                    // else begin
-                    //     if ((|voq_state_reg_flat) && sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > evict_th) begin
-                    //         // near threshold
-                    //         voq_state_reg[i] <= #TCQ CONGEST;
-                    //     end
-                    // end
                 end
                 else if (voq_state_reg[i] == CONGEST) begin
                     // congest -> stable
@@ -537,20 +550,15 @@ module congestion_manager #(
     reg [RANK_WIDTH-1:0] lambda [0:PORT_NUM-1];
     reg [RANK_WIDTH-1:0] mu [0:PORT_NUM-1];
 
-    wire [7:0] bram_douta [0:PORT_NUM-1];
+    // Shared BBM step lookup table. Address 0 handles lambda <= mu, while
+    // addresses 1 through 127 directly represent lambda - mu.
+    (* rom_style = "distributed" *) reg [7:0] step_lut [0:127];
 
-    generate
-        for (kk = 0; kk < PORT_NUM; kk = kk + 1) begin
-            integer_inverse_table u_bram (
-                .clka(clk),
-                .wea(1'b0),
-                .addra(lambda[kk] - mu[kk]),
-                .douta(bram_douta[kk])
-            );
-        end
-    endgenerate
+    initial begin
+        $readmemh("bbm_step.mem", step_lut);
+    end
 
-    localparam thes = 1 << 8;
+    localparam thes = 127;
 
     always @(posedge clk) begin
         if(~rst_n) begin
@@ -571,14 +579,17 @@ module congestion_manager #(
                     end
                 end
                 else begin
-                    mu[i] <= 0;
-                    lambda[i] <= 0;
-                    if(lambda[i] <= mu[i]) begin
-                        step[i] <= 0;
+                    if (lambda[i] <= mu[i]) begin
+                        step[i] <= #TCQ step_lut[0];
                     end
                     else begin
-                        step[i] <= bram_douta[i];
+                        step[i] <= #TCQ step_lut[lambda[i] - mu[i]];
                     end
+
+                    // Events observed while updating step start the next
+                    // measurement window instead of being discarded.
+                    lambda[i] <= #TCQ (sram_write_en_reg[i] || dram_write_en_reg[i]);
+                    mu[i] <= #TCQ (sram_read_en_reg[i] || dram_read_en_reg[i]);
                 end
             end
         end
