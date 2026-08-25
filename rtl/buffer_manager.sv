@@ -230,7 +230,8 @@ module buffer_manager #(
         .TCQ(TCQ),
         .RANK_WIDTH(RANK_WIDTH),
         .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM)
+        .PD_CELL_NUM(PD_CELL_NUM),
+        .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH)
     ) buffer_location_i (
         // clock and reset
         .clk(clk),
@@ -263,6 +264,7 @@ module buffer_manager #(
         .min_rank(min_rank),
         .median_rank(median_rank),
         .current_rank(current_rank),
+        .voq_len(voq_len),
         // wbuffer
         .wbuffer_usage(wbuffer_usage)
     );
