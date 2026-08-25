@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import math
 import multiprocessing
 import os
 import tempfile
@@ -32,6 +33,7 @@ STYLE_PATH = SCRIPT_DIR / "monorepo_paper.mplstyle"
 DEFAULT_TARGETS_PATH = SCRIPT_DIR / "summary_targets.default.yaml"
 SUMMARY_DIR_NAME = "summary"
 DEFAULT_FORMATS = ("png", "pdf")
+SAMPLE_PERIOD_US = 0.0025
 MAJOR_GRID_STYLE = (0, (0.5, 1.5))
 MINOR_GRID_STYLE = (0, (0.5, 1.5))
 
@@ -235,12 +237,124 @@ def scene_directories(res_root: Path, selected_scenes: list[str] | None) -> list
     return scenes
 
 
-def algorithm_directories(scene_dir: Path) -> list[Path]:
-    return [
-        path
-        for path in sorted(scene_dir.iterdir())
-        if path.is_dir() and not is_hidden_or_summary(path)
+def parse_scene_algorithm_specs(
+    specs: list[str] | None,
+) -> dict[str, list[str]] | None:
+    if not specs:
+        return None
+
+    scene_algorithms: dict[str, list[str]] = {}
+    for spec in specs:
+        scene_name, separator, algorithm_csv = spec.partition("=")
+        scene_name = scene_name.strip()
+        algorithms = [name.strip() for name in algorithm_csv.split(",")]
+
+        if (
+            not separator
+            or not scene_name
+            or Path(scene_name).is_absolute()
+            or len(Path(scene_name).parts) != 1
+            or scene_name == SUMMARY_DIR_NAME
+            or scene_name.startswith(".")
+            or not algorithms
+            or any(not name for name in algorithms)
+        ):
+            raise ValueError(
+                "algorithm selections must use "
+                "SCENE=ALGORITHM[,ALGORITHM...] with direct subdirectory names: "
+                f"{spec!r}"
+            )
+        if scene_name in scene_algorithms:
+            raise ValueError(f"duplicate algorithm selection for scene: {scene_name!r}")
+
+        scene_algorithms[scene_name] = algorithms
+
+    return scene_algorithms
+
+
+def parse_scene_cutoff_specs(
+    specs: list[str] | None,
+) -> dict[str, float] | None:
+    if not specs:
+        return None
+
+    scene_cutoff_times: dict[str, float] = {}
+    for spec in specs:
+        scene_name, separator, cutoff_text = spec.partition("=")
+        scene_name = scene_name.strip()
+        cutoff_text = cutoff_text.strip()
+
+        if (
+            not separator
+            or not scene_name
+            or Path(scene_name).is_absolute()
+            or len(Path(scene_name).parts) != 1
+            or scene_name == SUMMARY_DIR_NAME
+            or scene_name.startswith(".")
+            or not cutoff_text
+        ):
+            raise ValueError(
+                "cutoff times must use SCENE=TIME with a direct scene name: "
+                f"{spec!r}"
+            )
+        if scene_name in scene_cutoff_times:
+            raise ValueError(f"duplicate cutoff time for scene: {scene_name!r}")
+
+        try:
+            cutoff_time = float(cutoff_text)
+        except ValueError as exc:
+            raise ValueError(f"invalid cutoff time for scene {scene_name!r}: {cutoff_text!r}") from exc
+        if not math.isfinite(cutoff_time) or cutoff_time <= 0:
+            raise ValueError(
+                f"cutoff time for scene {scene_name!r} must be a positive finite number"
+            )
+
+        scene_cutoff_times[scene_name] = cutoff_time
+
+    return scene_cutoff_times
+
+
+def algorithm_directories(
+    scene_dir: Path,
+    selected_algorithms: list[str] | None = None,
+) -> list[Path]:
+    if not selected_algorithms:
+        return [
+            path
+            for path in sorted(scene_dir.iterdir())
+            if path.is_dir() and not is_hidden_or_summary(path)
+        ]
+
+    invalid_names = [
+        name
+        for name in selected_algorithms
+        if Path(name).is_absolute()
+        or len(Path(name).parts) != 1
+        or name in ("", ".", "..", SUMMARY_DIR_NAME)
+        or name.startswith(".")
     ]
+    if invalid_names:
+        names = ", ".join(repr(name) for name in invalid_names)
+        raise ValueError(
+            f"algorithm names must be direct, non-hidden subdirectory names: {names}"
+        )
+
+    duplicate_names = [
+        name
+        for index, name in enumerate(selected_algorithms)
+        if name in selected_algorithms[:index]
+    ]
+    if duplicate_names:
+        names = ", ".join(repr(name) for name in duplicate_names)
+        raise ValueError(f"duplicate algorithm names: {names}")
+
+    algorithms = [scene_dir / name for name in selected_algorithms]
+    missing = [path for path in algorithms if not path.is_dir()]
+    if missing:
+        missing_names = ", ".join(str(path) for path in missing)
+        raise FileNotFoundError(f"algorithm directories not found: {missing_names}")
+
+    return algorithms
 
 
 def target_from_png_name(png_name: str) -> TargetSpec | None:
@@ -461,14 +575,39 @@ def merge_target_data(algorithms: list[Path], target: TargetSpec) -> pd.DataFram
     return merged_df
 
 
-def plot_target(merged_df: pd.DataFrame, target: TargetSpec, output_base: Path, formats: list[str]) -> None:
+def plot_target(
+    merged_df: pd.DataFrame,
+    target: TargetSpec,
+    output_base: Path,
+    formats: list[str],
+    cutoff_time: float | None = None,
+    convert_samples_to_us: bool = True,
+) -> None:
     plt.style.use(str(STYLE_PATH))
     fig, ax = plt.subplots(figsize=(11.5, 5.4))
     apply_axis_style(ax)
 
-    x_series = merged_df[target.x]
-    numeric_x = pd.to_numeric(x_series, errors="coerce")
+    plot_df = merged_df
+    x_series = plot_df[target.x]
+    x_scale = (
+        SAMPLE_PERIOD_US
+        if convert_samples_to_us and target.x == "Sample in Buffer"
+        else 1.0
+    )
+    numeric_x = pd.to_numeric(x_series, errors="coerce") * x_scale
     x_is_numeric = numeric_x.notna().sum() == x_series.notna().sum()
+
+    if cutoff_time is not None:
+        if x_is_numeric:
+            plot_df = plot_df.loc[numeric_x <= cutoff_time].copy()
+            x_series = plot_df[target.x]
+            numeric_x = pd.to_numeric(x_series, errors="coerce") * x_scale
+        else:
+            warn(
+                f"target '{target.name}' has a non-numeric x-axis; "
+                "scene cutoff time ignored"
+            )
+
     if x_is_numeric:
         x_values = numeric_x.to_numpy()
     else:
@@ -476,7 +615,7 @@ def plot_target(merged_df: pd.DataFrame, target: TargetSpec, output_base: Path, 
 
     y_columns = [column for column in merged_df.columns if column != target.x]
     target_markers = 12
-    markevery = max(1, len(merged_df) // target_markers) if len(merged_df) else 1
+    markevery = max(1, len(plot_df) // target_markers) if len(plot_df) else 1
 
     for index, column in enumerate(y_columns):
         plot_kwargs = {
@@ -486,18 +625,28 @@ def plot_target(merged_df: pd.DataFrame, target: TargetSpec, output_base: Path, 
             "zorder": 100,
         }
         plot_kwargs.update(MARKER_STYLES[index % len(MARKER_STYLES)])
-        line, = ax.plot(x_values, merged_df[column], **plot_kwargs)
+        line, = ax.plot(x_values, plot_df[column], **plot_kwargs)
         dash_pattern = DASH_STYLES[index % len(DASH_STYLES)]
         if dash_pattern:
             line.set_dashes(dash_pattern)
 
     ax.set_title(target.title)
-    ax.set_xlabel(target.xlabel)
+    if x_is_numeric and (
+        target.x == "time"
+        or (convert_samples_to_us and target.x == "Sample in Buffer")
+    ):
+        ax.set_xlabel("time (us)")
+    else:
+        ax.set_xlabel(target.xlabel)
     ax.set_ylabel(target.ylabel)
     ax.legend(ncols=2 if len(y_columns) > 3 else 1, columnspacing=0.8, handlelength=1.8)
 
     if x_is_numeric:
-        ax.set_xlim(left=min(x_values), right=max(x_values))
+        if cutoff_time is not None:
+            left = min(x_values) if len(x_values) and min(x_values) < cutoff_time else 0.0
+            ax.set_xlim(left=left, right=cutoff_time)
+        elif len(x_values):
+            ax.set_xlim(left=min(x_values), right=max(x_values))
     else:
         ax.set_xticks(list(range(len(x_series))))
         ax.set_xticklabels([str(value) for value in x_series], rotation=45, ha="right")
@@ -519,8 +668,15 @@ def plot_target(merged_df: pd.DataFrame, target: TargetSpec, output_base: Path, 
     plt.close(fig)
 
 
-def summarize_scene(scene_dir: Path, targets: list[TargetSpec], formats: list[str]) -> tuple[int, int]:
-    algorithms = algorithm_directories(scene_dir)
+def summarize_scene(
+    scene_dir: Path,
+    targets: list[TargetSpec],
+    formats: list[str],
+    selected_algorithms: list[str] | None = None,
+    cutoff_time: float | None = None,
+    convert_samples_to_us: bool = True,
+) -> tuple[int, int]:
+    algorithms = algorithm_directories(scene_dir, selected_algorithms)
     if not algorithms:
         warn(f"scene '{scene_dir.name}' has no algorithm directories, skipped")
         return 0, 0
@@ -540,7 +696,14 @@ def summarize_scene(scene_dir: Path, targets: list[TargetSpec], formats: list[st
 
         output_base = summary_dir / target.name
         merged_df.to_csv(output_base.with_suffix(".csv"), index=False)
-        plot_target(merged_df, target, output_base, formats)
+        plot_target(
+            merged_df,
+            target,
+            output_base,
+            formats,
+            cutoff_time,
+            convert_samples_to_us,
+        )
         success_count += 1
 
     return success_count, skipped_count
@@ -550,10 +713,20 @@ def summarize_scene_job(
     scene_dir_str: str,
     targets: list[TargetSpec],
     formats: list[str],
+    selected_algorithms: list[str] | None,
+    cutoff_time: float | None,
+    convert_samples_to_us: bool,
 ) -> tuple[str, int, int, int]:
     scene_dir = Path(scene_dir_str)
-    algorithms = algorithm_directories(scene_dir)
-    success_count, skipped_count = summarize_scene(scene_dir, targets, formats)
+    algorithms = algorithm_directories(scene_dir, selected_algorithms)
+    success_count, skipped_count = summarize_scene(
+        scene_dir,
+        targets,
+        formats,
+        selected_algorithms,
+        cutoff_time,
+        convert_samples_to_us,
+    )
     return scene_dir.name, len(algorithms), success_count, skipped_count
 
 
@@ -579,6 +752,38 @@ def parse_args() -> argparse.Namespace:
         "--scene",
         nargs="+",
         help="Specific scene names to process. Default: process all scenes under res root.",
+    )
+    parser.add_argument(
+        "--algorithms",
+        nargs="+",
+        metavar="SCENE=ALGORITHM,...",
+        help=(
+            "Per-scene algorithm subdirectory names, in plot order; for example, "
+            "motivation_1=bbm,dt motivation_2=bbm,large_dram. "
+            "When --scene is omitted, process only the scenes listed here. "
+            "Default: use all algorithm subdirectories in each selected scene."
+        ),
+    )
+    parser.add_argument(
+        "--cutoff-times",
+        nargs="+",
+        metavar="SCENE=TIME",
+        help=(
+            "Per-scene positive x-axis cutoff; for example, motivation_1=500 "
+            "motivation_2=1200. The unit is microseconds for time axes and converted "
+            "sample axes, or raw samples when sample conversion is disabled. Data "
+            "beyond the cutoff is excluded from figures, while summary CSV files "
+            "remain complete."
+        ),
+    )
+    parser.add_argument(
+        "--convert-samples-to-us",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help=(
+            "Convert 'Sample in Buffer' x-axis values using 1 sample = 2.5 ns "
+            "(default: enabled). Use --no-convert-samples-to-us to keep raw samples."
+        ),
     )
     parser.add_argument(
         "--targets",
@@ -609,7 +814,40 @@ def main() -> int:
     if not res_root.is_dir():
         raise FileNotFoundError(f"result root not found: {res_root}")
 
-    scenes = scene_directories(res_root, args.scene)
+    scene_algorithms = parse_scene_algorithm_specs(args.algorithms)
+    scene_cutoff_times = parse_scene_cutoff_specs(args.cutoff_times)
+    selected_scene_names = args.scene
+    if selected_scene_names is None:
+        if scene_algorithms:
+            selected_scene_names = list(scene_algorithms)
+        elif scene_cutoff_times:
+            selected_scene_names = list(scene_cutoff_times)
+
+    scenes = scene_directories(res_root, selected_scene_names)
+    if scene_algorithms:
+        selected_scene_set = {scene.name for scene in scenes}
+        missing_selections = [
+            scene.name for scene in scenes if scene.name not in scene_algorithms
+        ]
+        extra_selections = [
+            scene for scene in scene_algorithms if scene not in selected_scene_set
+        ]
+        if missing_selections:
+            names = ", ".join(missing_selections)
+            raise ValueError(f"algorithm selections missing for scenes: {names}")
+        if extra_selections:
+            names = ", ".join(extra_selections)
+            raise ValueError(f"algorithm selections provided for unselected scenes: {names}")
+
+    if scene_cutoff_times:
+        selected_scene_set = {scene.name for scene in scenes}
+        extra_cutoffs = [
+            scene for scene in scene_cutoff_times if scene not in selected_scene_set
+        ]
+        if extra_cutoffs:
+            names = ", ".join(extra_cutoffs)
+            raise ValueError(f"cutoff times provided for unselected scenes: {names}")
+
     target_file = Path(args.targets).resolve() if args.targets else DEFAULT_TARGETS_PATH.resolve()
     targets = load_targets_from_yaml(target_file)
     print(f"[info] using target config '{target_file}' with {len(targets)} targets")
@@ -620,12 +858,25 @@ def main() -> int:
 
     if jobs == 1:
         for scene_dir in scenes:
-            algorithms = algorithm_directories(scene_dir)
+            selected_algorithms = (
+                scene_algorithms[scene_dir.name] if scene_algorithms else None
+            )
+            cutoff_time = (
+                scene_cutoff_times.get(scene_dir.name) if scene_cutoff_times else None
+            )
+            algorithms = algorithm_directories(scene_dir, selected_algorithms)
             print(
                 f"[info] processing scene '{scene_dir.name}' "
                 f"with {len(algorithms)} algorithms and {len(targets)} targets"
             )
-            success_count, skipped_count = summarize_scene(scene_dir, targets, list(args.formats))
+            success_count, skipped_count = summarize_scene(
+                scene_dir,
+                targets,
+                list(args.formats),
+                selected_algorithms,
+                cutoff_time,
+                args.convert_samples_to_us,
+            )
             print(
                 f"[info] scene '{scene_dir.name}' completed: "
                 f"{success_count} targets generated, {skipped_count} targets skipped"
@@ -637,7 +888,15 @@ def main() -> int:
         mp_context = multiprocessing.get_context("spawn")
         with ProcessPoolExecutor(max_workers=jobs, mp_context=mp_context) as executor:
             future_to_scene = {
-                executor.submit(summarize_scene_job, str(scene_dir), targets, list(args.formats)): scene_dir
+                executor.submit(
+                    summarize_scene_job,
+                    str(scene_dir),
+                    targets,
+                    list(args.formats),
+                    scene_algorithms[scene_dir.name] if scene_algorithms else None,
+                    scene_cutoff_times.get(scene_dir.name) if scene_cutoff_times else None,
+                    args.convert_samples_to_us,
+                ): scene_dir
                 for scene_dir in scenes
             }
             for future in as_completed(future_to_scene):
