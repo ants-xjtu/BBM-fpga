@@ -59,6 +59,8 @@ module congestion_manager_tb(
     wire admission_grant_map [0:PORT_NUM-1];
     // start signal
     wire running;
+    // current BBM rank step
+    wire [15:0] step [0:PORT_NUM-1];
 
     localparam DROP = 0;
     localparam ADMIT = 1;
@@ -118,6 +120,8 @@ module congestion_manager_tb(
         .admission_cell_num(admission_cell_num),
         .admission_port(admission_port),
         .admission_grant_map(admission_grant_map),
+        // current rank step
+        .step(step),
         // start signal
         .running(running)
     );
