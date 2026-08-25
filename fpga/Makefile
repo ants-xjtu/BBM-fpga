@@ -155,6 +155,7 @@ SIM_FILES += sim/split_request_tb.sv
 SIM_FILES += sim/congestion_manager_tb.sv
 SIM_FILES += sim/bbm_step_lut_tb.sv
 SIM_FILES += sim/bbm_dt_evict_table_tb.sv
+SIM_FILES += sim/buffer_location_tb.sv
 SIM_FILES += sim/wbuffer_tb.sv
 SIM_FILES += sim/wr_engine_tb.sv
 SIM_FILES += sim/fwft_fifo_tb.sv
