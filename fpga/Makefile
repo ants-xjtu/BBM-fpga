@@ -35,6 +35,7 @@ FPGA_ARCH = virtexuplus
 # Files for synthesis
 SYN_FILES = rtl/buffer_manager.sv
 SYN_FILES += rtl/congestion_manager.sv
+SYN_FILES += fpga/bbm_step.mem
 SYN_FILES += rtl/dram_bucket_list.sv
 SYN_FILES += rtl/dram_bucket_ref_cnt.sv
 SYN_FILES += rtl/dram_cell_arbitrator.sv
@@ -110,7 +111,6 @@ IP_TCL_FILES += ip/ila_voq_state.tcl
 IP_TCL_FILES += ip/ila_voq_len.tcl
 IP_TCL_FILES += ip/ila_dropped_pkt.tcl
 IP_TCL_FILES += ip/ila_hbm_manager.tcl
-IP_TCL_FILES += ip/integer_inverse_table.tcl
 IP_TCL_FILES += ip/hbm_0.tcl
 IP_TCL_FILES += ip/wbuffer_tag_mem.tcl
 IP_TCL_FILES += ip/dram_bucket_meta_mem.tcl
@@ -153,6 +153,8 @@ SIM_FILES += sim/segmentation_N_1_tb.sv
 SIM_FILES += sim/segmentation_N_4_tb.sv
 SIM_FILES += sim/split_request_tb.sv
 SIM_FILES += sim/congestion_manager_tb.sv
+SIM_FILES += sim/bbm_step_lut_tb.sv
+SIM_FILES += sim/bbm_dt_evict_table_tb.sv
 SIM_FILES += sim/wbuffer_tb.sv
 SIM_FILES += sim/wr_engine_tb.sv
 SIM_FILES += sim/fwft_fifo_tb.sv
@@ -171,6 +173,11 @@ SIM_FILES += sim/pifo_tb.sv
 CONFIG_TCL_FILES = config.tcl
 
 include ../common/vivado.mk
+
+bbm_step.mem: ../scripts/generate_inverse.py
+	python3 ../scripts/generate_inverse.py
+
+create_project.tcl: bbm_step.mem
 
 program: $(FPGA_TOP).bit
 	echo "open_hw_manager" > program.tcl
