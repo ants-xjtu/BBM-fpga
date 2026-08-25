@@ -1,0 +1,27 @@
+targets:
+  - name: port_0_throughput
+    csv: port_throughput.csv
+    x: time
+    y: port_0
+    title: port 0 throughput vs time
+    xlabel: time (us)
+    ylabel: port throughput (Gbps)
+    read_csv_kwargs: {}
+
+  - name: dram_buffer_usage
+    csv: dram_buffer_usage.csv
+    x: Sample in Buffer
+    y: dram_usage
+    title: dram buffer usage vs time
+    xlabel: clks
+    ylabel: num of cells
+    read_csv_kwargs: {}
+
+  - name: tm_dram_read_throughput
+    csv: tm_dram_read_throughput.csv
+    x: time
+    y: throughput_gbps
+    title: tm dram read throughput vs time
+    xlabel: time (us)
+    ylabel: throughput (Gbps)
+    read_csv_kwargs: {}

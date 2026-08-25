@@ -1,0 +1,58 @@
+# Monorepo-inspired paper plotting style, adapted for environments without TeX.
+figure.figsize: 11.5, 5.4
+
+text.usetex: False
+mathtext.fontset: cm
+
+lines.linewidth: 2.2
+lines.markersize: 8
+lines.markeredgewidth: 1.8
+lines.dash_joinstyle: round
+lines.dash_capstyle: round
+lines.solid_joinstyle: round
+lines.solid_capstyle: round
+
+grid.color: 808080
+grid.linestyle: dotted
+grid.linewidth: 1.2
+
+axes.grid: True
+axes.axisbelow: True
+axes.edgecolor: 808080
+axes.linewidth: 1.5
+axes.labelcolor: 505050
+axes.titlesize: 20
+axes.labelsize: 18
+
+xtick.labelsize: 14
+xtick.color: 808080
+xtick.major.size: 6
+xtick.minor.size: 4
+xtick.major.width: 1.5
+xtick.minor.width: 1
+xtick.direction: in
+xtick.minor.visible: True
+
+ytick.labelsize: 14
+ytick.color: 808080
+ytick.major.size: 6
+ytick.minor.size: 4
+ytick.major.width: 1.5
+ytick.minor.width: 1
+ytick.direction: in
+ytick.minor.visible: True
+
+font.family: serif
+font.serif: Times New Roman, Times, Nimbus Roman No9 L, DejaVu Serif
+font.size: 16
+
+legend.loc: best
+legend.fontsize: 13
+legend.fancybox: True
+legend.framealpha: 0.75
+
+hatch.linewidth: 2
+errorbar.capsize: 6
+
+savefig.pad_inches: 0
+savefig.bbox: tight

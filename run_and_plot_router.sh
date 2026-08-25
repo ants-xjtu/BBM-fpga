@@ -389,7 +389,7 @@ echo "plot tm statistics..."
 python  scripts/draw.py -i "${res_dir}/tm_dropped_pkts.csv" \
     -x "Sample in Buffer" \
     -y "total_dropped_pkt" \
-    -t "global_pkt_stats vs time" \
+    -t "tm_dropped_pkts vs time" \
     -xl "clks" \
     -yl "num of packets" \
     -o "${res_dir}/tm_dropped_pkts.png"
