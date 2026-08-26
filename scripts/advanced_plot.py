@@ -77,6 +77,7 @@ def advanced_plotter(plot_specs: List[str], plot_type: str, output_file: str, ti
     plot_kwargs = {'ax': ax}
     if plot_type == 'line':
         plot_kwargs['marker'] = 'o'
+        plot_kwargs['linestyle'] = '-'
     
     # Use pandas' built-in plotting which handles colors and legends automatically
     combined_df.plot(kind=plot_type, **plot_kwargs)
