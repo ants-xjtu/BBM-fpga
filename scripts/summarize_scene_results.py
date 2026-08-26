@@ -24,6 +24,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.path import Path as MplPath
 import pandas as pd
 import yaml
 
@@ -34,6 +35,7 @@ DEFAULT_TARGETS_PATH = SCRIPT_DIR / "summary_targets.default.yaml"
 SUMMARY_DIR_NAME = "summary"
 DEFAULT_FORMATS = ("png", "pdf")
 SAMPLE_PERIOD_US = 0.0025
+FIGURE_PADDING_INCHES = 0.1
 MAJOR_GRID_STYLE = (0, (0.5, 1.5))
 MINOR_GRID_STYLE = (0, (0.5, 1.5))
 
@@ -54,14 +56,6 @@ MARKER_STYLES = (
     {"marker": "+", "markersize": 8, "markerfacecolor": "None"},
     {"marker": "*", "markersize": 8},
 )
-DASH_STYLES = (
-    (),
-    (2, 2),
-    (0.1, 2),
-    (2, 2, 0.1, 2),
-    (2, 2, 0.1, 1.5, 0.1, 2),
-)
-
 PORT_THROUGHPUT_RE = re.compile(r"^port_(\d+)_throughput\.png$")
 SRAM_VOQ_LEN_RE = re.compile(r"^sram_voq_len_port_(\d+)\.png$")
 DRAM_VOQ_LEN_RE = re.compile(r"^dram_voq_len_port_(\d+)\.png$")
@@ -314,6 +308,50 @@ def parse_scene_cutoff_specs(
     return scene_cutoff_times
 
 
+def parse_scene_start_specs(
+    specs: list[str] | None,
+) -> dict[str, float] | None:
+    if not specs:
+        return None
+
+    scene_start_times: dict[str, float] = {}
+    for spec in specs:
+        scene_name, separator, start_text = spec.partition("=")
+        scene_name = scene_name.strip()
+        start_text = start_text.strip()
+
+        if (
+            not separator
+            or not scene_name
+            or Path(scene_name).is_absolute()
+            or len(Path(scene_name).parts) != 1
+            or scene_name == SUMMARY_DIR_NAME
+            or scene_name.startswith(".")
+            or not start_text
+        ):
+            raise ValueError(
+                "start times must use SCENE=TIME with a direct scene name: "
+                f"{spec!r}"
+            )
+        if scene_name in scene_start_times:
+            raise ValueError(f"duplicate start time for scene: {scene_name!r}")
+
+        try:
+            start_time = float(start_text)
+        except ValueError as exc:
+            raise ValueError(
+                f"invalid start time for scene {scene_name!r}: {start_text!r}"
+            ) from exc
+        if not math.isfinite(start_time) or start_time < 0:
+            raise ValueError(
+                f"start time for scene {scene_name!r} must be a non-negative finite number"
+            )
+
+        scene_start_times[scene_name] = start_time
+
+    return scene_start_times
+
+
 def algorithm_directories(
     scene_dir: Path,
     selected_algorithms: list[str] | None = None,
@@ -496,6 +534,25 @@ def apply_axis_style(ax: plt.Axes) -> None:
     )
 
 
+def clip_gridlines_to_x_range(ax: plt.Axes, left: float, right: float) -> None:
+    ax.figure.canvas.draw()
+    clip_path = MplPath(
+        [(left, 0.0), (right, 0.0), (right, 1.0), (left, 1.0), (left, 0.0)],
+        [
+            MplPath.MOVETO,
+            MplPath.LINETO,
+            MplPath.LINETO,
+            MplPath.LINETO,
+            MplPath.CLOSEPOLY,
+        ],
+    )
+    clip_transform = ax.get_xaxis_transform()
+    for axis in (ax.xaxis, ax.yaxis):
+        for tick in (*axis.get_major_ticks(), *axis.get_minor_ticks()):
+            tick.gridline.set_clip_on(True)
+            tick.gridline.set_clip_path(clip_path, clip_transform)
+
+
 def read_series(algorithm_dir: Path, target: TargetSpec) -> pd.DataFrame | None:
     csv_path = algorithm_dir / target.csv
     if not csv_path.is_file():
@@ -582,6 +639,7 @@ def plot_target(
     formats: list[str],
     cutoff_time: float | None = None,
     convert_samples_to_us: bool = True,
+    start_time: float | None = None,
 ) -> None:
     plt.style.use(str(STYLE_PATH))
     fig, ax = plt.subplots(figsize=(11.5, 5.4))
@@ -596,6 +654,17 @@ def plot_target(
     )
     numeric_x = pd.to_numeric(x_series, errors="coerce") * x_scale
     x_is_numeric = numeric_x.notna().sum() == x_series.notna().sum()
+
+    if start_time is not None:
+        if x_is_numeric:
+            plot_df = plot_df.loc[numeric_x >= start_time].copy()
+            x_series = plot_df[target.x]
+            numeric_x = pd.to_numeric(x_series, errors="coerce") * x_scale
+        else:
+            warn(
+                f"target '{target.name}' has a non-numeric x-axis; "
+                "scene start time ignored"
+            )
 
     if cutoff_time is not None:
         if x_is_numeric:
@@ -621,14 +690,12 @@ def plot_target(
         plot_kwargs = {
             "label": column,
             "color": COLORS[index % len(COLORS)],
+            "linestyle": "-",
             "markevery": markevery,
             "zorder": 100,
         }
         plot_kwargs.update(MARKER_STYLES[index % len(MARKER_STYLES)])
-        line, = ax.plot(x_values, plot_df[column], **plot_kwargs)
-        dash_pattern = DASH_STYLES[index % len(DASH_STYLES)]
-        if dash_pattern:
-            line.set_dashes(dash_pattern)
+        ax.plot(x_values, plot_df[column], **plot_kwargs)
 
     ax.set_title(target.title)
     if x_is_numeric and (
@@ -642,11 +709,19 @@ def plot_target(
     ax.legend(ncols=2 if len(y_columns) > 3 else 1, columnspacing=0.8, handlelength=1.8)
 
     if x_is_numeric:
-        if cutoff_time is not None:
-            left = min(x_values) if len(x_values) and min(x_values) < cutoff_time else 0.0
-            ax.set_xlim(left=left, right=cutoff_time)
-        elif len(x_values):
-            ax.set_xlim(left=min(x_values), right=max(x_values))
+        left = (
+            start_time
+            if start_time is not None
+            else (min(x_values) if len(x_values) else 0.0)
+        )
+        right = (
+            cutoff_time
+            if cutoff_time is not None
+            else (max(x_values) if len(x_values) else None)
+        )
+        if right is None or right <= left:
+            right = left + max(abs(left) * 0.01, 1.0)
+        ax.set_xlim(left=left, right=right)
     else:
         ax.set_xticks(list(range(len(x_series))))
         ax.set_xticklabels([str(value) for value in x_series], rotation=45, ha="right")
@@ -657,10 +732,14 @@ def plot_target(
             label.set_ha("right")
 
     fig.tight_layout()
+    clip_gridlines_to_x_range(ax, *ax.get_xlim())
 
     for fmt in formats:
         output_path = output_base.with_suffix(f".{fmt}")
-        save_kwargs = {"bbox_inches": "tight", "pad_inches": 0}
+        save_kwargs = {
+            "bbox_inches": "tight",
+            "pad_inches": FIGURE_PADDING_INCHES,
+        }
         if fmt == "png":
             save_kwargs["dpi"] = 300
         fig.savefig(output_path, **save_kwargs)
@@ -675,6 +754,7 @@ def summarize_scene(
     selected_algorithms: list[str] | None = None,
     cutoff_time: float | None = None,
     convert_samples_to_us: bool = True,
+    start_time: float | None = None,
 ) -> tuple[int, int]:
     algorithms = algorithm_directories(scene_dir, selected_algorithms)
     if not algorithms:
@@ -701,8 +781,9 @@ def summarize_scene(
             target,
             output_base,
             formats,
-            cutoff_time,
-            convert_samples_to_us,
+            cutoff_time=cutoff_time,
+            convert_samples_to_us=convert_samples_to_us,
+            start_time=start_time,
         )
         success_count += 1
 
@@ -716,6 +797,7 @@ def summarize_scene_job(
     selected_algorithms: list[str] | None,
     cutoff_time: float | None,
     convert_samples_to_us: bool,
+    start_time: float | None,
 ) -> tuple[str, int, int, int]:
     scene_dir = Path(scene_dir_str)
     algorithms = algorithm_directories(scene_dir, selected_algorithms)
@@ -724,8 +806,9 @@ def summarize_scene_job(
         targets,
         formats,
         selected_algorithms,
-        cutoff_time,
-        convert_samples_to_us,
+        cutoff_time=cutoff_time,
+        convert_samples_to_us=convert_samples_to_us,
+        start_time=start_time,
     )
     return scene_dir.name, len(algorithms), success_count, skipped_count
 
@@ -762,6 +845,18 @@ def parse_args() -> argparse.Namespace:
             "motivation_1=bbm,dt motivation_2=bbm,large_dram. "
             "When --scene is omitted, process only the scenes listed here. "
             "Default: use all algorithm subdirectories in each selected scene."
+        ),
+    )
+    parser.add_argument(
+        "--start-times",
+        nargs="+",
+        metavar="SCENE=TIME",
+        help=(
+            "Per-scene non-negative x-axis start time; for example, motivation_1=100 "
+            "motivation_2=250. The unit is microseconds for time axes and converted "
+            "sample axes, or raw samples when sample conversion is disabled. Data "
+            "before the start time is excluded from figures, while summary CSV files "
+            "remain complete."
         ),
     )
     parser.add_argument(
@@ -815,13 +910,23 @@ def main() -> int:
         raise FileNotFoundError(f"result root not found: {res_root}")
 
     scene_algorithms = parse_scene_algorithm_specs(args.algorithms)
+    scene_start_times = parse_scene_start_specs(args.start_times)
     scene_cutoff_times = parse_scene_cutoff_specs(args.cutoff_times)
+    if scene_start_times and scene_cutoff_times:
+        for scene_name in scene_start_times.keys() & scene_cutoff_times.keys():
+            if scene_start_times[scene_name] >= scene_cutoff_times[scene_name]:
+                raise ValueError(
+                    f"start time for scene {scene_name!r} must be less than its cutoff time"
+                )
+
     selected_scene_names = args.scene
     if selected_scene_names is None:
         if scene_algorithms:
             selected_scene_names = list(scene_algorithms)
         elif scene_cutoff_times:
             selected_scene_names = list(scene_cutoff_times)
+        elif scene_start_times:
+            selected_scene_names = list(scene_start_times)
 
     scenes = scene_directories(res_root, selected_scene_names)
     if scene_algorithms:
@@ -848,6 +953,15 @@ def main() -> int:
             names = ", ".join(extra_cutoffs)
             raise ValueError(f"cutoff times provided for unselected scenes: {names}")
 
+    if scene_start_times:
+        selected_scene_set = {scene.name for scene in scenes}
+        extra_starts = [
+            scene for scene in scene_start_times if scene not in selected_scene_set
+        ]
+        if extra_starts:
+            names = ", ".join(extra_starts)
+            raise ValueError(f"start times provided for unselected scenes: {names}")
+
     target_file = Path(args.targets).resolve() if args.targets else DEFAULT_TARGETS_PATH.resolve()
     targets = load_targets_from_yaml(target_file)
     print(f"[info] using target config '{target_file}' with {len(targets)} targets")
@@ -864,6 +978,9 @@ def main() -> int:
             cutoff_time = (
                 scene_cutoff_times.get(scene_dir.name) if scene_cutoff_times else None
             )
+            start_time = (
+                scene_start_times.get(scene_dir.name) if scene_start_times else None
+            )
             algorithms = algorithm_directories(scene_dir, selected_algorithms)
             print(
                 f"[info] processing scene '{scene_dir.name}' "
@@ -876,6 +993,7 @@ def main() -> int:
                 selected_algorithms,
                 cutoff_time,
                 args.convert_samples_to_us,
+                start_time,
             )
             print(
                 f"[info] scene '{scene_dir.name}' completed: "
@@ -896,6 +1014,7 @@ def main() -> int:
                     scene_algorithms[scene_dir.name] if scene_algorithms else None,
                     scene_cutoff_times.get(scene_dir.name) if scene_cutoff_times else None,
                     args.convert_samples_to_us,
+                    scene_start_times.get(scene_dir.name) if scene_start_times else None,
                 ): scene_dir
                 for scene_dir in scenes
             }
