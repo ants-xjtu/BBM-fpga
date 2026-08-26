@@ -176,7 +176,7 @@ module buffer_manager #(
 );
 
     // admission control
-    wire admission_grant_map [0:PORT_NUM-1];
+    wire [1:0] admission_grant_map [0:PORT_NUM-1];
 
     // credit
     wire increase_wbuffer_credit;
@@ -221,18 +221,14 @@ module buffer_manager #(
     wire [RANK_WIDTH-1:0] median_rank;
     wire [RANK_WIDTH-1:0] current_rank;
 
-    buffer_location #(
+    sram_enqueue #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
         .PORT_NUM(PORT_NUM),
-        .TCQ(TCQ),
-        .RANK_WIDTH(RANK_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH)
-    ) buffer_location_i (
+        .TCQ(TCQ)
+    ) sram_enqueue_i (
         // clock and reset
         .clk(clk),
         .rst_n(rst_n),
@@ -246,27 +242,21 @@ module buffer_manager #(
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
         .cell_rd(cell_rd),
-        // cell out
+        // sram cell out
+        .cell_write_to_sram(sram_write_data),
         .sram_write_en(sram_write_en),
-        .sram_enqueue(sram_enqueue),
+        .sram_write_addr(sram_write_addr),
         // sram enqueue
+        .sram_enqueue(sram_enqueue),
         .sram_enqueue_port(sram_enqueue_port),
         .sram_enqueue_cell_num(sram_enqueue_cell_num),
         .sram_enqueue_start_buffer(sram_enqueue_start_buffer),
-        .sram_write_addr(sram_write_addr),
+        // dram cell out
         .dram_write_en(dram_write_en),
-        .cell_write(cell_write),
-        .cell_port(cell_port),
+        .cell_write_to_dram(cell_write),
+        .cell_write_to_dram_port(cell_port),
         // congestion manager
-        .admission_grant_map(admission_grant_map),
-        .voq_state(voq_state),
-        .step(step),
-        .min_rank(min_rank),
-        .median_rank(median_rank),
-        .current_rank(current_rank),
-        .voq_len(voq_len),
-        // wbuffer
-        .wbuffer_usage(wbuffer_usage)
+        .admission_grant_map(admission_grant_map)
     );
 
     sram_packet_buffer #(
@@ -295,12 +285,9 @@ module buffer_manager #(
         .cell_num_in(cell_num_in),
         .pkt_valid(pkt_valid),
         .cell_to_sram_port(cell_port),
-        // congestion manager
-        .admission_grant_map(admission_grant_map),
         // sram write req
         .sram_write_en(sram_write_en),
         .sram_write_addr(sram_write_addr),
-        .sram_write_data(sram_write_data),
         // sram dequeue to port
         .sram_read_to_tx_in(sram_read_to_tx_in),
         .sram_dequeue_tx_port_in(sram_dequeue_tx_port_in),
@@ -462,7 +449,9 @@ module buffer_manager #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
-        .TCQ(TCQ)
+        .TCQ(TCQ),
+        .RANK_WIDTH(RANK_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
     ) congestion_manager_i (
         // debug
         .d_drop_th(d_drop_th),
@@ -491,6 +480,10 @@ module buffer_manager #(
         .admission_cell_num(cell_num_in),
         .admission_port(port_in),
         .admission_grant_map(admission_grant_map),
+        .wbuffer_usage(wbuffer_usage),
+        .min_rank(min_rank),
+        .median_rank(median_rank),
+        .current_rank(current_rank),
         // sram enqueue
         .sram_enqueue(sram_enqueue), // enqueue pd
         .sram_write_en(sram_write_en), // write cell

@@ -14,7 +14,8 @@ module congestion_manager #(
     parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1,
-    parameter RANK_WIDTH = 16
+    parameter RANK_WIDTH = 16,
+    parameter WBUFFER_ADDR_WIDTH = 8
 ) (
     // debug
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -62,7 +63,12 @@ module congestion_manager #(
     input admission_request,
     input [CELL_NUM_WIDTH-1:0] admission_cell_num,
     input [PORT_WIDTH-1:0] admission_port,
-    output reg admission_grant_map [0:PORT_NUM-1],
+    output reg [1:0] admission_grant_map [0:PORT_NUM-1],
+    // current rank inputs and output
+    input [WBUFFER_ADDR_WIDTH:0] wbuffer_usage,
+    input [RANK_WIDTH-1:0] min_rank,
+    input [RANK_WIDTH-1:0] median_rank,
+    output reg [RANK_WIDTH-1:0] current_rank,
     // current rank
     output reg [RANK_WIDTH-1:0] step [0:PORT_NUM-1],
     // start signal
@@ -337,9 +343,6 @@ module congestion_manager #(
     end
 
     // admission control
-    localparam DROP = 1'b0;
-    localparam ADMIT = 1'b1;
-
     wire [SRAM_ADDR_WIDTH+2:0] drop_th = free_sram_cells_reg + free_sram_cells_reg;
 
     // evict control
@@ -370,36 +373,76 @@ module congestion_manager #(
     assign d_drop_th = drop_th;
     assign d_evict_th = evict_th;
 
-    // DT
+    localparam [1:0] AQM_DROP = 2'b00;
+    localparam [1:0] DT_DROP  = 2'b01;
+    localparam [1:0] ENQ_SRAM = 2'b10;
+    localparam [1:0] ENQ_DRAM = 2'b11;
+
+    reg [RANK_WIDTH-1:0] rank [0:PORT_NUM-1];
+
+    wire [RANK_WIDTH-1:0] request_rank =
+        (rank[admission_port] > min_rank) ?
+            rank[admission_port] : min_rank;
+    wire dram_admit = voq_state_reg[admission_port] &&
+        ((wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1))) ||
+         (request_rank < median_rank)) &&
+        (wbuffer_usage < ((1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1)) &&
+        (|step[admission_port]);
+    wire request_aqm_drop =
+        (voq_len_reg[admission_port] + admission_cell_num >
+            AQM_DROP_TH * PD_CELL_NUM);
+    wire request_sram_full = (free_sram_cells <= admission_cell_num);
+    wire request_dt_drop =
+        (sram_voq_len[admission_port] + admission_cell_num > drop_th);
+    wire [1:0] request_decision =
+        request_aqm_drop ? AQM_DROP :
+        dram_admit       ? ENQ_DRAM :
+        request_sram_full ? DT_DROP :
+        request_dt_drop  ? DT_DROP :
+                           ENQ_SRAM;
+
+    // Rank is maintained once per admitted DRAM packet request.  A VOQ that
+    // has become empty resets its rank; SRAM admissions do not advance it.
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            current_rank <= #TCQ 0;
+            for (i = 0; i < PORT_NUM; i++) begin
+                rank[i] <= #TCQ 0;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (voq_len_reg[i] == 0) begin
+                    rank[i] <= #TCQ 0;
+                end
+            end
+
+            if (admission_request) begin
+                current_rank <= #TCQ request_rank;
+                if (request_decision == ENQ_DRAM) begin
+                    rank[admission_port] <= #TCQ
+                        request_rank + step[admission_port];
+                end
+            end
+        end
+    end
+
+    // The map is now a per-port copy of the final four-way decision.  Keep
+    // non-requested ports at AQM_DROP so 2'b00 cannot be mistaken for ADMIT.
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                admission_grant_map[i] <= #TCQ DROP;
+                admission_grant_map[i] <= #TCQ AQM_DROP;
             end
         end
         else begin
             if (admission_request) begin
                 for (i = 0; i < PORT_NUM; i++) begin
                     if (admission_port == i) begin
-                        if (voq_len_reg[i] + admission_cell_num > AQM_DROP_TH * PD_CELL_NUM) begin
-                            // aqm drop
-                            admission_grant_map[i] <= #TCQ DROP;
-                        end
-                        else if (free_sram_cells <= admission_cell_num) begin
-                            // no enough space
-                            admission_grant_map[i] <= #TCQ DROP;
-                        end
-                        else if (sram_voq_len[i] + admission_cell_num > drop_th) begin
-                            // DT drop, alpha = 2
-                            admission_grant_map[i] <= #TCQ DROP;
-                        end
-                        else begin
-                            // DT admit
-                            admission_grant_map[i] <= #TCQ ADMIT;
-                        end
+                        admission_grant_map[i] <= #TCQ request_decision;
                     end
                     else begin
-                        admission_grant_map[i] <= #TCQ 0;
+                        admission_grant_map[i] <= #TCQ AQM_DROP;
                     end
                 end
             end

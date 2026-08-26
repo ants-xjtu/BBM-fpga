@@ -15,6 +15,8 @@ module congestion_manager_tb(
     parameter PD_CELL_NUM = 3;
     parameter STOP_EVICT_TH = 1;
     parameter AQM_DROP_TH = 6;
+    parameter RANK_WIDTH = 16;
+    parameter WBUFFER_ADDR_WIDTH = 8;
     
     // clock and reset
     reg clk;
@@ -56,16 +58,23 @@ module congestion_manager_tb(
     reg admission_request;
     reg [CELL_NUM_WIDTH-1:0] admission_cell_num = 3;
     reg [PORT_WIDTH-1:0] admission_port;
-    wire admission_grant_map [0:PORT_NUM-1];
+    wire [1:0] admission_grant_map [0:PORT_NUM-1];
+    // BBM rank and write-buffer inputs
+    reg [WBUFFER_ADDR_WIDTH:0] wbuffer_usage;
+    reg [RANK_WIDTH-1:0] min_rank;
+    reg [RANK_WIDTH-1:0] median_rank;
+    wire [RANK_WIDTH-1:0] current_rank;
     // start signal
     wire running;
     // current BBM rank step
-    wire [15:0] step [0:PORT_NUM-1];
+    wire [RANK_WIDTH-1:0] step [0:PORT_NUM-1];
 
-    localparam DROP = 0;
-    localparam ADMIT = 1;
+    localparam [1:0] AQM_DROP = 2'b00;
+    localparam [1:0] DT_DROP  = 2'b01;
+    localparam [1:0] ENQ_SRAM = 2'b10;
+    localparam [1:0] ENQ_DRAM = 2'b11;
 
-    assign sram_write_en = admission_grant_map[sram_enqueue_port] == ADMIT;
+    assign sram_write_en = admission_grant_map[sram_enqueue_port] == ENQ_SRAM;
 
     congestion_manager #(
         .PORT_NUM(PORT_NUM),
@@ -74,6 +83,8 @@ module congestion_manager_tb(
         .PD_NUM_WIDTH(PD_NUM_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .DRAM_BUCKET_ADDR_WIDTH(DRAM_BUCKET_ADDR_WIDTH),
+        .RANK_WIDTH(RANK_WIDTH),
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .STOP_EVICT_TH(STOP_EVICT_TH),
@@ -116,6 +127,10 @@ module congestion_manager_tb(
         // cell control
         .pkt_drop(pkt_drop),
         // admission control
+        .wbuffer_usage(wbuffer_usage),
+        .min_rank(min_rank),
+        .median_rank(median_rank),
+        .current_rank(current_rank),
         .admission_request(admission_request),
         .admission_cell_num(admission_cell_num),
         .admission_port(admission_port),
@@ -146,6 +161,9 @@ module congestion_manager_tb(
         dram_dequeue = 0;
         pkt_drop = 0;
         sram_read_en = 0;
+        wbuffer_usage = 0;
+        min_rank = 0;
+        median_rank = 0;
         dram_write_en = 0;
         dram_read_en = 0;
 
@@ -232,7 +250,7 @@ module congestion_manager_tb(
             begin
                 #30;
                 repeat (40) begin
-                    sram_enqueue = (admission_grant_map[sram_enqueue_port] == ADMIT);
+                    sram_enqueue = (admission_grant_map[sram_enqueue_port] == ENQ_SRAM);
                     #10;
                     sram_enqueue = 0;
                     #20;
@@ -334,7 +352,8 @@ module congestion_manager_tb(
             begin
                 #30;
                 repeat (40) begin
-                    pkt_drop = (admission_grant_map[sram_enqueue_port] == DROP);
+                    pkt_drop = (admission_grant_map[sram_enqueue_port] == AQM_DROP) ||
+                               (admission_grant_map[sram_enqueue_port] == DT_DROP);
                     #10;
                     pkt_drop = 0;
                     #20;
