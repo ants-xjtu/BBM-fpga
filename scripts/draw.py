@@ -40,20 +40,20 @@ styles = [
     },
     {
         'color': '#0080ff',
-        'linestyle': '--',
+        'linestyle': '-',
         'marker': 's',     # 方块
         'markersize': 5,
         'markerfacecolor': 'None',
     },
     {
         'color': '#00cccc',
-        'linestyle': '-.',
+        'linestyle': '-',
         'marker': 'd',     # 菱形
         'markersize': 5,
     },
     {
         'color': '#cc00cc',
-        'linestyle': ':',
+        'linestyle': '-',
         'marker': '^',     # 三角形（上）
         'markersize': 5,
         'markerfacecolor': 'None',
