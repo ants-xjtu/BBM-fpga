@@ -72,16 +72,18 @@ module congestion_manager #(
     integer i;
 
     reg sram_only_flags [0:PORT_NUM-1];
+    reg dram_only_flags [0:PORT_NUM-1];
 
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
                 sram_only_flags[i] <= #TCQ 0; 
+                dram_only_flags[i] <= #TCQ 0;
             end
         end
         else begin
             // todo: set sram only flag
-            sram_only_flags[0] <= #TCQ 1;
+            dram_only_flags[0] <= #TCQ 1;
         end
     end
 
@@ -361,7 +363,8 @@ module congestion_manager #(
         end
         else begin
             for(i = 0; i < PORT_NUM; i++) begin
-                if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
+                if (voq_state_reg[i] == STABLE && !sram_only_flags[i] && !dram_only_flags[i]) begin
+                    // noraml queue
                     // stable -> congest
                     if (sram_voq_len[i] > evict_th) begin
                         // DT, alpha = 1
@@ -373,6 +376,12 @@ module congestion_manager #(
                     //         voq_state_reg[i] <= #TCQ CONGEST;
                     //     end
                     // end
+                end
+                else if (voq_state_reg[i] == STABLE && dram_only_flags[i]) begin
+                    // dram only
+                    if (voq_len_reg[i] >= STOP_EVICT_TH * PD_CELL_NUM) begin
+                        voq_state_reg[i] <= #TCQ CONGEST;
+                    end
                 end
                 else begin
                     // congest -> stable
