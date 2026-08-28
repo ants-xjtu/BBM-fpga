@@ -230,18 +230,27 @@ end
 
 状态转换条件：
 
-#### `STABLE -> CONGEST`
+#### SRAM-only VOQ
 
-- 若 `voq_len[i] > LOW_EVICT_TH`，且
-  `sram_voq_len[i] > evict_th`
+- `sram_only_flags[i] = 1` 时强制保持 `STABLE`，不触发搬移。
+- 若 SRAM-only 与 DRAM-only flag 同时置位，以 SRAM-only 为高优先级。
 
-#### `CONGEST -> STABLE`
+#### DRAM-only VOQ
 
-- 若 `voq_len[i] <= LOW_EVICT_TH`
+- `voq_len[i] > LOW_EVICT_TH` 时进入或保持 `CONGEST`。
+- `voq_len[i] <= LOW_EVICT_TH` 时进入或保持 `STABLE`。
+
+#### 普通 DT VOQ
+
+- `STABLE -> CONGEST`：`voq_len[i] > LOW_EVICT_TH`，且
+  `sram_voq_len[i] > evict_th`。
+- `CONGEST -> STABLE`：`voq_len[i] <= LOW_EVICT_TH`。
 
 换句话说：
 
-- 进入拥塞主要看 SRAM 局部堆积是否超过全局剩余空间阈值。
+- 普通 DT 队列进入拥塞主要看 SRAM 局部堆积是否超过全局剩余空间阈值。
+- DRAM-only 队列不看动态 SRAM 阈值，只看总 VOQ 低水位。
+- SRAM-only 队列不进入搬移状态。
 - 退出拥塞主要看该端口总 VOQ 是否已经降到停止搬移阈值以下。
 
 ### 2.3 长度统计的更新来源
