@@ -77,7 +77,7 @@ module congestion_manager #(
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                sram_only_flags[i] <= #TCQ 0; 
+                sram_only_flags[i] <= #TCQ 0;
                 dram_only_flags[i] <= #TCQ 0;
             end
         end
@@ -363,32 +363,28 @@ module congestion_manager #(
         end
         else begin
             for(i = 0; i < PORT_NUM; i++) begin
-                if (voq_state_reg[i] == STABLE && !sram_only_flags[i] && !dram_only_flags[i]) begin
-                    // noraml queue
-                    // stable -> congest
-                    if (voq_len_reg[i] > LOW_EVICT_TH &&
-                        sram_voq_len[i] > evict_th) begin
-                        // DT, alpha = 1
-                        voq_state_reg[i] <= #TCQ CONGEST;
-                    end
-                    // else begin
-                    //     if ((|voq_state_reg_flat) && sram_voq_len[i] + LOW_EVICT_TH > evict_th) begin
-                    //         // near threshold
-                    //         voq_state_reg[i] <= #TCQ CONGEST;
-                    //     end
-                    // end
+                if (sram_only_flags[i]) begin
+                    // SRAM-only VOQs never evict.
+                    voq_state_reg[i] <= #TCQ STABLE;
                 end
-                else if (voq_state_reg[i] == STABLE && dram_only_flags[i]) begin
-                    // dram only
+                else if (dram_only_flags[i]) begin
+                    // DRAM-only VOQs use only the total VOQ threshold.
                     if (voq_len_reg[i] > LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
-                end
-                else begin
-                    // congest -> stable
-                    if (voq_len_reg[i] <= LOW_EVICT_TH) begin
+                    else begin
                         voq_state_reg[i] <= #TCQ STABLE;
                     end
+                end
+                else if (voq_state_reg[i] == STABLE) begin
+                    // Normal DT VOQs also require the dynamic SRAM threshold.
+                    if (voq_len_reg[i] > LOW_EVICT_TH &&
+                        sram_voq_len[i] > evict_th) begin
+                        voq_state_reg[i] <= #TCQ CONGEST;
+                    end
+                end
+                else if (voq_len_reg[i] <= LOW_EVICT_TH) begin
+                    voq_state_reg[i] <= #TCQ STABLE;
                 end
             end
         end
