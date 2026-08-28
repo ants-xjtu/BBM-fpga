@@ -77,6 +77,8 @@ module congestion_manager #(
 
     localparam MAX_CELL_NUM = 1 << SRAM_ADDR_WIDTH;
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
+    localparam [WBUFFER_ADDR_WIDTH:0] MAX_WBUFFER_CELLS =
+        1 << WBUFFER_ADDR_WIDTH;
 
     integer i, j;
 
@@ -106,6 +108,9 @@ module congestion_manager #(
     reg [VOQ_DEPTH_WIDTH-1:0] voq_len_reg [0:PORT_NUM-1];
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_reg [0:PORT_NUM-1];
     reg voq_state_reg [0:PORT_NUM-1];
+    // In CONGEST, 0 routes the next admitted packet to DRAM and 1 to SRAM.
+    // STABLE resets the phase so every congestion episode starts with DRAM.
+    reg route_to_sram [0:PORT_NUM-1];
     wire [PORT_NUM-1:0] voq_state_reg_flat;
     generate
         genvar kk;
@@ -121,9 +126,7 @@ module congestion_manager #(
     assign dram_usage = dram_usage_reg;
 
     // sram enqueue
-    reg sram_enqueue_reg;
     reg sram_write_en_reg [0:PORT_NUM-1];
-    reg [PORT_WIDTH-1:0] sram_enqueue_port_reg;
     reg sram_alloc;
     // sram dequeue
     reg sram_dequeue_reg;
@@ -138,21 +141,12 @@ module congestion_manager #(
     reg [PORT_WIDTH-1:0] dram_dequeue_port_reg;
     // pkt drop
     reg pkt_drop_reg;
+    reg [PORT_WIDTH-1:0] pkt_drop_port_reg;
     // dram enqueue
     reg dram_enqueue_reg;
     reg dram_write_en_reg [0:PORT_NUM-1];
-    reg [PORT_WIDTH-1:0] dram_enqueue_port_reg;
     reg dram_alloc;
 
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            sram_enqueue_reg <= #TCQ 0;
-        end
-        else begin
-            sram_enqueue_reg <= #TCQ sram_enqueue;
-            sram_enqueue_port_reg <= #TCQ sram_enqueue_port;
-        end
-    end
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -178,7 +172,6 @@ module congestion_manager #(
         end
         else begin
             dram_enqueue_reg <= #TCQ dram_enqueue;
-            dram_enqueue_port_reg <= #TCQ dram_enqueue_port;
         end
     end
 
@@ -270,15 +263,6 @@ module congestion_manager #(
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            dram_enqueue_reg <= 0;
-        end
-        else begin
-            dram_enqueue_reg <= dram_enqueue;
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
             dram_usage_reg <= 0;
         end
         else begin
@@ -312,9 +296,13 @@ module congestion_manager #(
     always @(posedge clk) begin
         if (~rst_n) begin
             pkt_drop_reg <= 0;
+            pkt_drop_port_reg <= 0;
         end
         else begin
             pkt_drop_reg <= pkt_drop;
+            if (pkt_drop) begin
+                pkt_drop_port_reg <= sram_enqueue_port;
+            end
         end
     end
 
@@ -381,23 +369,51 @@ module congestion_manager #(
     wire [RANK_WIDTH-1:0] request_rank =
         (rank[admission_port] > min_rank) ?
             rank[admission_port] : min_rank;
-    wire dram_admit = voq_state_reg[admission_port] &&
-        ((wbuffer_usage < (1 << (WBUFFER_ADDR_WIDTH - 1))) ||
-         (request_rank < median_rank)) &&
-        (wbuffer_usage < ((1 << WBUFFER_ADDR_WIDTH) - PD_CELL_NUM - 1)) &&
-        (|step[admission_port]);
+    wire [VOQ_DEPTH_WIDTH:0] request_voq_len =
+        {1'b0, voq_len_reg[admission_port]} + admission_cell_num;
+    wire [SRAM_ADDR_WIDTH:0] request_sram_voq_len =
+        {1'b0, sram_voq_len_reg[admission_port]} + admission_cell_num;
+    wire [WBUFFER_ADDR_WIDTH:0] request_wbuffer_usage =
+        wbuffer_usage + admission_cell_num;
     wire request_aqm_drop =
-        (voq_len_reg[admission_port] + admission_cell_num >
-            AQM_DROP_TH * PD_CELL_NUM);
-    wire request_sram_full = (free_sram_cells <= admission_cell_num);
-    wire request_dt_drop =
-        (sram_voq_len[admission_port] + admission_cell_num > drop_th);
+        (request_voq_len > AQM_DROP_TH * PD_CELL_NUM);
+    wire request_sram_full = (free_sram_cells_reg < admission_cell_num);
+    wire request_dt_drop = (request_sram_voq_len > drop_th);
+    wire request_sram_admit = ~request_sram_full && ~request_dt_drop;
+    wire request_dram_admit =
+        (request_wbuffer_usage <= MAX_WBUFFER_CELLS);
+    wire request_route_to_sram = route_to_sram[admission_port];
     wire [1:0] request_decision =
         request_aqm_drop ? AQM_DROP :
-        dram_admit       ? ENQ_DRAM :
-        request_sram_full ? DT_DROP :
-        request_dt_drop  ? DT_DROP :
-                           ENQ_SRAM;
+        (voq_state_reg[admission_port] == STABLE) ?
+            (request_sram_admit ? ENQ_SRAM : DT_DROP) :
+        request_route_to_sram ?
+            (request_sram_admit ? ENQ_SRAM : DT_DROP) :
+            (request_dram_admit ? ENQ_DRAM : DT_DROP);
+    wire request_accepted =
+        (request_decision == ENQ_SRAM) || (request_decision == ENQ_DRAM);
+
+    // Route only after a VOQ has entered CONGEST. Dropped packets do not
+    // advance the phase, preserving a strict 1:1 ratio among admitted packets.
+    always @(posedge clk) begin
+        if (~rst_n) begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                route_to_sram[i] <= #TCQ 0;
+            end
+        end
+        else begin
+            for (i = 0; i < PORT_NUM; i++) begin
+                if (voq_state_reg[i] == STABLE) begin
+                    route_to_sram[i] <= #TCQ 0;
+                end
+                else if (admission_request && (admission_port == i) &&
+                         ((request_decision == ENQ_SRAM) ||
+                          (request_decision == ENQ_DRAM))) begin
+                    route_to_sram[i] <= #TCQ ~route_to_sram[i];
+                end
+            end
+        end
+    end
 
     // Rank is maintained once per admitted DRAM packet request.  A VOQ that
     // has become empty resets its rank; SRAM admissions do not advance it.
@@ -479,7 +495,7 @@ module congestion_manager #(
             accepted_pkt_reg <= #TCQ 0;
         end
         else begin
-            if (sram_enqueue_reg) begin
+            if (admission_request && request_accepted) begin
                 accepted_pkt_reg <= #TCQ accepted_pkt_reg + 1;
             end
         end
@@ -495,7 +511,7 @@ module congestion_manager #(
         else begin
             if (pkt_drop_reg) begin
                 total_dropped_pkt_reg <= #TCQ total_dropped_pkt_reg + 1;
-                dropped_pkt_reg[sram_enqueue_port_reg] <= #TCQ dropped_pkt_reg[sram_enqueue_port_reg] + 1;
+                dropped_pkt_reg[pkt_drop_port_reg] <= #TCQ dropped_pkt_reg[pkt_drop_port_reg] + 1;
             end
         end
     end
