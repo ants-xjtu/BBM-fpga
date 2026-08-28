@@ -38,7 +38,7 @@
 | `PACKED_CELL_NUM` | 一个 DRAM bucket 中聚合多少个 cell | `traffic_manager` 派生，给 `dram_enqueue` / `sram_dequeue_scheduler` / `port_tx_credit_scheduler` |
 | `VOQ_DEPTH_WIDTH` | VOQ 深度统计位宽 | `congestion_manager`、`traffic_manager` |
 | `MAX_DRAM_VOQ_DEPTH` | DRAM VOQ 深度上界 | `queue_manager`、`sram_to_dram_credit_scheduler` |
-| `STOP_EVICT_TH` | 停止搬移阈值，单位是包 | `congestion_manager`、`buffer_manager` |
+| `LOW_EVICT_TH` | 停止搬移阈值，单位是 cell；默认 256 cells（128KB） | `congestion_manager` |
 | `AQM_DROP_TH` | AQM 丢弃阈值，单位是包 | `congestion_manager`、`buffer_manager` |
 | `AXI_PORT_NUM` | 活跃的 HBM AXI 通道数量 | `switch_top_hybrid`、`hbm_manager`、`dram_load_balance` |
 | `MAX_AXI_PORT_NUM` | HBM IP 暴露的最大 AXI 通道数 | `switch_top_hybrid`、`hbm_manager` |
@@ -253,7 +253,6 @@ graph TD
 | `PD_CELL_NUM` | `4` | 单包 cell 数 |
 | `VOQ_DEPTH_WIDTH` | `15` | VOQ 统计位宽 |
 | `MAX_DRAM_VOQ_DEPTH` | `1 << 11` | DRAM VOQ 上限 |
-| `STOP_EVICT_TH` | `20,` | 停止搬移阈值 |
 | `AQM_DROP_TH` | `1 << 13,` | AQM 丢包阈值 |
 | `PORT_RATE` | `"100G"` | 端口速率配置 |
 | `REQ_WIDTH` | `HBM_ADDR_WIDTH_PER_AXI_PORT + 1` | 模块配置参数 |
