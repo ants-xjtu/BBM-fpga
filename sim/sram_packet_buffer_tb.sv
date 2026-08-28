@@ -176,7 +176,7 @@ module sram_packet_buffer_tb (
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
         .SRAM_ADDR_WIDTH(SRAM_ADDR_WIDTH),
-        .STOP_EVICT_TH(3)
+        .LOW_EVICT_TH(3)
     ) congestion_manager_i (
         .clk(clk),
         .rst_n(rst_n),
