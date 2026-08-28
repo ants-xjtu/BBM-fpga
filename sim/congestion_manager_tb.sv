@@ -62,6 +62,8 @@ module congestion_manager_tb(
 
     localparam DROP = 0;
     localparam ADMIT = 1;
+    localparam STABLE = 0;
+    localparam CONGEST = 1;
 
     assign sram_write_en = admission_grant_map[sram_enqueue_port] == ADMIT;
 
@@ -128,6 +130,34 @@ module congestion_manager_tb(
         clk = 1'b0;
         #5;
     end
+
+    task check_evict_flags;
+        input sram_only;
+        input dram_only;
+        input integer total_len;
+        input integer sram_len;
+        input initial_state;
+        input expected_state;
+        begin
+            @(negedge clk);
+            UUT.sram_only_flags[0] = sram_only;
+            UUT.dram_only_flags[0] = dram_only;
+            UUT.voq_len_reg[0] = total_len;
+            UUT.sram_voq_len_reg[0] = sram_len;
+            UUT.free_sram_cells_reg = 0;
+            UUT.voq_state_reg[0] = initial_state;
+            @(posedge clk);
+            #2;
+            if (voq_state[0] !== expected_state) begin
+                $fatal(1,
+                    "evict flag check failed: sram_only=%0d dram_only=%0d total=%0d sram=%0d initial=%0d expected=%0d actual=%0d",
+                    sram_only, dram_only, total_len, sram_len,
+                    initial_state, expected_state, voq_state[0]);
+            end
+            UUT.sram_only_flags[0] = 0;
+            UUT.dram_only_flags[0] = 0;
+        end
+    endtask
     
     initial begin
         $dumpfile("congestion_manager_tb.vcd");
@@ -381,6 +411,17 @@ module congestion_manager_tb(
                 end
             end
         join
+
+        check_evict_flags(1, 0, LOW_EVICT_TH + 1, LOW_EVICT_TH + 1,
+                          CONGEST, STABLE);
+        check_evict_flags(0, 1, LOW_EVICT_TH + 1, 0,
+                          STABLE, CONGEST);
+        check_evict_flags(0, 1, LOW_EVICT_TH, 0,
+                          CONGEST, STABLE);
+        check_evict_flags(0, 0, LOW_EVICT_TH + 1, 1,
+                          STABLE, CONGEST);
+        check_evict_flags(1, 1, LOW_EVICT_TH + 1, 1,
+                          CONGEST, STABLE);
 
         #1000;
         $finish;
