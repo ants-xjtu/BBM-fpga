@@ -11,7 +11,7 @@ module congestion_manager #(
     parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
     parameter PACKED_CELL_NUM = 16,
-    parameter STOP_EVICT_TH = 20, // num of pkts
+    parameter LOW_EVICT_TH = 256, // num of cells; 256 cells = 128KB
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1
 ) (
@@ -371,7 +371,7 @@ module congestion_manager #(
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                     // else begin
-                    //     if ((|voq_state_reg_flat) && sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > evict_th) begin
+                    //     if ((|voq_state_reg_flat) && sram_voq_len[i] + LOW_EVICT_TH > evict_th) begin
                     //         // near threshold
                     //         voq_state_reg[i] <= #TCQ CONGEST;
                     //     end
@@ -379,13 +379,13 @@ module congestion_manager #(
                 end
                 else if (voq_state_reg[i] == STABLE && dram_only_flags[i]) begin
                     // dram only
-                    if (voq_len_reg[i] >= STOP_EVICT_TH * PD_CELL_NUM) begin
+                    if (voq_len_reg[i] >= LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                 end
                 else begin
                     // congest -> stable
-                    if (voq_len_reg[i] < STOP_EVICT_TH * PD_CELL_NUM) begin
+                    if (voq_len_reg[i] <= LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ STABLE;
                     end
                 end

@@ -334,7 +334,6 @@ hybrid buffer router
 | PD_CELL_NUM | 3 | 一个PD表示的cell数量 |
 | VOQ_DEPTH_WIDTH | 15 | voq队列深度的表示宽度 |
 | MAX_DRAM_VOQ_DEPTH | 2048 | dram voq的最大深度 |
-| STOP_EVICT_TH | 20 | voq停止搬移（evict）的长度（包数，每个包固定1.5KB，则20表示30KB），一个拥塞状态的voq总长度小于这个值之后停止搬移 |
 | AQM_DROP_TH | 8192 | AQM丢包阈值（包数，每个包固定1.5KB，默认8192个包，大约12MB），当一个voq的总长度大于这个值之后执行AQM丢包 |
 | AXI_PORT_NUM | 8 | HBM伪通道数量 |
 | AXI_PORT_WIDTH | 4 | HBM伪通道数量表示宽度 |
