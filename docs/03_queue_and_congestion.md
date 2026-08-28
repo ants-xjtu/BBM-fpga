@@ -242,6 +242,7 @@ end
 
 #### 普通 DT VOQ
 
+- 在 motivation 1 DT 分支中，动态启动阈值为 `evict_th = free_sram_cells_reg`。
 - `STABLE -> CONGEST`：`voq_len[i] > LOW_EVICT_TH`，且
   `sram_voq_len[i] > evict_th`。
 - `CONGEST -> STABLE`：`voq_len[i] <= LOW_EVICT_TH`。
