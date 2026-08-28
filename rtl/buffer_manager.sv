@@ -18,7 +18,6 @@ module buffer_manager #(
     parameter PD_CELL_NUM = 4,
     parameter PACKED_PD_NUM = 4,
     parameter PACKED_CELL_NUM = 16,
-    parameter STOP_EVICT_TH = 20, // num of packets
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter WBUFFER_CREDITS = 256,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
@@ -404,7 +403,6 @@ module buffer_manager #(
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
         .TCQ(TCQ)
     ) congestion_manager_i (
