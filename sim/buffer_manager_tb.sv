@@ -20,7 +20,6 @@ module buffer_manager_tb (
     parameter VOQ_DEPTH_WIDTH = 20;
     parameter PD_CELL_NUM = 4;
     parameter PACKED_PD_NUM = 1;
-    parameter STOP_EVICT_TH = 1; // num of cells
     parameter PACKED_CELL_NUM = 4;
     parameter AQM_DROP_TH = 6;
     parameter WBUFFER_CREDITS = 8;
@@ -139,7 +138,6 @@ module buffer_manager_tb (
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
         .WBUFFER_CREDITS(WBUFFER_CREDITS)
     ) UUT (
