@@ -73,7 +73,6 @@ graph TD
 | `PD_CELL_NUM` | `4` | 单包 cell 数 |
 | `PACKED_PD_NUM` | `4` | 批量搬移 PD 数 |
 | `PACKED_CELL_NUM` | `16` | 单 bucket 聚合 cell 数 |
-| `STOP_EVICT_TH` | `20,` | 停止搬移阈值 |
 | `AQM_DROP_TH` | `1 << 13,` | AQM 丢包阈值 |
 | `REQ_WIDTH` | `HBM_ADDR_WIDTH_PER_AXI_PORT + 1` | 模块配置参数 |
 | `SRAM_READ_META_WIDTH` | `PREFETCH_ADDR_WIDTH` | 模块配置参数 |

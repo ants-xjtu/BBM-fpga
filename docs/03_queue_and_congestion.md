@@ -150,7 +150,7 @@ port_tx_credit_scheduler port_tx_credit_scheduler_i (...);
 | `VOQ_DEPTH_WIDTH` | `15` | VOQ 统计位宽 |
 | `PACKED_PD_NUM` | `10` | 批量搬移 PD 数 |
 | `PD_CELL_NUM` | `3` | 单包 cell 数 |
-| `STOP_EVICT_TH` | `20,` | 停止搬移阈值 |
+| `LOW_EVICT_TH` | `256` | 停止搬移阈值，单位为 cell（128KB） |
 | `AQM_DROP_TH` | `1 << 13,` | AQM 丢包阈值 |
 | `TCQ` | `1` | 寄存器延迟常量 |
 
@@ -234,11 +234,11 @@ end
 
 - 若 `sram_voq_len[i] > free_sram_cells`
 - 或者系统中已有其他拥塞队列，且
-  `sram_voq_len[i] + STOP_EVICT_TH * PD_CELL_NUM > free_sram_cells`
+  `sram_voq_len[i] + LOW_EVICT_TH > free_sram_cells`
 
 #### `CONGEST -> STABLE`
 
-- 若 `voq_len[i] < STOP_EVICT_TH * PD_CELL_NUM`
+- 若 `voq_len[i] <= LOW_EVICT_TH`
 
 换句话说：
 
