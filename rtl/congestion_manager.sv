@@ -366,7 +366,8 @@ module congestion_manager #(
                 if (voq_state_reg[i] == STABLE && !sram_only_flags[i] && !dram_only_flags[i]) begin
                     // noraml queue
                     // stable -> congest
-                    if (sram_voq_len[i] > evict_th) begin
+                    if (voq_len_reg[i] > LOW_EVICT_TH &&
+                        sram_voq_len[i] > evict_th) begin
                         // DT, alpha = 1
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
@@ -379,7 +380,7 @@ module congestion_manager #(
                 end
                 else if (voq_state_reg[i] == STABLE && dram_only_flags[i]) begin
                     // dram only
-                    if (voq_len_reg[i] >= LOW_EVICT_TH) begin
+                    if (voq_len_reg[i] > LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                 end
