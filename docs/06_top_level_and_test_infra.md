@@ -133,7 +133,6 @@ graph TD
 | `PD_CELL_NUM` | `4` | 单包 cell 数 |
 | `VOQ_DEPTH_WIDTH` | `15` | VOQ 统计位宽 |
 | `MAX_DRAM_VOQ_DEPTH` | `1 << 11` | DRAM VOQ 上限 |
-| `STOP_EVICT_TH` | `20,` | 停止搬移阈值 |
 | `AQM_DROP_TH` | `1 << 13,` | AQM 丢包阈值 |
 | `AXI_PORT_NUM` | `8` | 有效 AXI 端口数 |
 | `AXI_PORT_WIDTH` | `4` | AXI 端口编号位宽 |
