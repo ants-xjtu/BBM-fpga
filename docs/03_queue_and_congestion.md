@@ -232,9 +232,8 @@ end
 
 #### `STABLE -> CONGEST`
 
-- 若 `sram_voq_len[i] > free_sram_cells`
-- 或者系统中已有其他拥塞队列，且
-  `sram_voq_len[i] + LOW_EVICT_TH > free_sram_cells`
+- 若 `voq_len[i] > LOW_EVICT_TH`，且
+  `sram_voq_len[i] > evict_th`
 
 #### `CONGEST -> STABLE`
 
