@@ -4,6 +4,7 @@
 *.zip
 fpga/*.tcl
 fpga/*.bit
+/fpga/motivation_bits/
 fpga/*.xpr
 fpga/*.ltx
 fpga/defines.v
