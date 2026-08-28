@@ -11,7 +11,7 @@ module congestion_manager #(
     parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
     parameter PACKED_CELL_NUM = 16,
-    parameter STOP_EVICT_TH = 20, // num of pkts
+    parameter LOW_EVICT_TH = 256, // num of cells; 256 cells = 128KB
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1,
     parameter RANK_WIDTH = 16,
@@ -349,8 +349,6 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    wire [SRAM_ADDR_WIDTH:0] evict_th = 256;
-
     // Shared proactive DT evict table. Each entry stores the right-shift
     // amount used to apply alpha to the current number of free SRAM cells:
     // 0 -> alpha = 1, 1 -> alpha = 1/2, 2 -> alpha = 1/4.
@@ -371,7 +369,7 @@ module congestion_manager #(
 
     // debug
     assign d_drop_th = drop_th;
-    assign d_evict_th = evict_th;
+    assign d_evict_th = LOW_EVICT_TH;
 
     localparam [1:0] AQM_DROP = 2'b00;
     localparam [1:0] DT_DROP  = 2'b01;
@@ -460,7 +458,7 @@ module congestion_manager #(
             for(i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
                     // stable -> congest
-                    if (voq_len_reg[i] > evict_th &&
+                    if (voq_len_reg[i] > LOW_EVICT_TH &&
                         sram_voq_len_reg[i] >
                             (free_sram_cells_reg >> dt_evict_th_table[step[i][7:0]])) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
@@ -468,7 +466,7 @@ module congestion_manager #(
                 end
                 else if (voq_state_reg[i] == CONGEST) begin
                     // congest -> stable
-                    if (voq_len_reg[i] <= evict_th) begin
+                    if (voq_len_reg[i] <= LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ STABLE;
                     end
                 end

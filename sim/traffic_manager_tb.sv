@@ -26,7 +26,6 @@ module traffic_manager_tb (
     parameter PACKED_CELL_NUM = 6;
     parameter VOQ_DEPTH_WIDTH = 20;
     parameter MAX_DRAM_VOQ_DEPTH = 3;
-    parameter STOP_EVICT_TH = 1;
     parameter AQM_DROP_TH = 6;
     parameter string PORT_RATE = "400G";
     parameter WBUFFER_CREDITS = 8;
@@ -116,7 +115,6 @@ module traffic_manager_tb (
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
-        .STOP_EVICT_TH(STOP_EVICT_TH),
         .PORT_RATE(PORT_RATE),
         .AQM_DROP_TH(AQM_DROP_TH),
         .WBUFFER_CREDITS(WBUFFER_CREDITS),
