@@ -23,7 +23,6 @@ module traffic_manager #(
     parameter PACKED_CELL_NUM = 16,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
-    parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter string PORT_RATE = "100G",
     parameter WBUFFER_CREDITS = 256,
@@ -296,7 +295,6 @@ module traffic_manager #(
         .PD_CELL_NUM(PD_CELL_NUM),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
-        .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
         .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .TCQ(TCQ)

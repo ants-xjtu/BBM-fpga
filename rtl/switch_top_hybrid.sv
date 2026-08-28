@@ -23,7 +23,6 @@ module switch_top_hybrid #(
     parameter PACKED_CELL_NUM = 16,
     parameter VOQ_DEPTH_WIDTH = 15,
     parameter MAX_DRAM_VOQ_DEPTH = 1 << 11,
-    parameter STOP_EVICT_TH = 20, // num of pkts
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter AXI_PORT_NUM = 8,
     parameter AXI_PORT_WIDTH = 4,
@@ -293,7 +292,6 @@ module switch_top_hybrid #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .MAX_DRAM_VOQ_DEPTH(MAX_DRAM_VOQ_DEPTH),
-        .STOP_EVICT_TH(STOP_EVICT_TH),
         .AQM_DROP_TH(AQM_DROP_TH),
         .PORT_RATE(PORT_RATE),
         .WBUFFER_CREDITS(WBUFFER_CREDITS),

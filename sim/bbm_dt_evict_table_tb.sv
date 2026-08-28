@@ -10,6 +10,7 @@ module bbm_dt_evict_table_tb;
     localparam RANK_WIDTH = 16;
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
+    localparam LOW_EVICT_TH = 256;
 
     reg clk = 1'b0;
     reg rst_n = 1'b0;
@@ -31,6 +32,7 @@ module bbm_dt_evict_table_tb;
     reg [4:0] admission_cell_num = 5'd0;
     reg [PORT_WIDTH-1:0] admission_port = 1'b0;
 
+    wire [SRAM_ADDR_WIDTH:0] d_evict_th;
     wire voq_state [0:PORT_NUM-1];
     wire [RANK_WIDTH-1:0] step [0:PORT_NUM-1];
 
@@ -45,9 +47,11 @@ module bbm_dt_evict_table_tb;
         .DRAM_BUCKET_ADDR_WIDTH(8),
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .RANK_WIDTH(RANK_WIDTH),
+        .LOW_EVICT_TH(LOW_EVICT_TH),
         .TCQ(1)
     ) dut (
-        .clk(clk), .rst_n(rst_n), .voq_state(voq_state),
+        .clk(clk), .rst_n(rst_n), .d_evict_th(d_evict_th),
+        .voq_state(voq_state),
         .sram_enqueue(sram_enqueue), .sram_write_en(sram_write_en),
         .sram_enqueue_port(sram_enqueue_port), .sram_dequeue(sram_dequeue),
         .sram_read_en(sram_read_en), .sram_dequeue_port(sram_dequeue_port),
@@ -100,6 +104,11 @@ module bbm_dt_evict_table_tb;
         @(posedge clk);
         #2;
 
+        if (d_evict_th !== LOW_EVICT_TH) begin
+            $fatal(1, "LOW_EVICT_TH expected %0d got %0d",
+                   LOW_EVICT_TH, d_evict_th);
+        end
+
         // 0/15 -> shift 0, 16/31 -> shift 2, 32/95 -> shift 1,
         // and 96/255 -> shift 0.
         check_step_table(0, 0);
@@ -121,12 +130,12 @@ module bbm_dt_evict_table_tb;
         check_state(1, 32, 500, 201, STABLE, CONGEST);
 
         // Total VOQ length is a strict prerequisite for STABLE -> CONGEST.
-        check_state(1, 95, 256, 500, STABLE, STABLE);
-        check_state(1, 95, 257, 500, STABLE, CONGEST);
+        check_state(1, 95, LOW_EVICT_TH, 500, STABLE, STABLE);
+        check_state(1, 95, LOW_EVICT_TH + 1, 500, STABLE, CONGEST);
 
         // CONGEST -> STABLE only depends on total VOQ length.
-        check_state(0, 16, 257, 500, CONGEST, CONGEST);
-        check_state(0, 16, 256, 500, CONGEST, STABLE);
+        check_state(0, 16, LOW_EVICT_TH + 1, 500, CONGEST, CONGEST);
+        check_state(0, 16, LOW_EVICT_TH, 500, CONGEST, STABLE);
 
         $display("bbm_dt_evict_table_tb: PASS");
         $finish;
