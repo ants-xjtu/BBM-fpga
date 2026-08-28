@@ -52,8 +52,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(0),
-        .ON(375),
-        .OFF(375)
+        .ON(160),
+        .OFF(320)
     ) input_port_i_0 (
         // clock and reset
         .clk(clk),
@@ -71,11 +71,11 @@ module switch_traffic_generator #(
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("200G"),
+        .PORT_RATE("100G"),
         .TYPE("ON-OFF"),
-        .DEST_PORT(1),
-        .ON(375),
-        .OFF(375)
+        .DEST_PORT(0),
+        .ON(80),
+        .OFF(160)
     ) input_port_i_1 (
         // clock and reset
         .clk(clk),
@@ -95,9 +95,9 @@ module switch_traffic_generator #(
         .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
-        .DEST_PORT(2),
-        .ON(375),
-        .OFF(375)
+        .DEST_PORT(1),
+        .ON(160),
+        .OFF(320)
     ) input_port_i_2 (
         // clock and reset
         .clk(clk),
@@ -116,10 +116,10 @@ module switch_traffic_generator #(
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(3),
-        .ON(),
-        .OFF()
+        .TYPE("ON-OFF"),
+        .DEST_PORT(1),
+        .ON(80),
+        .OFF(160)
     ) input_port_i_3 (
         // clock and reset
         .clk(clk),
@@ -137,11 +137,11 @@ module switch_traffic_generator #(
         .PORT_WIDTH(PORT_WIDTH),
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(4),
-        .ON(),
-        .OFF()
+        .PORT_RATE("200G"),
+        .TYPE("ON-OFF"),
+        .DEST_PORT(2),
+        .ON(160),
+        .OFF(320)
     ) input_port_i_4 (
         // clock and reset
         .clk(clk),
@@ -160,10 +160,10 @@ module switch_traffic_generator #(
         .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
         .PD_CELL_NUM(PD_CELL_NUM),
         .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(5),
-        .ON(),
-        .OFF()
+        .TYPE("ON-OFF"),
+        .DEST_PORT(2),
+        .ON(80),
+        .OFF(160)
     ) input_port_i_5 (
         // clock and reset
         .clk(clk),
