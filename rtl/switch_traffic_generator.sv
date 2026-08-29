@@ -132,93 +132,25 @@ module switch_traffic_generator #(
         .cell_num_out(cell_num_in[3])
     );
 
-    // input port 4
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(4),
-        .ON(),
-        .OFF()
-    ) input_port_i_4 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[4]),
-        .port_out(port_in[4]),
-        .cell_num_out(cell_num_in[4])
-    );
+    // input port 4 is disabled for this scenario
+    assign pkt_valid_in[4] = 1'b0;
+    assign port_in[4] = '0;
+    assign cell_num_in[4] = '0;
 
-    // input port 5
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(5),
-        .ON(),
-        .OFF()
-    ) input_port_i_5 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[5]),
-        .port_out(port_in[5]),
-        .cell_num_out(cell_num_in[5])
-    );
+    // input port 5 is disabled for this scenario
+    assign pkt_valid_in[5] = 1'b0;
+    assign port_in[5] = '0;
+    assign cell_num_in[5] = '0;
 
-    // input port 6
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(6),
-        .ON(),
-        .OFF()
-    ) input_port_i_6 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[6]),
-        .port_out(port_in[6]),
-        .cell_num_out(cell_num_in[6])
-    );
+    // input port 6 is disabled for this scenario
+    assign pkt_valid_in[6] = 1'b0;
+    assign port_in[6] = '0;
+    assign cell_num_in[6] = '0;
 
-    // input port 7
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("STABLE"),
-        .DEST_PORT(7),
-        .ON(),
-        .OFF()
-    ) input_port_i_7 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[7]),
-        .port_out(port_in[7]),
-        .cell_num_out(cell_num_in[7])
-    );
+    // input port 7 is disabled for this scenario
+    assign pkt_valid_in[7] = 1'b0;
+    assign port_in[7] = '0;
+    assign cell_num_in[7] = '0;
 
     genvar i;
     generate
