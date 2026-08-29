@@ -474,9 +474,7 @@ module congestion_manager #(
             for(i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
                     // stable -> congest
-                    if (voq_len_reg[i] > LOW_EVICT_TH &&
-                        sram_voq_len_reg[i] >
-                            (free_sram_cells_reg >> dt_evict_th_table[step[i][7:0]])) begin
+                    if (voq_len_reg[i] > LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                 end
