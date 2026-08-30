@@ -398,6 +398,9 @@ module congestion_manager #(
         request_sram_full ? DT_DROP :
         request_dt_drop  ? DT_DROP :
                            ENQ_SRAM;
+    wire request_accepted =
+        (request_decision == ENQ_SRAM) ||
+        (request_decision == ENQ_DRAM);
 
     // Rank is maintained once per admitted DRAM packet request.  A VOQ that
     // has become empty resets its rank; SRAM admissions do not advance it.
@@ -479,7 +482,7 @@ module congestion_manager #(
             accepted_pkt_reg <= #TCQ 0;
         end
         else begin
-            if (sram_enqueue_reg) begin
+            if (admission_request && request_accepted) begin
                 accepted_pkt_reg <= #TCQ accepted_pkt_reg + 1;
             end
         end
