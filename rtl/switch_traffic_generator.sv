@@ -52,8 +52,8 @@ module switch_traffic_generator #(
         .PORT_RATE("400G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(0),
-        .ON(200),
-        .OFF(800)
+        .ON(250),
+        .OFF(750)
     ) input_port_i_0 (
         // clock and reset
         .clk(clk),
@@ -66,27 +66,10 @@ module switch_traffic_generator #(
         .cell_num_out(cell_num_in[0])
     );
 
-    // input port 1
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("ON-OFF"),
-        .DEST_PORT(0),
-        .ON(50),
-        .OFF(200)
-    ) input_port_i_1 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[1]),
-        .port_out(port_in[1]),
-        .cell_num_out(cell_num_in[1])
-    );
+    // input port 1 is disabled for this scenario
+    assign pkt_valid_in[1] = 1'b0;
+    assign port_in[1] = '0;
+    assign cell_num_in[1] = '0;
 
     // input port 2
     input_port #(
@@ -96,8 +79,8 @@ module switch_traffic_generator #(
         .PORT_RATE("400G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(1),
-        .ON(200),
-        .OFF(800)
+        .ON(250),
+        .OFF(750)
     ) input_port_i_2 (
         // clock and reset
         .clk(clk),
@@ -110,27 +93,10 @@ module switch_traffic_generator #(
         .cell_num_out(cell_num_in[2])
     );
 
-    // input port 3
-    input_port #(
-        .PORT_WIDTH(PORT_WIDTH),
-        .CELL_NUM_WIDTH(CELL_NUM_WIDTH),
-        .PD_CELL_NUM(PD_CELL_NUM),
-        .PORT_RATE("100G"),
-        .TYPE("ON-OFF"),
-        .DEST_PORT(1),
-        .ON(50),
-        .OFF(200)
-    ) input_port_i_3 (
-        // clock and reset
-        .clk(clk),
-        .rst_n(rst_n),
-        // start
-        .start_traffic(start_traffic),
-        // pkt out
-        .pkt_valid(pkt_valid_in[3]),
-        .port_out(port_in[3]),
-        .cell_num_out(cell_num_in[3])
-    );
+    // input port 3 is disabled for this scenario
+    assign pkt_valid_in[3] = 1'b0;
+    assign port_in[3] = '0;
+    assign cell_num_in[3] = '0;
 
     // input port 4 is disabled for this scenario
     assign pkt_valid_in[4] = 1'b0;
