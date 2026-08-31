@@ -326,7 +326,7 @@ module hb_switch (
     localparam HBM_DATA_WIDTH = 256;
     localparam string PORT_RATE = "100G";
     localparam integer ROUTE_SRAM_QUOTA = 1;
-    localparam integer ROUTE_DRAM_QUOTA = 1;
+    localparam integer ROUTE_DRAM_QUOTA = 3;
 
     // related parameters
     localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;

@@ -24,7 +24,7 @@ module congestion_manager_tb(
     localparam ROUTE_TEST_PACKETS = 2 * ROUTE_PERIOD;
     localparam ROUTE_SRAM_ACCEPTED = 2 * ROUTE_SRAM_QUOTA;
     localparam ROUTE_DRAM_ACCEPTED = 2 * ROUTE_DRAM_QUOTA + 1;
-    localparam INITIAL_SRAM_PACKETS = 34;
+    localparam INITIAL_SRAM_PACKETS = LOW_EVICT_TH + 1;
     localparam EXPECTED_ACCEPTED =
         2 * INITIAL_SRAM_PACKETS + ROUTE_TEST_PACKETS + 2;
     

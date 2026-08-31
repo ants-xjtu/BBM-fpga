@@ -52,8 +52,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(0),
-        .ON(512),
-        .OFF(512)
+        .ON(375),
+        .OFF(375)
     ) input_port_i_0 (
         // clock and reset
         .clk(clk),
@@ -68,8 +68,8 @@ module switch_traffic_generator #(
 
     // input port 1 is disabled for this scenario
     assign pkt_valid_in[1] = 1'b0;
-    assign port_in[1] = 'b0;
-    assign cell_num_in[1] = 'b0;
+    assign port_in[1] = '0;
+    assign cell_num_in[1] = '0;
 
     // input port 2
     input_port #(
@@ -79,8 +79,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(1),
-        .ON(512),
-        .OFF(512)
+        .ON(375),
+        .OFF(375)
     ) input_port_i_2 (
         // clock and reset
         .clk(clk),
@@ -95,8 +95,8 @@ module switch_traffic_generator #(
 
     // input port 3 is disabled for this scenario
     assign pkt_valid_in[3] = 1'b0;
-    assign port_in[3] = 'b0;
-    assign cell_num_in[3] = 'b0;
+    assign port_in[3] = '0;
+    assign cell_num_in[3] = '0;
 
     // input port 4
     input_port #(
@@ -106,8 +106,8 @@ module switch_traffic_generator #(
         .PORT_RATE("200G"),
         .TYPE("ON-OFF"),
         .DEST_PORT(2),
-        .ON(512),
-        .OFF(512)
+        .ON(375),
+        .OFF(375)
     ) input_port_i_4 (
         // clock and reset
         .clk(clk),
@@ -122,8 +122,8 @@ module switch_traffic_generator #(
 
     // input port 5 is disabled for this scenario
     assign pkt_valid_in[5] = 1'b0;
-    assign port_in[5] = 'b0;
-    assign cell_num_in[5] = 'b0;
+    assign port_in[5] = '0;
+    assign cell_num_in[5] = '0;
 
     // input port 6 is disabled for this scenario
     assign pkt_valid_in[6] = 1'b0;
