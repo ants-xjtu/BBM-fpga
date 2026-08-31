@@ -17,6 +17,16 @@ module congestion_manager_tb(
     parameter AQM_DROP_TH = 64;
     parameter RANK_WIDTH = 16;
     parameter WBUFFER_ADDR_WIDTH = 8;
+    parameter ROUTE_SRAM_QUOTA = 1;
+    parameter ROUTE_DRAM_QUOTA = 1;
+
+    localparam ROUTE_PERIOD = ROUTE_SRAM_QUOTA + ROUTE_DRAM_QUOTA;
+    localparam ROUTE_TEST_PACKETS = 2 * ROUTE_PERIOD;
+    localparam ROUTE_SRAM_ACCEPTED = 2 * ROUTE_SRAM_QUOTA;
+    localparam ROUTE_DRAM_ACCEPTED = 2 * ROUTE_DRAM_QUOTA + 1;
+    localparam INITIAL_SRAM_PACKETS = 34;
+    localparam EXPECTED_ACCEPTED =
+        2 * INITIAL_SRAM_PACKETS + ROUTE_TEST_PACKETS + 2;
     
     // clock and reset
     reg clk;
@@ -87,7 +97,9 @@ module congestion_manager_tb(
         .VOQ_DEPTH_WIDTH(VOQ_DEPTH_WIDTH),
         .PACKED_PD_NUM(PACKED_PD_NUM),
         .LOW_EVICT_TH(LOW_EVICT_TH),
-        .AQM_DROP_TH(AQM_DROP_TH)
+        .AQM_DROP_TH(AQM_DROP_TH),
+        .ROUTE_SRAM_QUOTA(ROUTE_SRAM_QUOTA),
+        .ROUTE_DRAM_QUOTA(ROUTE_DRAM_QUOTA)
     ) UUT (
         // clock and reset
         .clk(clk),
@@ -219,6 +231,18 @@ module congestion_manager_tb(
         end
     endtask
 
+    task automatic send_congest_sequence;
+        integer packet_idx;
+        begin
+            for (packet_idx = 0; packet_idx < ROUTE_TEST_PACKETS; packet_idx = packet_idx + 1) begin
+                if ((packet_idx % ROUTE_PERIOD) < ROUTE_DRAM_QUOTA)
+                    send_packet(ENQ_DRAM, 1'b1, "congest-dram-quota");
+                else
+                    send_packet(ENQ_SRAM, 1'b1, "congest-sram-quota");
+            end
+        end
+    endtask
+
     initial begin
         errors = 0;
         rst_n = 0;
@@ -247,7 +271,7 @@ module congestion_manager_tb(
         repeat (2) @(posedge clk);
 
         // STABLE must route every packet to SRAM.
-        repeat (34) begin
+        repeat (INITIAL_SRAM_PACKETS) begin
             expect_stable_sram("stable-packet");
         end
 
@@ -258,11 +282,8 @@ module congestion_manager_tb(
             errors = errors + 1;
         end
 
-        // CONGEST route must alternate DRAM/SRAM/DRAM/SRAM.
-        send_packet(ENQ_DRAM, 1, "congest-packet-0");
-        send_packet(ENQ_SRAM, 1, "congest-packet-1");
-        send_packet(ENQ_DRAM, 1, "congest-packet-2");
-        send_packet(ENQ_SRAM, 1, "congest-packet-3");
+        // CONGEST route follows ROUTE_DRAM_QUOTA packets in DRAM, then ROUTE_SRAM_QUOTA packets in SRAM.
+        send_congest_sequence();
 
         // The next DRAM-targeted request is dropped by resource pressure.
         // Since it is not committed, the following request must remain DRAM.
@@ -273,14 +294,14 @@ module congestion_manager_tb(
 
         // Drain the queue to LOW_EVICT_TH so the DUT enters STABLE and
         // clears its route phase.  SRAM and DRAM reads are counted separately.
-        repeat (36) begin
+        repeat (INITIAL_SRAM_PACKETS + ROUTE_SRAM_ACCEPTED) begin
             @(negedge clk);
             sram_dequeue_port = 0;
             sram_read_en = 1;
             @(negedge clk);
             sram_read_en = 0;
         end
-        repeat (3) begin
+        repeat (ROUTE_DRAM_ACCEPTED) begin
             @(negedge clk);
             dram_dequeue_port = 0;
             dram_read_en = 1;
@@ -296,7 +317,7 @@ module congestion_manager_tb(
         repeat (4) @(posedge clk);
 
         // Rebuild the queue and verify that CONGEST restarts at DRAM.
-        repeat (33) begin
+        repeat (INITIAL_SRAM_PACKETS - 1) begin
             expect_stable_sram("stable-rebuild-packet");
         end
         repeat (4) @(posedge clk);
@@ -307,6 +328,21 @@ module congestion_manager_tb(
         send_packet(ENQ_DRAM, 1, "congest-restart-at-dram");
 
         repeat (4) @(posedge clk);
+        if (accepted_pkt !== EXPECTED_ACCEPTED) begin
+            $display("FAIL: expected %0d accepted packets, got %0d",
+                     EXPECTED_ACCEPTED, accepted_pkt);
+            errors = errors + 1;
+        end
+        if ((total_dropped_pkt !== 1) || (dropped_pkt[0] !== 1)) begin
+            $display("FAIL: expected one dropped packet on VOQ 0");
+            errors = errors + 1;
+        end
+        if (total_pkt !== EXPECTED_ACCEPTED + 1) begin
+            $display("FAIL: expected %0d total packets, got %0d",
+                     EXPECTED_ACCEPTED + 1, total_pkt);
+            errors = errors + 1;
+        end
+
         if (errors == 0)
             $display("PASS congestion manager CONGEST route tests");
         else

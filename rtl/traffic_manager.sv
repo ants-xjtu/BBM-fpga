@@ -27,6 +27,8 @@ module traffic_manager #(
     parameter string PORT_RATE = "100G",
     parameter WBUFFER_CREDITS = 256,
     parameter PORT_BUFFER_CREDITS = 64,
+    parameter integer ROUTE_SRAM_QUOTA = 1,
+    parameter integer ROUTE_DRAM_QUOTA = 1,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1
@@ -297,6 +299,8 @@ module traffic_manager #(
         .PACKED_CELL_NUM(PACKED_CELL_NUM),
         .AQM_DROP_TH(AQM_DROP_TH),
         .WBUFFER_CREDITS(WBUFFER_CREDITS),
+        .ROUTE_SRAM_QUOTA(ROUTE_SRAM_QUOTA),
+        .ROUTE_DRAM_QUOTA(ROUTE_DRAM_QUOTA),
         .TCQ(TCQ)
     ) buffer_manager_i (
         // debug

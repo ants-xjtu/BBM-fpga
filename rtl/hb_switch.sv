@@ -325,6 +325,8 @@ module hb_switch (
     localparam BURST_LENGTH = 4;
     localparam HBM_DATA_WIDTH = 256;
     localparam string PORT_RATE = "100G";
+    localparam integer ROUTE_SRAM_QUOTA = 1;
+    localparam integer ROUTE_DRAM_QUOTA = 1;
 
     // related parameters
     localparam PACKED_CELL_NUM = PD_CELL_NUM * PACKED_PD_NUM;
@@ -688,7 +690,9 @@ module hb_switch (
         .HBM_DATA_WIDTH(HBM_DATA_WIDTH),
         .PORT_RATE(PORT_RATE),
         .WBUFFER_CREDITS(WBUFFER_CREDITS),
-        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS)
+        .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS),
+        .ROUTE_SRAM_QUOTA(ROUTE_SRAM_QUOTA),
+        .ROUTE_DRAM_QUOTA(ROUTE_DRAM_QUOTA)
     ) switch_top_hybrid_i (
         // debug
         .d_req_sched_valid(req_sched_valid),

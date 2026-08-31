@@ -15,7 +15,9 @@ module congestion_manager #(
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1,
     parameter RANK_WIDTH = 16,
-    parameter WBUFFER_ADDR_WIDTH = 8
+    parameter WBUFFER_ADDR_WIDTH = 8,
+    parameter integer ROUTE_SRAM_QUOTA = 1,
+    parameter integer ROUTE_DRAM_QUOTA = 1
 ) (
     // debug
     output [SRAM_ADDR_WIDTH:0] d_drop_th,
@@ -79,6 +81,22 @@ module congestion_manager #(
     localparam MAX_DRAM_BUCKET_NUM = 1 << DRAM_BUCKET_ADDR_WIDTH;
     localparam [WBUFFER_ADDR_WIDTH:0] MAX_WBUFFER_CELLS =
         1 << WBUFFER_ADDR_WIDTH;
+    localparam integer ROUTE_TOTAL_QUOTA =
+        ROUTE_SRAM_QUOTA + ROUTE_DRAM_QUOTA;
+    localparam integer ROUTE_PHASE_WIDTH =
+        (ROUTE_TOTAL_QUOTA <= 1) ? 1 : $clog2(ROUTE_TOTAL_QUOTA);
+    localparam [ROUTE_PHASE_WIDTH-1:0] ROUTE_DRAM_QUOTA_CONST =
+        ROUTE_DRAM_QUOTA;
+    localparam [ROUTE_PHASE_WIDTH-1:0] ROUTE_LAST_PHASE =
+        ROUTE_TOTAL_QUOTA - 1;
+
+    initial begin
+        if ((ROUTE_SRAM_QUOTA < 1) || (ROUTE_DRAM_QUOTA < 1) ||
+            (ROUTE_TOTAL_QUOTA < 2)) begin
+            $error("Route quotas must be positive and have a valid total");
+            $fatal;
+        end
+    end
 
     integer i, j;
 
@@ -108,9 +126,9 @@ module congestion_manager #(
     reg [VOQ_DEPTH_WIDTH-1:0] voq_len_reg [0:PORT_NUM-1];
     reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_reg [0:PORT_NUM-1];
     reg voq_state_reg [0:PORT_NUM-1];
-    // In CONGEST, 0 routes the next admitted packet to DRAM and 1 to SRAM.
-    // STABLE resets the phase so every congestion episode starts with DRAM.
-    reg route_to_sram [0:PORT_NUM-1];
+    // Each CONGEST episode starts with ROUTE_DRAM_QUOTA DRAM packets,
+    // followed by ROUTE_SRAM_QUOTA SRAM packets. STABLE resets the phase.
+    reg [ROUTE_PHASE_WIDTH-1:0] route_phase [0:PORT_NUM-1];
     wire [PORT_NUM-1:0] voq_state_reg_flat;
     generate
         genvar kk;
@@ -382,7 +400,8 @@ module congestion_manager #(
     wire request_sram_admit = ~request_sram_full && ~request_dt_drop;
     wire request_dram_admit =
         (request_wbuffer_usage <= MAX_WBUFFER_CELLS);
-    wire request_route_to_sram = route_to_sram[admission_port];
+    wire request_route_to_sram =
+        (route_phase[admission_port] >= ROUTE_DRAM_QUOTA_CONST);
     wire [1:0] request_decision =
         request_aqm_drop ? AQM_DROP :
         (voq_state_reg[admission_port] == STABLE) ?
@@ -394,22 +413,26 @@ module congestion_manager #(
         (request_decision == ENQ_SRAM) || (request_decision == ENQ_DRAM);
 
     // Route only after a VOQ has entered CONGEST. Dropped packets do not
-    // advance the phase, preserving a strict 1:1 ratio among admitted packets.
+    // advance the phase, preserving the configured admitted-packet ratio.
     always @(posedge clk) begin
         if (~rst_n) begin
             for (i = 0; i < PORT_NUM; i++) begin
-                route_to_sram[i] <= #TCQ 0;
+                route_phase[i] <= #TCQ 0;
             end
         end
         else begin
             for (i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE) begin
-                    route_to_sram[i] <= #TCQ 0;
+                    route_phase[i] <= #TCQ 0;
                 end
                 else if (admission_request && (admission_port == i) &&
-                         ((request_decision == ENQ_SRAM) ||
-                          (request_decision == ENQ_DRAM))) begin
-                    route_to_sram[i] <= #TCQ ~route_to_sram[i];
+                         request_accepted) begin
+                    if (route_phase[i] == ROUTE_LAST_PHASE) begin
+                        route_phase[i] <= #TCQ 0;
+                    end
+                    else begin
+                        route_phase[i] <= #TCQ route_phase[i] + 1'b1;
+                    end
                 end
             end
         end

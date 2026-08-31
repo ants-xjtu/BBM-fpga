@@ -20,6 +20,8 @@ module buffer_manager #(
     parameter PACKED_CELL_NUM = 16,
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter WBUFFER_CREDITS = 256,
+    parameter integer ROUTE_SRAM_QUOTA = 1,
+    parameter integer ROUTE_DRAM_QUOTA = 1,
     localparam REQ_WIDTH = HBM_ADDR_WIDTH_PER_AXI_PORT + 1,
     localparam SRAM_READ_META_WIDTH = PREFETCH_ADDR_WIDTH,
     parameter TCQ = 1,
@@ -449,7 +451,9 @@ module buffer_manager #(
         .AQM_DROP_TH(AQM_DROP_TH),
         .TCQ(TCQ),
         .RANK_WIDTH(RANK_WIDTH),
-        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH)
+        .WBUFFER_ADDR_WIDTH(WBUFFER_ADDR_WIDTH),
+        .ROUTE_SRAM_QUOTA(ROUTE_SRAM_QUOTA),
+        .ROUTE_DRAM_QUOTA(ROUTE_DRAM_QUOTA)
     ) congestion_manager_i (
         // debug
         .d_drop_th(d_drop_th),

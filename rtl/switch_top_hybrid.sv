@@ -34,7 +34,9 @@ module switch_top_hybrid #(
     parameter HBM_DATA_WIDTH = 256,
     parameter WBUFFER_CREDITS = 256,
     parameter PORT_BUFFER_CREDITS = 64,
-    parameter string PORT_RATE = "100G"
+    parameter string PORT_RATE = "100G",
+    parameter integer ROUTE_SRAM_QUOTA = 1,
+    parameter integer ROUTE_DRAM_QUOTA = 1
 ) (
     // debug
     output d_req_sched_valid,
@@ -296,6 +298,8 @@ module switch_top_hybrid #(
         .PORT_RATE(PORT_RATE),
         .WBUFFER_CREDITS(WBUFFER_CREDITS),
         .PORT_BUFFER_CREDITS(PORT_BUFFER_CREDITS),
+        .ROUTE_SRAM_QUOTA(ROUTE_SRAM_QUOTA),
+        .ROUTE_DRAM_QUOTA(ROUTE_DRAM_QUOTA),
         .TCQ(1)
     ) traffic_manager_i (
         // debug
