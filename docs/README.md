@@ -15,6 +15,8 @@
 5. `04_dram_hbm_subsystem.md`
 6. `05_prefetch_and_egress.md`
 7. `06_top_level_and_test_infra.md`
+8. `07_bbm_v2_vs_dt_hardware.md`
+9. `08_dt_bbm_rtl_loc_statistics.md`
 
 ## 文档索引
 
@@ -27,6 +29,8 @@
 | `04_dram_hbm_subsystem.md` | DRAM bucket、wbuffer、HBM 事务和多通道后端 |
 | `05_prefetch_and_egress.md` | prefetch buffer、回填、端口发包 |
 | `06_top_level_and_test_infra.md` | `hb_switch`、`switch_top_hybrid`、`hbm_top`、流量与调试基础设施 |
+| `07_bbm_v2_vs_dt_hardware.md` | BBM v2 与传统 evict-DT 的并行架构、队列权重/DRAM 带宽和 proactive DRAM 对比 |
+| `08_dt_bbm_rtl_loc_statistics.md` | 传统 evict-DT Router 的逐文件 RTL 行数，以及 BBM 的逐文件增删与净增统计 |
 
 ## 模块覆盖矩阵
 
