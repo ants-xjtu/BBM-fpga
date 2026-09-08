@@ -45,7 +45,7 @@ echo "plot port 0 throughput..."
 python  scripts/draw.py -i "${res_dir}/port_throughput.csv" \
     -x "time" \
     -y "port_0" \
-    -t "port 0 throughtput vs time" \
+    -t "port throughtput vs time" \
     -xl "time (us)" \
     -yl "port throughput (Gbps)" \
     -o "${res_dir}/port_0_throughput.png"
@@ -389,7 +389,7 @@ echo "plot tm statistics..."
 python  scripts/draw.py -i "${res_dir}/tm_dropped_pkts.csv" \
     -x "Sample in Buffer" \
     -y "total_dropped_pkt" \
-    -t "tm_dropped_pkts vs time" \
+    -t "global_pkt_stats vs time" \
     -xl "clks" \
     -yl "num of packets" \
     -o "${res_dir}/tm_dropped_pkts.png"
