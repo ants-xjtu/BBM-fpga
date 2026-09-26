@@ -17,6 +17,7 @@
 7. `06_top_level_and_test_infra.md`
 8. `07_bbm_v2_vs_dt_hardware.md`
 9. `08_dt_bbm_rtl_loc_statistics.md`
+10. `09_handshake_backpressure_and_axi.md`
 
 ## 文档索引
 
@@ -31,6 +32,7 @@
 | `06_top_level_and_test_infra.md` | `hb_switch`、`switch_top_hybrid`、`hbm_top`、流量与调试基础设施 |
 | `07_bbm_v2_vs_dt_hardware.md` | BBM v2 与传统 evict-DT 的并行架构、队列权重/DRAM 带宽和 proactive DRAM 对比 |
 | `08_dt_bbm_rtl_loc_statistics.md` | 传统 evict-DT Router 的逐文件 RTL 行数，以及 BBM 的逐文件增删与净增统计 |
+| [`09_handshake_backpressure_and_axi.md`](09_handshake_backpressure_and_axi.md) | 握手契约、组合反压与 credit 闭环、两项浅缓冲、反压寄存原则，以及 AXI 请求/数据适配 |
 
 ## 模块覆盖矩阵
 

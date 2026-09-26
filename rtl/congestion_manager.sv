@@ -11,7 +11,7 @@ module congestion_manager #(
     parameter PACKED_PD_NUM = 4,
     parameter PD_CELL_NUM = 4,
     parameter PACKED_CELL_NUM = 16,
-    parameter LOW_EVICT_TH = 256, // num of cells; 256 cells = 128KB
+    parameter LOW_EVICT_TH = 64, // num of cells; 64 cells = 32 KiB (512 B/cell)
     parameter AQM_DROP_TH = 1 << 13, // 8k pkts
     parameter TCQ = 1,
     parameter RANK_WIDTH = 16,
@@ -349,23 +349,9 @@ module congestion_manager #(
     localparam STABLE = 1'b0;
     localparam CONGEST = 1'b1;
 
-    // Shared proactive DT evict table. Each entry stores the right-shift
-    // amount used to apply alpha to the current number of free SRAM cells:
-    // 0 -> alpha = 1, 1 -> alpha = 1/2, 2 -> alpha = 1/4.
-    (* rom_style = "distributed" *) reg [1:0] dt_evict_th_table [0:255];
-    integer dt_table_idx;
-
-    initial begin
-        for (dt_table_idx = 0; dt_table_idx < 256; dt_table_idx = dt_table_idx + 1) begin
-            dt_evict_th_table[dt_table_idx] = 2'd0;
-        end
-        for (dt_table_idx = 16; dt_table_idx < 32; dt_table_idx = dt_table_idx + 1) begin
-            dt_evict_th_table[dt_table_idx] = 2'd2;
-        end
-        for (dt_table_idx = 32; dt_table_idx < 96; dt_table_idx = dt_table_idx + 1) begin
-            dt_evict_th_table[dt_table_idx] = 2'd1;
-        end
-    end
+    // Motivation 1 uses a fixed total-VOQ threshold for proactive DRAM
+    // admission. The threshold includes both SRAM and DRAM resident cells;
+    // it is independent of BBM step/rank and the number of free SRAM cells.
 
     // debug
     assign d_drop_th = drop_th;
@@ -460,15 +446,13 @@ module congestion_manager #(
         else begin
             for(i = 0; i < PORT_NUM; i++) begin
                 if (voq_state_reg[i] == STABLE && !sram_only_flags[i]) begin
-                    // stable -> congest
-                    if (voq_len_reg[i] > LOW_EVICT_TH &&
-                        sram_voq_len_reg[i] >
-                            (free_sram_cells_reg >> dt_evict_th_table[step[i][7:0]])) begin
+                    // Strictly above 32 KiB with the default 64-cell threshold.
+                    if (voq_len_reg[i] > LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ CONGEST;
                     end
                 end
                 else if (voq_state_reg[i] == CONGEST) begin
-                    // congest -> stable
+                    // Return to SRAM admission at or below the same threshold.
                     if (voq_len_reg[i] <= LOW_EVICT_TH) begin
                         voq_state_reg[i] <= #TCQ STABLE;
                     end

@@ -45,6 +45,8 @@
 
 ## 场景 1：4 条 200G → 100G 的小突发流
 
+本分支 `motivation_1_bbm_v2` 的 BBM 使用固定 32 KiB 阈值：每个 VOQ 的 SRAM 与 DRAM 总长度严格大于 64 cells（512 B/cell）时进入 `CONGEST`，小于等于 64 cells 时恢复 `STABLE`。触发条件不再使用 step 查表或剩余 SRAM 容量；SRAM-only 标记、BBM rank/PIFO 和 DRAM 准入保护保持原有逻辑。这里的 `CONGEST` 控制后续包在入口直写 DRAM，不启动传统 SRAM→DRAM 后台搬移。
+
 | 输入端口 → 输出端口 | 模式 | 速率关系 | ON / OFF | 约合时间 | 单次 ON 的 flow size | 单次 ON 的缓存积累 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0→0、1→1、2→2、3→3（共 4 条） | ON-OFF | 每条均为 200G → 100G | 156 包 / 156 包 | 49.92 us / 49.92 us | 每条 1.21875 MiB | 每个输出约 624 KiB |
