@@ -1,44 +1,26 @@
-input=""
+#!/usr/bin/env bash
+
+source ./scripts/result_paths.sh || exit 1
+res_dir="$default_data_dir"
 
 while getopts "i:" opt; do
     case $opt in
-        i) input="$OPTARG" ;;
-        *) echo "Unknown option"; exit 1 ;;
+        i) res_dir="$OPTARG" ;;
+        *) exit 1 ;;
     esac
 done
+shift $((OPTIND - 1))
 
-res_dir="res/${input}"
+if [[ -z "$res_dir" || $# -ne 0 ]]; then
+    echo "Usage: $0 [-i <data_dir>]" >&2
+    exit 1
+fi
 
-# clear old data
-rm -f *.csv
-rm -f res/*.csv
-rm -rf "${res_dir}"
-mkdir -p "${res_dir}"
-
-# running
-echo "start programing and testing on FPGA..."
-vivado -mode batch -source hbswitch_dbg.tcl
-
-mv res/*.csv "${res_dir}"
-
-python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"
-
-# if python scripts/merge.py -i "${res_dir}/*.csv" -o "${res_dir}/ila_raw.csv"; then
-#     find "${res_dir}" -maxdepth 1 -type f -name "*.csv" ! -path "${res_dir}/ila_raw.csv" -delete
-# else
-#     echo "merge failed, keep original csv files"
-#     exit 1
-# fi
-
-python scripts/data_preprocess.py -i "${res_dir}/ila_raw.csv" -o "${res_dir}"
-
-# compute port throughput
-echo "computing port throughput..."
-python scripts/port_throughput.py -i "${res_dir}/port.csv" -o "${res_dir}"
-
-# compute buffer throughput
-echo "computing buffer throughput..."
-python scripts/buffer_throughput.py -i "${res_dir}/buffer_throughput.csv" -o "${res_dir}"
+res_dir=$(resolve_result_dir "$res_dir")
+if [ ! -d "$res_dir" ]; then
+    echo "Missing data directory: $res_dir" >&2
+    exit 1
+fi
 
 # plot port 0
 echo "plot port 0 throughput..."
