@@ -173,14 +173,58 @@ module switch_traffic_generator #(
     endgenerate
 
     // sched input pkt
+    // Match the enabled input_port instances: inputs 0, 1, 2 and 3.
+    localparam [PORT_NUM-1:0] RANDOM_PORT_MASK = 8'b0000_1111;
+    localparam integer RANDOM_PORT_COUNT = $countones(RANDOM_PORT_MASK);
+    localparam [22:0] RANDOM_SEED = 23'h123456;
+
     reg [PORT_WIDTH-1:0] next_gnt;
     reg [PORT_WIDTH-1:0] current_gnt;
-    reg [PORT_WIDTH-1:0] last_gnt;
     reg found;
+    // A completed descriptor transfer permits a new selection.
     reg last_tx_done;
     integer turn;
 
     wire next_pkt_reg;
+    wire arb_fire = found && next_pkt_reg;
+    wire [22:0] random_state;
+
+    // prbs does not use rst_n internally; reload explicitly during reset.
+    prbs #(
+        .PRBS_WIDTH(23),
+        .POLY_TAP0(18),
+        .POLY_TAP1(23),
+        .SEED(RANDOM_SEED)
+    ) input_sched_prbs_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .prbs_seed(RANDOM_SEED),
+        .prbs_load_seed(!rst_n),
+        .prbs_en(rst_n && arb_fire),
+        .prbs_out(random_state)
+    );
+
+    // Select an enabled-port index before mapping to its physical number.
+    // Randomizing over all PORT_NUM positions would bias sparse inputs.
+    wire [31:0] random_scaled =
+        {16'b0, random_state[22:7]} * RANDOM_PORT_COUNT;
+    wire [15:0] random_index = random_scaled[31:16];
+    reg [PORT_WIDTH-1:0] random_start;
+    integer map_port;
+    integer active_index;
+
+    always @(*) begin
+        random_start = 0;
+        active_index = 0;
+        for (map_port = 0; map_port < PORT_NUM; map_port = map_port + 1) begin
+            if (RANDOM_PORT_MASK[map_port]) begin
+                if (active_index == random_index) begin
+                    random_start = map_port;
+                end
+                active_index = active_index + 1;
+            end
+        end
+    end
 
     fwft_fifo #(
         .DATA_WIDTH(CELL_NUM_WIDTH + PORT_WIDTH),
@@ -201,37 +245,38 @@ module switch_traffic_generator #(
     always @(*) begin
         next_gnt = 0;
         found = 0;
+        turn = 0;
 
         if (last_tx_done) begin
             for (j = 0; j < PORT_NUM; j++) begin
-                turn = (last_gnt + j + 1) % PORT_NUM;
-                if (pkt_valid[turn]) begin
+                turn = (random_start + j) % PORT_NUM;
+                if (!found && RANDOM_PORT_MASK[turn] && pkt_valid[turn]) begin
                     found = 1;
                     next_gnt = turn;
-                    break;
                 end
             end
         end
         else begin
+            // Keep the candidate stable until the skid FIFO accepts it.
             found = 1;
             next_gnt = current_gnt;
         end
     end
 
+    integer pop_port;
     always @(*) begin
-        for (j = 0; j < PORT_NUM; j++) begin
-            if (~pkt_valid[j]) begin
-                next_pkt[j] = 1;
+        for (pop_port = 0; pop_port < PORT_NUM; pop_port++) begin
+            if (~pkt_valid[pop_port]) begin
+                next_pkt[pop_port] = 1;
             end
             else begin
-                next_pkt[j] = (j == next_gnt) && next_pkt_reg;
+                next_pkt[pop_port] = (pop_port == next_gnt) && arb_fire;
             end
         end
     end
 
     always @(posedge clk) begin
         if (~rst_n) begin
-            last_gnt <= PORT_NUM-1;
             current_gnt <= 0;
             last_tx_done <= 1;
             cell_valid_out <= 0;
@@ -240,11 +285,7 @@ module switch_traffic_generator #(
             cell_valid_out <= 1;
             if (found) begin
                 current_gnt <= next_gnt;
-                last_tx_done <= 0;
-                if (next_pkt_reg) begin
-                    last_gnt <= next_gnt;
-                    last_tx_done <= 1;
-                end
+                last_tx_done <= next_pkt_reg;
             end
         end
     end
