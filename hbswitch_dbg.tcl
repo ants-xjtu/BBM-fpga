@@ -1,5 +1,12 @@
 # Tcl script to trigger all ILAs based on the 'start_traffic' signal
 
+set REPO_ROOT [file dirname [file normalize [info script]]]
+set capture_dir [file join $REPO_ROOT results run]
+if {[info exists ::env(FPGA_TOP_CAPTURE_DIR)] && $::env(FPGA_TOP_CAPTURE_DIR) ne ""} {
+    set capture_dir [file join $REPO_ROOT $::env(FPGA_TOP_CAPTURE_DIR)]
+}
+file mkdir $capture_dir
+
 # Open hardware manager
 open_hw_manager
 connect_hw_server -url localhost:3121
@@ -141,7 +148,7 @@ if {$trace_default} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/hbm_manager.csv"
+            set file_name [file join $capture_dir hbm_manager.csv]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -216,7 +223,7 @@ if {$trace_admin} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -295,7 +302,7 @@ if {$trace_tm} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -374,7 +381,7 @@ if {$trace_port_tx} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -453,7 +460,7 @@ if {$trace_port_0} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -532,7 +539,7 @@ if {$trace_port_1} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -611,7 +618,7 @@ if {$trace_port_2} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -691,7 +698,7 @@ if {$trace_port_3} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -771,7 +778,7 @@ if {$trace_port_4} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -850,7 +857,7 @@ if {$trace_port_5} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -929,7 +936,7 @@ if {$trace_port_6} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -1008,7 +1015,7 @@ if {$trace_port_7} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -1087,7 +1094,7 @@ if {$trace_buffer} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
@@ -1166,7 +1173,7 @@ if {$trace_debug} {
         foreach ila_instance $ilas {
             # Get the instance name to create a unique filename
             set ila_name [get_property NAME $ila_instance]
-            set file_name "res/$map($a).csv"
+            set file_name [file join $capture_dir "$map($a).csv"]
             
             puts "Writing data for $ila_name to $file_name"
             
