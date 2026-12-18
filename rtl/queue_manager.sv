@@ -68,9 +68,7 @@ module queue_manager #(
     // sram voq pd out
     wire [PD_WIDTH-1:0] sram_voq_pd [0:PORT_NUM-1];
     wire sram_voq_pd_valid [0:PORT_NUM-1];
-    wire sram_voq_pd_to_dram_rd [0:PORT_NUM-1];
     wire sram_voq_pd_to_tx_rd [0:PORT_NUM-1];
-    reg sram_voq_pd_rd [0:PORT_NUM-1];
     
     wire [$clog2(SRAM_VOQ_FIFO_DEPTH)-1:0] sram_voq_depth [0:PORT_NUM-1];
     wire [$clog2(DRAM_VOQ_FIFO_DEPTH)-1:0] dram_voq_depth [0:PORT_NUM-1];
@@ -84,7 +82,7 @@ module queue_manager #(
     always @(*) begin
         for (i = 0; i < PORT_NUM; i++) begin
             d_port_tx_rd[i] = sram_voq_pd_to_tx_rd[i];
-            d_sram_to_dram_rd[i] = sram_voq_pd_to_dram_rd[i];
+            d_sram_to_dram_rd[i] = 1'b0;
         end
     end
 
@@ -95,12 +93,6 @@ module queue_manager #(
         else begin
             running <= #TCQ sram_queue_manager_running &
                 port_tx_credit_scheduler_running;
-        end
-    end
-
-    always @(*) begin
-        for (i = 0; i < PORT_NUM; i++) begin
-            sram_voq_pd_rd[i] = sram_voq_pd_to_dram_rd[i] || sram_voq_pd_to_tx_rd[i];
         end
     end
 
@@ -133,7 +125,8 @@ module queue_manager #(
         // dequeue
         .voq_pd_valid_out(sram_voq_pd_valid),
         .voq_pd_out(sram_voq_pd),
-        .voq_pd_rd_out(sram_voq_pd_rd),
+        // Only the TX scheduler consumes descriptors from the unified VOQ.
+        .voq_pd_rd_out(sram_voq_pd_to_tx_rd),
 
         // start signal
         .running(sram_queue_manager_running)
