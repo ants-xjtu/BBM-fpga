@@ -471,31 +471,32 @@ input_port #(
 
 ## Running
 
-`scripts/`目录下放置了用于数据处理和画图的脚本，同时项目根目录下也包括了一键运行和画图的脚本，方便运行和观察结果。
-
-在项目根目录下，首先运行：
-
-```bash
-make
-```
-
-这将执行 **综合** 和 **实现** 流程，可以在本地或者远程服务器上运行。
-
-成功实现之后，项目`fpga/`目录下将会生成一份最新的`.bit`文件等待烧录, 以及综合和实现的一些中间结果。
-
-之后可以运行`run_and_plot_router.sh`脚本运行实现并画图，该脚本需要指定一个实验名称，例如：
+在仓库根目录运行 `make` 完成综合、实现并生成 `fpga/hb_switch.bit` 和 `fpga/hb_switch.ltx`。
+构建完成后按顺序执行以下命令。只有第一步需要连接 FPGA。
 
 ```bash
-./run_and_plot_router -i 8_to_8_all_stable
+bash run.sh
+bash post-process.sh
+bash plot.sh
 ```
 
-这会进行烧录然后运行，运行完毕之后自动进行csv文件处理和画图，实验数据和图片会保存在`res/8_to_8_all_stable`目录下。
+| 脚本 | 输入和输出 |
+|---|---|
+| `run.sh` | 调用 `hbswitch_dbg.tcl` 下载镜像，将 ILA 原始 CSV 保存到 `results/run/`。 |
+| `post-process.sh` | 从 `results/run/` 读取采样，默认在 `results/default/` 生成 `ila_raw.csv` 和 20 个处理后的 CSV 文件，包括端口和 Buffer 带宽。 |
+| `plot.sh` | 默认从 `results/default/` 读取处理后的 CSV，在同一目录生成 52 张 PNG 图。 |
 
-> 烧录和运行通过vivado tcl命令行进行, 相应脚本见`hbswitch_dbg.tcl`
+三个脚本共用 `results/` 前缀。后处理和绘图需要 Python、pandas 和 Matplotlib。
+`post-process.sh -o` 和 `plot.sh -i` 指定同一个数据目录。以下命令使用 `results/8_to_8_all_stable/`。
 
-> 若脚本卡死并显示`wait on hw_ila_1`等字样，检查复位信号是否正常释放，以及start_traffic信号是否正常拉高，必要时可以修改ila，抓取模块的running信号，检查是否可以正常拉高
+```bash
+bash post-process.sh -o 8_to_8_all_stable
+bash plot.sh -i 8_to_8_all_stable
+```
 
-注意实验名称和`switch_traffic_generator`的配置相一致，之前的例子中`8_to_8_all_stable`说明8个端口均是稳定流
+已带 `results/` 前缀的路径和绝对路径可直接使用。后处理会自动创建输出目录，输出目录不能与原始采集目录相同。
+**`run.sh` 会替换 `results/run/` 下上一轮的原始采样。** 每次采集后请重新运行 `post-process.sh`。
+流量模式由 `switch_traffic_generator` 的配置决定。等待 ILA 无响应时，检查复位、`start_traffic` 和模块 `running`。
 
 如果需要检查时序, 该项目提供了tcl脚本, 在项目根目录下运行如下命令:
 
