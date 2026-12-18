@@ -23,6 +23,7 @@ fpga/*.rpt
 *.ila
 scripts/*.png
 res/
+/results/
 .Xil
 AGENTS.md
 .codex
