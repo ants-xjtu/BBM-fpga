@@ -30,12 +30,14 @@ def process_ila_prefix_extract(
         raise ValueError("必须指定 prefix 列名前缀列表")
 
     print(f"[INFO] 读取 ILA 原始文件: {input_csv}")
-    df = pd.read_csv(input_csv, low_memory=False, skiprows=[1])
+    # Merged files already have their RADIX row removed. Read every data row,
+    # while preserving hex strings so digit-only values keep their radix.
+    df = pd.read_csv(input_csv, low_memory=False, dtype=str)
 
     # --------------------------------------------------------
     # 1. 去掉包含 “RADIX” 的那行
     # --------------------------------------------------------
-    df = df[df.iloc[:, 0] != "RADIX"].reset_index(drop=True)
+    df = df[df.iloc[:, 0].str.upper() != "RADIX"].reset_index(drop=True)
 
     # 原始列名
     original_columns = df.columns.tolist()
@@ -51,8 +53,8 @@ def process_ila_prefix_extract(
                 selected_cols.append(col)
                 break
 
-    if not selected_cols:
-        print("[WARNING] 没有找到匹配前缀的列")
+    if not any(strip_brackets(col) != "Sample in Buffer" for col in selected_cols):
+        print(f"[INFO] 没有匹配的有效信号，跳过 {output_csv}")
         return
 
     # 选取列
@@ -64,20 +66,24 @@ def process_ila_prefix_extract(
     cleaned_cols = [strip_brackets(c) for c in selected_cols]
     sub_df.columns = cleaned_cols
 
-    def convert_hex_column(series):
-        return series.apply(
-            lambda x: int(str(x).strip().replace("0x", ""), 16)
-            if isinstance(x, str) and
-               all(ch in "0123456789abcdefABCDEF" for ch in str(x).strip().replace("0x", ""))
-            else x
-        )
+    def convert_hex_value(value):
+        if pd.isna(value):
+            return value
+
+        text = str(value).strip()
+        if text.lower().startswith("0x"):
+            text = text[2:]
+        if text and all(ch in "0123456789abcdefABCDEF" for ch in text):
+            return int(text, 16)
+        return value
 
     # --------------------------------------------------------
     # 4. 按需转换 16 进制字符串
     # --------------------------------------------------------
     if convert_hex:
         for col in cleaned_cols:
-            sub_df[col] = convert_hex_column(sub_df[col])
+            if col != "Sample in Buffer":
+                sub_df[col] = sub_df[col].apply(convert_hex_value)
 
     # -------- 自动创建输出目录 ----------
     ensure_dir_exists(output_csv)
