@@ -64,16 +64,18 @@ fi
 # Refuse a mixed directory before programming the board or replacing any CSVs.
 shopt -s nullglob
 previous=("$run_dir"/*.csv)
-declare -A raw_files=()
-while read -r _ name _; do
-    raw_files["${name%,}.csv"]=1
-done < <(tclsh hbswitch_dbg.tcl --list)
-for file in "${previous[@]}"; do
-    if [[ ! -f $file || -L $file || ! ${raw_files[${file##*/}]} ]]; then
-        echo "Expected a dedicated raw capture directory, found $file" >&2
-        exit 1
-    fi
-done
+if (( ${#previous[@]} )); then
+    declare -A raw_files=()
+    while read -r _ name _; do
+        raw_files["${name%,}.csv"]=1
+    done < <(tclsh hbswitch_dbg.tcl --list)
+    for file in "${previous[@]}"; do
+        if [[ ! -f $file || -L $file || ! ${raw_files[${file##*/}]} ]]; then
+            echo "Expected a dedicated raw capture directory, found $file" >&2
+            exit 1
+        fi
+    done
+fi
 
 # Keep the previous captures until Vivado has exported a new set.
 mkdir -p -- "$run_dir"

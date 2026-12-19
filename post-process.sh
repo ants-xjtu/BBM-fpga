@@ -10,6 +10,7 @@ usage() {
 
 output_dir=
 destinations=()
+declare -A output_dirs=()
 while getopts "i:o:f:" opt; do
     case $opt in
         i) run_dir="$OPTARG" ;;
@@ -19,6 +20,7 @@ while getopts "i:o:f:" opt; do
             ;;
         f)
             [[ -n $output_dir && $OPTARG =~ ^[a-z0-9_]+\.csv(,[a-z0-9_]+\.csv)*$ ]] || usage
+            output_dirs["$output_dir"]=1
             IFS=, read -r -a names <<< "$OPTARG"
             for name in "${names[@]}"; do
                 destinations+=("$output_dir/$name")
@@ -33,12 +35,7 @@ shift $((OPTIND - 1))
 [[ ${#destinations[@]} -eq 0 || -z $output_dir ]] || usage
 
 run_dir=$(resolve_result_dir "$run_dir")
-if ! compgen -G "${run_dir}/*.csv" > /dev/null; then
-    echo "Missing raw captures: $run_dir. Run bash run.sh first." >&2
-    exit 1
-fi
-
-raw_path=$(realpath -- "$run_dir")
+raw_path=$(realpath -m -- "$run_dir")
 prepare_output() {
     local path
     path=$(realpath -m -- "$1")
@@ -47,6 +44,10 @@ prepare_output() {
         exit 1
     fi
     mkdir -p -- "$1"
+    if [[ ! -w $1 ]]; then
+        echo "Cannot write to output directory: $1" >&2
+        exit 1
+    fi
 }
 
 # Decode a fresh set before replacing any metrics from a previous capture.
@@ -62,28 +63,28 @@ python scripts/merge.py -i "${run_dir}/*.csv" -o "$tables/ila_raw.csv"
 python scripts/data_preprocess.py -i "$tables/ila_raw.csv" -o "$tables"
 
 # Compute only the metrics present in this capture.
-if [[ -f "${run_dir}/port_tx.csv" && -f "${run_dir}/cell_tx.csv" \
-    && -f "$tables/port.csv" ]]; then
+if [[ -f "$run_dir/port_tx.csv" && -f "$run_dir/cell_tx.csv" ]]; then
     echo "computing port throughput..."
     python scripts/port_throughput.py -i "$tables/port.csv" -o "$tables"
 fi
 
-if [[ -f "${run_dir}/buffer_throughput.csv" \
-    && -f "$tables/buffer_throughput.csv" ]]; then
+if [[ -f "$tables/buffer_throughput.csv" ]]; then
     echo "computing buffer throughput..."
     python scripts/buffer_throughput.py -i "$tables/buffer_throughput.csv" -o "$tables"
 fi
 
 # Check every requested table and destination before publishing the first file.
 if (( ${#destinations[@]} )); then
+    for directory in "${!output_dirs[@]}"; do
+        prepare_output "$directory"
+    done
     for file in "${destinations[@]}"; do
         table="$tables/${file##*/}"
         if [[ ! -f $table || ! -s $table || -L $table ]]; then
             echo "Missing or empty decoded table: ${file##*/}" >&2
             exit 1
         fi
-        prepare_output "${file%/*}"
-        if [[ -L $file || ( -e $file && ! -f $file ) || ! -w ${file%/*} ]]; then
+        if [[ -L $file || ( -e $file && ! -f $file ) ]]; then
             echo "Cannot write a regular file at $file" >&2
             exit 1
         fi
