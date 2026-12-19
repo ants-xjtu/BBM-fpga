@@ -79,8 +79,13 @@ if {[lindex $argv 0] eq "--resolve"} {
 set indices [capture_indices $probes $argv]
 
 set REPO_ROOT [file dirname [file normalize [info script]]]
-set FPGA_TOP_BITSTREAM_FILE [file join $REPO_ROOT fpga hb_switch.bit]
-set FPGA_TOP_PROBES_FILE [file join $REPO_ROOT fpga hb_switch.ltx]
+set image_dir [file join $REPO_ROOT fpga]
+set external_image [expr {[info exists ::env(FPGA_TOP_IMAGE_DIR)] && $::env(FPGA_TOP_IMAGE_DIR) ne ""}]
+if {$external_image} {
+    set image_dir [file normalize $::env(FPGA_TOP_IMAGE_DIR)]
+}
+set FPGA_TOP_BITSTREAM_FILE [file join $image_dir hb_switch.bit]
+set FPGA_TOP_PROBES_FILE [file join $image_dir hb_switch.ltx]
 
 set capture_dir [file join $REPO_ROOT results run]
 if {[info exists ::env(FPGA_TOP_CAPTURE_DIR)] && $::env(FPGA_TOP_CAPTURE_DIR) ne ""} {
@@ -90,8 +95,16 @@ file mkdir $capture_dir
 
 open_hw_manager
 connect_hw_server -url localhost:3121
-open_hw_target [lindex [get_hw_targets] 0]
-set device [lindex [get_hw_devices] 0]
+set targets [get_hw_targets]
+if {$external_image && [llength $targets] != 1} {
+    error "Expected one FPGA hardware target"
+}
+open_hw_target [lindex $targets 0]
+set devices [get_hw_devices]
+set device [lindex $devices 0]
+if {$external_image && ([llength $devices] != 1 || ![string match -nocase xcu50* [get_property PART $device]])} {
+    error "Expected one XCU50 device"
+}
 current_hw_device $device
 
 foreach index $indices {

@@ -534,10 +534,23 @@ bash post-process.sh -o 8_to_8_all_stable
 bash plot.sh -i 8_to_8_all_stable
 ```
 
-Paths that already include the `results/` prefix and absolute paths are accepted as provided.
-Post-processing creates the output directory if needed. The output directory must differ from the
-raw capture directory.
-**`run.sh` replaces the previous raw captures in `results/run/`.** Run `post-process.sh` after each capture.
+Use `run.sh -o` and `post-process.sh -i` to give each experiment a dedicated raw
+capture directory. The following example keeps the raw probes under
+`results/scenario-2/bbm/run/` and the decoded tables under `results/scenario-2/bbm/`.
+
+```bash
+bash run.sh -o scenario-2/bbm/run --image-dir /path/to/images 6 7 51
+bash post-process.sh -i scenario-2/bbm/run -o scenario-2/bbm
+```
+
+Result paths that already include the `results/` prefix and absolute paths are accepted as
+provided. The raw and decoded directories must differ. The scripts create them as needed.
+`--image-dir` selects a directory containing both `hb_switch.bit` and `hb_switch.ltx`
+and requires one hardware target with one XCU50 device. It defaults to the local `fpga/` build.
+
+**Each successful capture replaces the raw probe CSVs in its selected directory.**
+Run `post-process.sh` after each capture. It replaces the decoded CSVs and removes
+metrics for probes omitted from the new capture.
 Traffic mode is determined by the configuration in `switch_traffic_generator`. If ILA capture hangs,
 check reset, `start_traffic`, and the modules' `running` signals.
 
@@ -573,8 +586,7 @@ The script passes each index once, in first-request order, to Vivado through
 The example produces `sram_buffer_usage.csv`, `dram_buffer_usage.csv`,
 `dram_read_throughput.csv` and `dram_write_throughput.csv` under `results/memory/`,
 along with the other metrics packed into index 51. Port throughput requires both
-`port_tx` (4) and `cell_tx` (5). Use a fresh output directory for a subset because
-unrelated files from earlier runs remain in place. `plot.sh` expects a full capture.
+`port_tx` (4) and `cell_tx` (5). `plot.sh` expects a full capture.
 
 ## Custom Module
 
