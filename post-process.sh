@@ -2,21 +2,35 @@
 set -e
 
 source ./scripts/result_paths.sh
-output_dir="$default_data_dir"
 
-while getopts "i:o:" opt; do
+usage() {
+    echo "Usage: $0 [-i RAW_DIR] [-o DATA_DIR | -o DIR -f FILE.csv[,FILE.csv...] ...]" >&2
+    exit 1
+}
+
+output_dir=
+destinations=()
+while getopts "i:o:f:" opt; do
     case $opt in
         i) run_dir="$OPTARG" ;;
-        o) output_dir="$OPTARG" ;;
-        *) exit 1 ;;
+        o)
+            [[ -n $OPTARG && -z $output_dir ]] || usage
+            output_dir=$(resolve_result_dir "$OPTARG")
+            ;;
+        f)
+            [[ -n $output_dir && $OPTARG =~ ^[a-z0-9_]+\.csv(,[a-z0-9_]+\.csv)*$ ]] || usage
+            IFS=, read -r -a names <<< "$OPTARG"
+            for name in "${names[@]}"; do
+                destinations+=("$output_dir/$name")
+            done
+            output_dir=
+            ;;
+        *) usage ;;
     esac
 done
 shift $((OPTIND - 1))
-
-if [[ -z "$run_dir" || -z "$output_dir" || $# -ne 0 ]]; then
-    echo "Usage: $0 [-i <raw_dir>] [-o <data_dir>]" >&2
-    exit 1
-fi
+[[ -n $run_dir && $# -eq 0 ]] || usage
+[[ ${#destinations[@]} -eq 0 || -z $output_dir ]] || usage
 
 run_dir=$(resolve_result_dir "$run_dir")
 if ! compgen -G "${run_dir}/*.csv" > /dev/null; then
@@ -24,15 +38,25 @@ if ! compgen -G "${run_dir}/*.csv" > /dev/null; then
     exit 1
 fi
 
-output_dir=$(resolve_result_dir "$output_dir")
-mkdir -p -- "$output_dir"
-if [[ "$run_dir" -ef "$output_dir" ]]; then
-    echo "Choose a different -o directory to avoid overwriting raw captures." >&2
-    exit 1
-fi
+raw_path=$(realpath -- "$run_dir")
+prepare_output() {
+    local path
+    path=$(realpath -m -- "$1")
+    if [[ $path != "$(realpath -ms -- "$1")" || $path/ == "$raw_path/"* ]]; then
+        echo "Expected an unlinked output directory outside the raw captures: $1" >&2
+        exit 1
+    fi
+    mkdir -p -- "$1"
+}
 
 # Decode a fresh set before replacing any metrics from a previous capture.
-tables=$(mktemp -d "$output_dir/.decode.XXXXXX")
+if (( ${#destinations[@]} )); then
+    tables=$(mktemp -d)
+else
+    output_dir=${output_dir:-$default_data_dir}
+    prepare_output "$output_dir"
+    tables=$(mktemp -d "$output_dir/.decode.XXXXXX")
+fi
 trap 'rm -rf -- "$tables"' EXIT
 python scripts/merge.py -i "${run_dir}/*.csv" -o "$tables/ila_raw.csv"
 python scripts/data_preprocess.py -i "$tables/ila_raw.csv" -o "$tables"
@@ -48,6 +72,26 @@ if [[ -f "${run_dir}/buffer_throughput.csv" \
     && -f "$tables/buffer_throughput.csv" ]]; then
     echo "computing buffer throughput..."
     python scripts/buffer_throughput.py -i "$tables/buffer_throughput.csv" -o "$tables"
+fi
+
+# Check every requested table and destination before publishing the first file.
+if (( ${#destinations[@]} )); then
+    for file in "${destinations[@]}"; do
+        table="$tables/${file##*/}"
+        if [[ ! -f $table || ! -s $table || -L $table ]]; then
+            echo "Missing or empty decoded table: ${file##*/}" >&2
+            exit 1
+        fi
+        prepare_output "${file%/*}"
+        if [[ -L $file || ( -e $file && ! -f $file ) || ! -w ${file%/*} ]]; then
+            echo "Cannot write a regular file at $file" >&2
+            exit 1
+        fi
+    done
+    for file in "${destinations[@]}"; do
+        cp -T --remove-destination -- "$tables/${file##*/}" "$file"
+    done
+    exit 0
 fi
 
 # A smaller capture must not inherit metrics for probes that were not selected.

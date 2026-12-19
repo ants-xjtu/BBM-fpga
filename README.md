@@ -549,8 +549,22 @@ provided. The raw and decoded directories must differ. The scripts create them a
 and requires one hardware target with one XCU50 device. It defaults to the local `fpga/` build.
 
 **Each successful capture replaces the raw probe CSVs in its selected directory.**
-Run `post-process.sh` after each capture. It replaces the decoded CSVs and removes
-metrics for probes omitted from the new capture.
+Run `post-process.sh` after each capture. By default it replaces the decoded CSVs
+and removes metrics for probes omitted from the new capture.
+
+To publish only specific tables, pair each `-o` directory with a comma-separated
+`-f` list of CSV filenames. The following command decodes the probes once and
+writes the SRAM table to both destinations. It leaves other files untouched.
+
+```bash
+bash post-process.sh -i scenario-2/bbm/run \
+  -o main/bbm -f sram_buffer_usage.csv,dram_buffer_usage.csv \
+  -o comparison/bbm -f sram_buffer_usage.csv
+```
+
+All selected tables must be present in the capture. Use regular output files
+and directories outside the raw capture directory.
+
 Traffic mode is determined by the configuration in `switch_traffic_generator`. If ILA capture hangs,
 check reset, `start_traffic`, and the modules' `running` signals.
 

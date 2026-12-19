@@ -11,10 +11,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 MOCK_VIVADO = """#!/usr/bin/env tclsh
-if {[lrange $argv 0 4] ne "-mode batch -source hbswitch_dbg.tcl -tclargs"} {
+if {[lrange $argv 0 6] ne "-mode batch -nolog -nojournal -source hbswitch_dbg.tcl -tclargs"} {
     error "Unexpected Vivado invocation: $argv"
 }
-set argv [lrange $argv 5 end]
+set argv [lrange $argv 7 end]
 puts "tclargs=$argv"
 foreach command {open_hw_manager connect_hw_server open_hw_target current_hw_device
                  refresh_hw_device run_hw_ila commit_hw_vio wait_on_hw_ila} {
@@ -22,15 +22,16 @@ foreach command {open_hw_manager connect_hw_server open_hw_target current_hw_dev
 }
 proc get_hw_targets {} { return target }
 proc get_hw_devices {} { return device }
+proc get_property {key device} { return xcu50 }
 proc get_hw_ilas args { return ila }
 proc get_hw_vios args { return vio }
 proc get_hw_probes {name args} { return $name }
 proc program_hw_devices {device} { puts "program $device" }
 proc set_property {key value probe} {
-    if {$key eq "PROGRAM.FILE" && $value ne [file join [pwd] fpga hb_switch.bit]} {
+    if {$key eq "PROGRAM.FILE" && $value ne [file join $::env(TEST_IMAGE_DIR) hb_switch.bit]} {
         error "Wrong bitstream: $value"
     }
-    if {$key eq "PROBES.FILE" && $value ne [file join [pwd] fpga hb_switch.ltx]} {
+    if {$key eq "PROBES.FILE" && $value ne [file join $::env(TEST_IMAGE_DIR) hb_switch.ltx]} {
         error "Wrong probes: $value"
     }
     if {$key eq "OUTPUT_VALUE" && $probe eq "index"} { puts "index=$value" }
@@ -66,6 +67,7 @@ class CaptureTest(unittest.TestCase):
         vivado.write_text(MOCK_VIVADO)
         vivado.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}")
+        self.env["TEST_IMAGE_DIR"] = str(self.root / "fpga")
         self.env.pop("SKIP_DRAM", None)
         self.raw = self.root / "results" / "run"
 
@@ -120,6 +122,51 @@ class CaptureTest(unittest.TestCase):
         output = self.bash("post-process.sh")
         self.assertNotIn("computing port throughput", output)
         self.assertNotIn("computing buffer throughput", output)
+        self.assertFalse((processed / "port_throughput.csv").exists())
+        self.assertFalse((processed / "dram_read_throughput.csv").exists())
+
+    def test_select_tables_for_separate_destinations(self):
+        images = self.root / "selected images"
+        images.mkdir()
+        for name in ("hb_switch.bit", "hb_switch.ltx"):
+            (images / name).write_text("test")
+        self.env["TEST_IMAGE_DIR"] = str(images)
+        raw = self.root / "raw captures"
+        self.bash("run.sh", "--image-dir", images, "-o", raw, "6", "7", "51")
+        self.assertFalse(self.raw.exists())
+
+        first = self.root / "results" / "main results"
+        second = self.root / "other results"
+        second.mkdir()
+        (second / "port.csv").write_text("keep")
+        output = self.bash("post-process.sh", "-i", raw,
+                           "-o", "main results", "-f", "sram_buffer_usage.csv,dram_read_throughput.csv",
+                           "-o", second, "-f", "sram_buffer_usage.csv")
+        self.assertEqual(output.count("computing buffer throughput"), 1)
+        self.assertEqual({f.name for f in first.iterdir()}, {"sram_buffer_usage.csv", "dram_read_throughput.csv"})
+        self.assertEqual({f.name for f in second.iterdir()}, {"sram_buffer_usage.csv", "port.csv"})
+        self.assertEqual((second / "port.csv").read_text(), "keep")
+        self.assertEqual((first / "sram_buffer_usage.csv").read_bytes(),
+                         (second / "sram_buffer_usage.csv").read_bytes())
+
+    def test_invalid_selection_preserves_earlier_destinations(self):
+        self.bash("run.sh", "6")
+        name = "sram_buffer_usage.csv"
+        first = self.root / "first"
+        first.mkdir()
+        (first / name).write_text("keep")
+        linked = self.root / "linked"
+        linked.symlink_to(first, target_is_directory=True)
+        second = self.root / "second"
+        second.mkdir()
+        (second / name).symlink_to(self.raw / "sram_usage.csv")
+        for directory, selected in ((linked, name), (second, name), (self.raw, name),
+                                    (first, "port.csv"), (first, "../ila_raw.csv"), (first, name + ",")):
+            with self.subTest(directory=directory, selected=selected):
+                self.bash("post-process.sh", "-o", first, "-f", name,
+                          "-o", directory, "-f", selected, success=False)
+                self.assertEqual((first / name).read_text(), "keep")
+        self.assertTrue((second / name).is_symlink())
 
     def test_incomplete_export_keeps_previous_capture(self):
         self.bash("run.sh", "51")
