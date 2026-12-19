@@ -521,11 +521,11 @@ bash plot.sh
 
 | Script | Input and output |
 |---|---|
-| `run.sh` | Calls `hbswitch_dbg.tcl` to program the FPGA and saves raw ILA captures as CSV files in `results/run/`. |
-| `post-process.sh` | Reads captures from `results/run/`, merges them into `ila_raw.csv`, and generates 20 processed CSV files, including port and buffer throughput. The default output directory is `results/default/`. |
+| `run.sh` | Calls `hbswitch_dbg.tcl` to program the FPGA once per selected index and saves raw ILA captures as CSV files in `results/run/`. |
+| `post-process.sh` | Merges captures from `results/run/` into `ila_raw.csv` and computes the metrics available from those captures. A full run generates 20 processed CSV files in `results/default/` by default. |
 | `plot.sh` | Reads processed CSV files from `results/default/` by default and writes 52 PNG plots to the same directory. |
 
-All three scripts use the `results/` prefix. Post-processing and plotting require Python, pandas, and Matplotlib.
+All three scripts use the `results/` prefix. Capture selection requires `tclsh`. Post-processing and plotting require Python, pandas, and Matplotlib.
 `post-process.sh -o` and `plot.sh -i` use the same data directory. The following commands use
 `results/8_to_8_all_stable/`.
 
@@ -551,6 +551,30 @@ vivado -mode batch -source time_report.tcl
 
 The script writes `falling_path.rpt` to the `fpga/` directory. It contains several worst-case paths.
 A negative `Slack` indicates a timing violation.
+
+### Selecting ILA captures
+
+With no arguments, `bash run.sh` captures the usual 50 indices. To select a subset,
+pass signal names or decimal indices separated by spaces or commas. Use `--list` to
+see available names and `--dry-run` to preview the indices. Both work offline.
+
+```bash
+bash run.sh --list
+bash run.sh --dry-run sram_usage dram_usage dram_read_throughput dram_write_throughput
+bash run.sh 6 7 51
+bash post-process.sh -o memory
+```
+
+Removing `--dry-run` from the second command runs the same three captures as the
+third command. The two DRAM bandwidth metrics share `buffer_throughput` (index 51).
+The script passes each index once, in first-request order, to Vivado through
+`-tclargs`. Each index starts a separate traffic run.
+
+The example produces `sram_buffer_usage.csv`, `dram_buffer_usage.csv`,
+`dram_read_throughput.csv` and `dram_write_throughput.csv` under `results/memory/`,
+along with the other metrics packed into index 51. Port throughput requires both
+`port_tx` (4) and `cell_tx` (5). Use a fresh output directory for a subset because
+unrelated files from earlier runs remain in place. `plot.sh` expects a full capture.
 
 ## Custom Module
 

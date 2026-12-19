@@ -32,10 +32,15 @@ fi
 python scripts/merge.py -i "${run_dir}/*.csv" -o "${output_dir}/ila_raw.csv"
 python scripts/data_preprocess.py -i "${output_dir}/ila_raw.csv" -o "${output_dir}"
 
-# compute port throughput
-echo "computing port throughput..."
-python scripts/port_throughput.py -i "${output_dir}/port.csv" -o "${output_dir}"
+# Compute only the metrics present in this capture.
+if [[ -f "${run_dir}/port_tx.csv" && -f "${run_dir}/cell_tx.csv" \
+    && -f "${output_dir}/port.csv" ]]; then
+    echo "computing port throughput..."
+    python scripts/port_throughput.py -i "${output_dir}/port.csv" -o "${output_dir}"
+fi
 
-# compute buffer throughput
-echo "computing buffer throughput..."
-python scripts/buffer_throughput.py -i "${output_dir}/buffer_throughput.csv" -o "${output_dir}"
+if [[ -f "${run_dir}/buffer_throughput.csv" \
+    && -f "${output_dir}/buffer_throughput.csv" ]]; then
+    echo "computing buffer throughput..."
+    python scripts/buffer_throughput.py -i "${output_dir}/buffer_throughput.csv" -o "${output_dir}"
+fi
