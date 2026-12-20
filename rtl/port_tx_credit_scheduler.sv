@@ -179,6 +179,7 @@ module port_tx_credit_scheduler #(
     always @(*) begin
         found = 0;
         next_gnt = 0;
+        turn = 0;
 
         // Round Rubin
         if (last_tx_done) begin
@@ -235,7 +236,7 @@ module port_tx_credit_scheduler #(
         else begin
             running <= #TCQ 1;
             if (port_tx_pd_valid) begin
-                current_turn <= #TCQ turn;
+                current_turn <= #TCQ next_gnt;
                 if (port_tx_pd_rd) begin
                     last_gnt <= #TCQ next_gnt;
                     last_tx_done <= #TCQ 1;
