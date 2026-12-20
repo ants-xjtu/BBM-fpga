@@ -3,31 +3,38 @@ set -e
 
 if [[ $# == 1 && ($1 == --help || $1 == -h) ]]; then
     cat <<'HELP'
-Usage: bash run.sh [--dry-run] [-o RAW_DIR] [--image-dir DIR] [SIGNAL|INDEX ...]
-       bash run.sh --list
+Usage: bash run.sh [--dry-run] [-o RAW_DIR] [--image-dir DIR] [--probe-map current|v2|legacy] [SIGNAL|INDEX ...]
+       bash run.sh [--image-dir DIR] [--probe-map current|v2|legacy] --list
 
-Use spaces or commas to select probes. With no selectors, capture the
-usual 50 indices. --dry-run prints the plan without accessing hardware.
+Use spaces or commas to select probes. The current design defaults to 0-37.
+--dry-run prints the plan without accessing hardware.
 --list shows each index, its raw CSV name and any accepted aliases.
 -o selects a dedicated capture directory (default: results/run).
 --image-dir selects the directory containing hb_switch.bit and hb_switch.ltx.
+The VIO name in hb_switch.ltx selects the current, v2 or legacy indices.
+Use --probe-map to specify the layout if there is no recognizable VIO name.
 
 Examples:
-  bash run.sh sram_usage dram_usage dram_read_throughput dram_write_throughput
-  bash run.sh 6 7 51
+  bash run.sh sram_usage dram_usage total_dropped_pkt
+  bash run.sh --probe-map current 2 3 4
 HELP
     exit 0
-fi
-if [[ $# == 1 && $1 == --list ]]; then
-    exec tclsh hbswitch_dbg.tcl --list
 fi
 
 source ./scripts/result_paths.sh
 dry_run=false
 image_dir=
+probe_map=
 while (( $# )); do
     case "$1" in
         --dry-run) dry_run=true ;;
+        --probe-map)
+            if [[ ${2:-} != current && ${2:-} != v2 && ${2:-} != legacy ]]; then
+                echo "Expected current, v2 or legacy after --probe-map" >&2
+                exit 1
+            fi
+            probe_map=$2
+            shift ;;
         -o|--image-dir)
             if [[ -z ${2:-} || $2 == -* ]]; then
                 echo "Expected a directory after $1" >&2
@@ -43,6 +50,10 @@ while (( $# )); do
     esac
     shift
 done
+export FPGA_TOP_IMAGE_DIR="$image_dir" FPGA_TOP_PROBE_MAP="$probe_map"
+if [[ $# == 1 && $1 == --list ]]; then
+    exec tclsh hbswitch_dbg.tcl --list
+fi
 plan=$(tclsh hbswitch_dbg.tcl --resolve "$@")
 read -r -a indices <<< "$plan"
 echo "ILA indices (${#indices[@]}): $plan"
@@ -65,10 +76,11 @@ fi
 shopt -s nullglob
 previous=("$run_dir"/*.csv)
 if (( ${#previous[@]} )); then
+    # A previous run may have used the legacy image with extra raw probes.
     declare -A raw_files=()
     while read -r _ name _; do
         raw_files["${name%,}.csv"]=1
-    done < <(tclsh hbswitch_dbg.tcl --list)
+    done < <(FPGA_TOP_PROBE_MAP=legacy tclsh hbswitch_dbg.tcl --list)
     for file in "${previous[@]}"; do
         if [[ ! -f $file || -L $file || ! ${raw_files[${file##*/}]} ]]; then
             echo "Expected a dedicated raw capture directory, found $file" >&2
@@ -83,7 +95,7 @@ capture_dir=$(mktemp -d "${run_dir}/.capture.XXXXXX")
 trap 'rm -rf -- "$capture_dir"' EXIT
 
 echo "Programming and testing on FPGA..."
-FPGA_TOP_CAPTURE_DIR="$capture_dir" FPGA_TOP_IMAGE_DIR="$image_dir" \
+FPGA_TOP_CAPTURE_DIR="$capture_dir" \
     vivado -mode batch -nolog -nojournal -source hbswitch_dbg.tcl -tclargs "${indices[@]}"
 captures=("$capture_dir"/*.csv)
 if (( ${#captures[@]} != ${#indices[@]} )); then
