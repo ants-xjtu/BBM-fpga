@@ -724,17 +724,10 @@ prbs_reg <= {prbs_reg[PRBS_WIDTH-2:0], fb};
 
 ## 8. `multiplexer`：调试探针选择器
 
-`multiplexer` 不是数据通路的一部分。  
-它把 64 组 32-bit probe 打包成一个大向量，再根据 `index` 输出其中一项。
-
-在 `hb_switch` 里，它主要用来观察：
-
-- 流量状态
-- 队列深度
-- drop 统计
-- `voq_state`
-- `wbuffer_usage`
-- HBM/DRAM 相关调试信号
+在 `hb_switch` 中，`multiplexer` 根据 VIO 的 `index` 从 64 路 32 位输入中选择一路统计数据。
+当前 V3 映射使用索引 0–37，每路信号都在 `hb_switch` 中寄存一拍，索引 38–63 固定为零。
+`start_traffic` 直接接到 `ila_congest_i.probe0` 并触发采集。MUX 的寄存输出 `out` 直接接到 `ila_congest_i.probe1`。
+顶层的 `out_reg` 只是连接两者的 32 位线网，名称沿用原有 ILA 采集格式。
 
 ### 参数和接口列表
 
@@ -750,84 +743,54 @@ prbs_reg <= {prbs_reg[PRBS_WIDTH-2:0], fb};
 | --- | --- | --- | --- |
 | `clk` | `input` | `1` | 时钟输入 |
 | `rst_n` | `input` | `1` | 低有效复位输入 |
-| `probe0` | `input` | `[31:0]` | start_traffic |
-| `probe1` | `input` | `[31:0]` | port_in |
-| `probe2` | `input` | `[31:0]` | pkt_valid |
-| `probe3` | `input` | `[31:0]` | pd_tx |
-| `probe4` | `input` | `[31:0]` | port_tx |
-| `probe5` | `input` | `[31:0]` | cell_tx |
-| `probe6` | `input` | `[31:0]` | total_pkt |
-| `probe7` | `input` | `[31:0]` | accepted_pkt |
-| `probe8` | `input` | `[31:0]` | total_dropped_pkt |
-| `probe9` | `input` | `[31:0]` | free_sram_cells |
-| `probe10` | `input` | `[31:0]` | sram_voq_len_0 |
-| `probe11` | `input` | `[31:0]` | sram_voq_len_1 |
-| `probe12` | `input` | `[31:0]` | sram_voq_len_2 |
-| `probe13` | `input` | `[31:0]` | sram_voq_len_3 |
-| `probe14` | `input` | `[31:0]` | sram_voq_len_4 |
-| `probe15` | `input` | `[31:0]` | sram_voq_len_5 |
-| `probe16` | `input` | `[31:0]` | sram_voq_len_6 |
-| `probe17` | `input` | `[31:0]` | sram_voq_len_7 |
-| `probe18` | `input` | `[31:0]` | dram_voq_len_0 |
-| `probe19` | `input` | `[31:0]` | dram_voq_len_1 |
-| `probe20` | `input` | `[31:0]` | dram_voq_len_2 |
-| `probe21` | `input` | `[31:0]` | dram_voq_len_3 |
-| `probe22` | `input` | `[31:0]` | dram_voq_len_4 |
-| `probe23` | `input` | `[31:0]` | dram_voq_len_5 |
-| `probe24` | `input` | `[31:0]` | dram_voq_len_6 |
-| `probe25` | `input` | `[31:0]` | dram_voq_len_7 |
-| `probe26` | `input` | `[31:0]` | voq_len_0 |
-| `probe27` | `input` | `[31:0]` | voq_len_1 |
-| `probe28` | `input` | `[31:0]` | voq_len_2 |
-| `probe29` | `input` | `[31:0]` | voq_len_3 |
-| `probe30` | `input` | `[31:0]` | voq_len_4 |
-| `probe31` | `input` | `[31:0]` | voq_len_5 |
-| `probe32` | `input` | `[31:0]` | voq_len_6 |
-| `probe33` | `input` | `[31:0]` | voq_len_7 |
-| `probe34` | `input` | `[31:0]` | dropped_pkt_0 |
-| `probe35` | `input` | `[31:0]` | dropped_pkt_1 |
-| `probe36` | `input` | `[31:0]` | dropped_pkt_2 |
-| `probe37` | `input` | `[31:0]` | dropped_pkt_3 |
-| `probe38` | `input` | `[31:0]` | dropped_pkt_4 |
-| `probe39` | `input` | `[31:0]` | dropped_pkt_5 |
-| `probe40` | `input` | `[31:0]` | dropped_pkt_6 |
-| `probe41` | `input` | `[31:0]` | dropped_pkt_7 |
-| `probe42` | `input` | `[31:0]` | voq_state_0 |
-| `probe43` | `input` | `[31:0]` | voq_state_1 |
-| `probe44` | `input` | `[31:0]` | voq_state_2 |
-| `probe45` | `input` | `[31:0]` | voq_state_3 |
-| `probe46` | `input` | `[31:0]` | voq_state_4 |
-| `probe47` | `input` | `[31:0]` | voq_state_5 |
-| `probe48` | `input` | `[31:0]` | voq_state_6 |
-| `probe49` | `input` | `[31:0]` | voq_state_7 |
-| `probe50` | `input` | `[31:0]` | wbuffer_usage |
-| `probe51` | `input` | `[31:0]` | d_dram_write_en |
-| `probe52` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe53` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe54` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe55` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe56` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe57` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe58` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe59` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe60` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe61` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe62` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `probe63` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `index` | `input` | `[31:0]` | 未分组的控制或状态信号 |
-| `out` | `output` | `[31:0]` | 未分组的控制或状态信号 |
+| `probe0` | `input` | `[31:0]` | `port_tx` |
+| `probe1` | `input` | `[31:0]` | `cell_tx` |
+| `probe2` | `input` | `[31:0]` | `sram_usage` |
+| `probe3` | `input` | `[31:0]` | `dram_usage` |
+| `probe4` | `input` | `[31:0]` | `total_dropped_pkt` |
+| `probe5`、9、13、17、21、25、29、33 | `input` | 各 `[31:0]` | 端口 0–7 的 `sram_voq_len` |
+| `probe6`、10、14、18、22、26、30、34 | `input` | 各 `[31:0]` | 端口 0–7 的 `dram_voq_len` |
+| `probe7`、11、15、19、23、27、31、35 | `input` | 各 `[31:0]` | 端口 0–7 的 `voq_len` |
+| `probe8`、12、16、20、24、28、32、36 | `input` | 各 `[31:0]` | 端口 0–7 的 `voq_state`，仅最低位有效 |
+| `probe37` | `input` | `[31:0]` | `buffer_throughput` |
+| `probe38`–`probe63` | `input` | 各 `[31:0]` | 固定为零 |
+| `index` | `input` | `[31:0]` | VIO 输入编号 0–63，低 6 位参与选择 |
+| `out` | `output` | `[31:0]` | 第二级 8 选 1 的寄存输出，直接连接 ILA |
 
-### 参数传递
+### 采集脚本
 
-- `hb_switch` 直接把统计寄存器和调试信号接入 64 路探针。
+`hbswitch_dbg.tcl` 根据配套 `hb_switch.ltx` 中的 VIO 实例名识别编号。
+`vio_stats_v3_i` 使用上表。V2 的 `vio_stats_v2_i` 与 V3 在索引 0–20 完全相同，随后在索引 21 放置 `buffer_throughput`，索引 22–63 固定为零。
+V3 在索引 21–36 增加端口 4–7 的四种测量，并把 `buffer_throughput` 放在索引 37。
+旧位流的 `vio_i` 使用 legacy 原始编号。可以用信号名采集，例如 `bash run.sh port_tx cell_tx buffer_throughput`。
+`bash run.sh --image-dir DIR --list` 会列出指定目录对应的编号，也可显式传入 `--probe-map current|v2|legacy`。
 
-### 核心代码
+Artifact 按图和场景请求所需探针，不要求每次采集全部 38 路。
+场景 1 和 4 的基线迁移标注使用实测 VOQ 状态，场景 1 的 `dt-2d2s` 只采集可迁移的端口 2、3。
+脚本对每个出现过拥塞的队列取第一次从 0 变为 1 的时刻，再取其中最晚的时刻。
+这个标记反映队列进入拥塞状态的时间，实际 DRAM 搬运可能更晚。各索引分别启动流量采集。
+原生 `plot.sh` 完整采集分别生成 V3 的 43 张图、V2 的 31 张图和 legacy 的 52 张图。
+
+### 两级 8 选 1 流水线
+
+每 8 个相邻编号组成一组。第一级用 `index[2:0]` 在 8 组中并行选出各自的一个 32 位字。
+同一上升沿将这 8 个字写入 `group_reg`，并将 `index[5:3]` 写入 `group_sel_reg`。
+第二级用寄存后的组号选择对应的字，下一上升沿将其写入 MUX 的输出寄存器 `out`。
+即使每拍切换编号，同一笔数据的两级选择也使用同一次采样的编号。
+
+从交换核心输出到 ILA 数据输入仍有四级寄存器，依次为 `ila_*`、`probe_all_reg`、`group_reg` 和 `out`。
+同步复位清零输入、组数据和组号寄存器，`out` 在再下一个上升沿输出零，保持原来 ILA 端的复位时序。
+例如采集 `probe37` 时，第一级取各组的第 5 号字，第二级取第 4 组，组号和组内编号均从 0 开始。
 
 ```systemverilog
-assign probe_all = {
-    probe63, probe62, ..., probe1, probe0
-};
-out <= probe_all_reg[index * 32 +: 32];
+// multiplexer.sv，省略同步复位分支
+always @(posedge clk) begin
+    probe_all_reg <= probe_all;
+    for (int g = 0; g < 8; g++)
+        group_reg[g] <= probe_all_reg[(g * 8 + index[2:0]) * 32 +: 32];
+    group_sel_reg <= index[5:3];
+    out <= group_reg[group_sel_reg];
+end
 ```
 
 ## 9. `fwft_fifo`：项目里最常见的基础组件
