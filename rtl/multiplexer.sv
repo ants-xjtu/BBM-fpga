@@ -3,58 +3,59 @@
 module multiplexer (
     input clk,
     input rst_n,
-    input wire [31:0] probe0,  // start_traffic
-    input wire [31:0] probe1,  // port_in
-    input wire [31:0] probe2,  // pkt_valid
-    input wire [31:0] probe3,  // pd_tx
-    input wire [31:0] probe4,  // port_tx
-    input wire [31:0] probe5,  // cell_tx
-    input wire [31:0] probe6,  // total_pkt
-    input wire [31:0] probe7,  // accepted_pkt
-    input wire [31:0] probe8,  // total_dropped_pkt
-    input wire [31:0] probe9,  // free_sram_cells
-    input wire [31:0] probe10, // sram_voq_len_0
-    input wire [31:0] probe11, // sram_voq_len_1
-    input wire [31:0] probe12, // sram_voq_len_2
-    input wire [31:0] probe13, // sram_voq_len_3
-    input wire [31:0] probe14, // sram_voq_len_4
-    input wire [31:0] probe15, // sram_voq_len_5
-    input wire [31:0] probe16, // sram_voq_len_6
-    input wire [31:0] probe17, // sram_voq_len_7
-    input wire [31:0] probe18, // dram_voq_len_0
-    input wire [31:0] probe19, // dram_voq_len_1
-    input wire [31:0] probe20, // dram_voq_len_2
-    input wire [31:0] probe21, // dram_voq_len_3
-    input wire [31:0] probe22, // dram_voq_len_4
-    input wire [31:0] probe23, // dram_voq_len_5
-    input wire [31:0] probe24, // dram_voq_len_6
-    input wire [31:0] probe25, // dram_voq_len_7
-    input wire [31:0] probe26, // voq_len_0
-    input wire [31:0] probe27, // voq_len_1
-    input wire [31:0] probe28, // voq_len_2
-    input wire [31:0] probe29, // voq_len_3
-    input wire [31:0] probe30, // voq_len_4
-    input wire [31:0] probe31, // voq_len_5
-    input wire [31:0] probe32, // voq_len_6
-    input wire [31:0] probe33, // voq_len_7
-    input wire [31:0] probe34, // dropped_pkt_0
-    input wire [31:0] probe35, // dropped_pkt_1
-    input wire [31:0] probe36, // dropped_pkt_2
-    input wire [31:0] probe37, // dropped_pkt_3
-    input wire [31:0] probe38, // dropped_pkt_4
-    input wire [31:0] probe39, // dropped_pkt_5
-    input wire [31:0] probe40, // dropped_pkt_6
-    input wire [31:0] probe41, // dropped_pkt_7
-    input wire [31:0] probe42, // voq_state_0
-    input wire [31:0] probe43, // voq_state_1
-    input wire [31:0] probe44, // voq_state_2
-    input wire [31:0] probe45, // voq_state_3
-    input wire [31:0] probe46, // voq_state_4
-    input wire [31:0] probe47, // voq_state_5
-    input wire [31:0] probe48, // voq_state_6
-    input wire [31:0] probe49, // voq_state_7
-    input wire [31:0] probe50, // wbuffer_usage
-    input wire [31:0] probe51,  // d_dram_write_en
+    // hb_switch assigns the statistics to probe indices.
+    input wire [31:0] probe0,
+    input wire [31:0] probe1,
+    input wire [31:0] probe2,
+    input wire [31:0] probe3,
+    input wire [31:0] probe4,
+    input wire [31:0] probe5,
+    input wire [31:0] probe6,
+    input wire [31:0] probe7,
+    input wire [31:0] probe8,
+    input wire [31:0] probe9,
+    input wire [31:0] probe10,
+    input wire [31:0] probe11,
+    input wire [31:0] probe12,
+    input wire [31:0] probe13,
+    input wire [31:0] probe14,
+    input wire [31:0] probe15,
+    input wire [31:0] probe16,
+    input wire [31:0] probe17,
+    input wire [31:0] probe18,
+    input wire [31:0] probe19,
+    input wire [31:0] probe20,
+    input wire [31:0] probe21,
+    input wire [31:0] probe22,
+    input wire [31:0] probe23,
+    input wire [31:0] probe24,
+    input wire [31:0] probe25,
+    input wire [31:0] probe26,
+    input wire [31:0] probe27,
+    input wire [31:0] probe28,
+    input wire [31:0] probe29,
+    input wire [31:0] probe30,
+    input wire [31:0] probe31,
+    input wire [31:0] probe32,
+    input wire [31:0] probe33,
+    input wire [31:0] probe34,
+    input wire [31:0] probe35,
+    input wire [31:0] probe36,
+    input wire [31:0] probe37,
+    input wire [31:0] probe38,
+    input wire [31:0] probe39,
+    input wire [31:0] probe40,
+    input wire [31:0] probe41,
+    input wire [31:0] probe42,
+    input wire [31:0] probe43,
+    input wire [31:0] probe44,
+    input wire [31:0] probe45,
+    input wire [31:0] probe46,
+    input wire [31:0] probe47,
+    input wire [31:0] probe48,
+    input wire [31:0] probe49,
+    input wire [31:0] probe50,
+    input wire [31:0] probe51,
     input wire [31:0] probe52,
     input wire [31:0] probe53,
     input wire [31:0] probe54,
@@ -74,6 +75,8 @@ module multiplexer (
 wire [32 * 64 - 1 : 0] probe_all;
 
 reg [32 * 64 - 1 : 0] probe_all_reg;
+reg [31:0] group_reg [0:7];
+reg [2:0] group_sel_reg;
 
 assign probe_all = {
     probe63, probe62, probe61, probe60, probe59, probe58, probe57, probe56, 
@@ -87,14 +90,22 @@ assign probe_all = {
 };
 
 always @(posedge clk) begin
-    if(~rst_n) begin
-        probe_all_reg <= 'b0;
-        out <= 'b0;
-    end
-    else begin
+    if (!rst_n) begin
+        probe_all_reg <= '0;
+        group_sel_reg <= '0;
+        for (int g = 0; g < 8; g++)
+            group_reg[g] <= '0;
+    end else begin
         probe_all_reg <= probe_all;
-        out <= probe_all_reg[index * 32 +: 32];
+
+        // Select one word per group and pipeline its group index alongside it.
+        for (int g = 0; g < 8; g++)
+            group_reg[g] <= probe_all_reg[(g * 8 + index[2:0]) * 32 +: 32];
+        group_sel_reg <= index[5:3];
     end
+
+    // Stage 2 replaces the former hb_switch output register, including its reset latency.
+    out <= group_reg[group_sel_reg];
 end
 
 endmodule
