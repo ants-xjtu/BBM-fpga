@@ -154,6 +154,7 @@ SIM_FILES += sim/fwft_fifo_tb.sv
 SIM_FILES += sim/prbs_tb.sv
 SIM_FILES += sim/input_port_tb.sv
 SIM_FILES += sim/switch_traffic_generator_tb.sv
+SIM_FILES += sim/multiplexer_tb.sv
 SIM_FILES += sim/sram_manager_tb.sv
 SIM_FILES += sim/hybrid_buffer_interface_tb.sv
 SIM_FILES += sim/check_cache_tb.sv
