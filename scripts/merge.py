@@ -24,21 +24,9 @@ if __name__ == "__main__":
     csv_files = sorted(glob.glob(args.input))
 
     if not csv_files:
-        raise FileNotFoundError(f"没有匹配到任何 CSV 文件: {args.input}")
+        parser.exit(1, f"Missing raw captures: {args.input}. Run bash run.sh first.\n")
 
-    # 读取第一个文件
-    first_file = csv_files[0]
-    merged_df = pd.read_csv(
-        first_file,
-        header=0,
-        skiprows=[1],
-        low_memory=False,
-        dtype=str
-    )
-
-    # 保留第一列
-    merged_df = merged_df.iloc[:, [0]].copy()
-
+    merged_df = None
     for file in csv_files:
         df = pd.read_csv(
             file,
@@ -48,8 +36,9 @@ if __name__ == "__main__":
             dtype=str
         )
 
-        # 检查第一列是否一致
-        if not df.iloc[:, 0].equals(merged_df.iloc[:, 0]):
+        if merged_df is None:
+            merged_df = df.iloc[:, [0]].copy()
+        elif not df.iloc[:, 0].equals(merged_df.iloc[:, 0]):
             raise ValueError(f"文件第一列不一致: {file}")
 
         # 取目标列
