@@ -84,7 +84,8 @@ module hb_switch (
 
     wire [31:0] index;
 
-    vio_0 vio_i (
+    // The VIO instance name identifies the 0-37 probe map in the exported LTX.
+    vio_0 vio_stats_v3_i (
         .clk(clk_100mhz_bufg),
         .probe_out0(user_rst_n),
         .probe_out1(index)
@@ -405,107 +406,6 @@ module hb_switch (
     wire [$clog2(WBUFFER_CREDITS):0] wbuffer_usage;
     wire [31:0] sram_usage;
     wire [31:0] dram_usage;
-
-    // signal for ila
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_0;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_1;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_2;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_3;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_4;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_5;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_6;
-    reg [SRAM_ADDR_WIDTH-1:0] sram_voq_len_7;
-
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_0;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_1;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_2;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_3;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_4;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_5;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_6;
-    reg [VOQ_DEPTH_WIDTH-1:0] dram_voq_len_7;
-
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_0;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_1;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_2;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_3;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_4;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_5;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_6;
-    reg [VOQ_DEPTH_WIDTH-1:0] voq_len_7;
-
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_0;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_1;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_2;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_3;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_4;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_5;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_6;
-    reg [PD_NUM_WIDTH-1:0] dropped_pkt_7;
-
-    reg voq_state_0;
-    reg voq_state_1;
-    reg voq_state_2;
-    reg voq_state_3;
-    reg voq_state_4;
-    reg voq_state_5;
-    reg voq_state_6;
-    reg voq_state_7;
-
-    always @(posedge sys_clk) begin
-        sram_voq_len_0 <= sram_voq_len[0];
-        sram_voq_len_1 <= sram_voq_len[1];
-        sram_voq_len_2 <= sram_voq_len[2];
-        sram_voq_len_3 <= sram_voq_len[3];
-        sram_voq_len_4 <= sram_voq_len[4];
-        sram_voq_len_5 <= sram_voq_len[5];
-        sram_voq_len_6 <= sram_voq_len[6];
-        sram_voq_len_7 <= sram_voq_len[7];
-    end    
-
-    always @(posedge sys_clk) begin
-        dram_voq_len_0 <= dram_voq_len[0];
-        dram_voq_len_1 <= dram_voq_len[1];
-        dram_voq_len_2 <= dram_voq_len[2];
-        dram_voq_len_3 <= dram_voq_len[3];
-        dram_voq_len_4 <= dram_voq_len[4];
-        dram_voq_len_5 <= dram_voq_len[5];
-        dram_voq_len_6 <= dram_voq_len[6];
-        dram_voq_len_7 <= dram_voq_len[7];
-    end
-
-    always @(posedge sys_clk) begin
-        voq_len_0 <= voq_len[0];
-        voq_len_1 <= voq_len[1];
-        voq_len_2 <= voq_len[2];
-        voq_len_3 <= voq_len[3];
-        voq_len_4 <= voq_len[4];
-        voq_len_5 <= voq_len[5];
-        voq_len_6 <= voq_len[6];
-        voq_len_7 <= voq_len[7];
-    end
-
-    always @(posedge sys_clk) begin
-        dropped_pkt_0 <= dropped_pkt[0];
-        dropped_pkt_1 <= dropped_pkt[1];
-        dropped_pkt_2 <= dropped_pkt[2];
-        dropped_pkt_3 <= dropped_pkt[3];
-        dropped_pkt_4 <= dropped_pkt[4];
-        dropped_pkt_5 <= dropped_pkt[5];
-        dropped_pkt_6 <= dropped_pkt[6];
-        dropped_pkt_7 <= dropped_pkt[7];
-    end
-
-    always @(posedge sys_clk) begin
-        voq_state_0 <= voq_state[0];
-        voq_state_1 <= voq_state[1];
-        voq_state_2 <= voq_state[2];
-        voq_state_3 <= voq_state[3];
-        voq_state_4 <= voq_state[4];
-        voq_state_5 <= voq_state[5];
-        voq_state_6 <= voq_state[6];
-        voq_state_7 <= voq_state[7];
-    end
 
     reg sys_rst_top_r1_n;
     reg sys_rst_top_r2_n;
@@ -836,97 +736,113 @@ module hb_switch (
     assign sram_read_done = {2'b11, sram_read_en, 1'b1};
     assign sram_write_done = {2'b11, sram_write_en, 1'b1};
 
-    wire [31:0] out;
-    reg [31:0] out_reg;
+    // Sample egress, occupancy, drop, queue length, state and throughput statistics once.
+    reg [31:0] ila_port_tx, ila_cell_tx;
+    reg [31:0] ila_sram_usage, ila_dram_usage, ila_total_dropped_pkt;
+    reg [31:0] ila_sram_voq_len [0:PORT_NUM-1];
+    reg [31:0] ila_dram_voq_len [0:PORT_NUM-1];
+    reg [31:0] ila_voq_len [0:PORT_NUM-1];
+    reg [31:0] ila_voq_state [0:PORT_NUM-1];
+    reg [31:0] ila_buffer_throughput;
+
+    always @(posedge sys_clk) begin
+        ila_port_tx           <= port_tx;
+        ila_cell_tx           <= cell_tx;
+        ila_sram_usage        <= sram_usage;
+        ila_dram_usage        <= dram_usage;
+        ila_total_dropped_pkt <= total_dropped_pkt;
+
+        for (int p = 0; p < PORT_NUM; p++) begin
+            ila_sram_voq_len[p] <= sram_voq_len[p];
+            ila_dram_voq_len[p] <= dram_voq_len[p];
+            ila_voq_len[p]      <= voq_len[p];
+            ila_voq_state[p]    <= {31'b0, voq_state[p]};
+        end
+
+        // Keep the eight nibbles in the order decoded by buffer_throughput.py.
+        ila_buffer_throughput <= {
+            sram_write_done, sram_read_done, dram_write_done, dram_req_done,
+            wbuffer_read_done, dram_read_done, tm_dram_write_done, tm_dram_read_done
+        };
+    end
+
+    // Keep the ILA trace name for the registered output of the second mux stage.
+    wire [31:0] out_reg;
 
     multiplexer mux(
         .clk(sys_clk),
         .rst_n(sys_rst_top_r2_n),
-        // start signal
-        .probe0(0 + $unsigned({start_traffic})),
-        // pkt admin
-        .probe1(0 + $unsigned({d_tm_running})),
-        .probe2(0 + $unsigned({d_hbm_running})),
-        // port tx
-        .probe3(0 + $unsigned({pd_tx})),
-        .probe4(0 + $unsigned({port_tx})),
-        .probe5(0 + $unsigned({cell_tx})),
-        // tm stats
-        .probe6(0 + $unsigned({sram_usage})),
-        .probe7(0 + $unsigned({dram_usage})),
-        .probe8(0 + $unsigned({total_dropped_pkt})),
-        .probe9(0 + $unsigned({free_sram_cells})),
-        .probe10(0 + $unsigned({wbuffer_usage})),
-        // voq port 0
-        .probe11(0 + $unsigned({sram_voq_len_0})),
-        .probe12(0 + $unsigned({dram_voq_len_0})),
-        .probe13(0 + $unsigned({voq_len_0})),
-        .probe14(0 + $unsigned({dropped_pkt_0})),
-        .probe15(0 + $unsigned({voq_state_0})),
-        // voq port 1
-        .probe16(0 + $unsigned({sram_voq_len_1})),
-        .probe17(0 + $unsigned({dram_voq_len_1})),
-        .probe18(0 + $unsigned({voq_len_1})),
-        .probe19(0 + $unsigned({dropped_pkt_1})),
-        .probe20(0 + $unsigned({voq_state_1})),
-        // voq port 2
-        .probe21(0 + $unsigned({sram_voq_len_2})),
-        .probe22(0 + $unsigned({dram_voq_len_2})),
-        .probe23(0 + $unsigned({voq_len_2})),
-        .probe24(0 + $unsigned({dropped_pkt_2})),
-        .probe25(0 + $unsigned({voq_state_2})),
-        // voq port 3
-        .probe26(0 + $unsigned({sram_voq_len_3})),
-        .probe27(0 + $unsigned({dram_voq_len_3})),
-        .probe28(0 + $unsigned({voq_len_3})),
-        .probe29(0 + $unsigned({dropped_pkt_3})),
-        .probe30(0 + $unsigned({voq_state_3})),
-        // voq port 4
-        .probe31(0 + $unsigned({sram_voq_len_4})),
-        .probe32(0 + $unsigned({dram_voq_len_4})),
-        .probe33(0 + $unsigned({voq_len_4})),
-        .probe34(0 + $unsigned({dropped_pkt_4})),
-        .probe35(0 + $unsigned({voq_state_4})),
-        // voq port 5
-        .probe36(0 + $unsigned({sram_voq_len_5})),
-        .probe37(0 + $unsigned({dram_voq_len_5})),
-        .probe38(0 + $unsigned({voq_len_5})),
-        .probe39(0 + $unsigned({dropped_pkt_5})),
-        .probe40(0 + $unsigned({voq_state_5})),
-        // voq port 6
-        .probe41(0 + $unsigned({sram_voq_len_6})),
-        .probe42(0 + $unsigned({dram_voq_len_6})),
-        .probe43(0 + $unsigned({voq_len_6})),
-        .probe44(0 + $unsigned({dropped_pkt_6})),
-        .probe45(0 + $unsigned({voq_state_6})),
-        // voq port 7
-        .probe46(0 + $unsigned({sram_voq_len_7})),
-        .probe47(0 + $unsigned({dram_voq_len_7})),
-        .probe48(0 + $unsigned({voq_len_7})),
-        .probe49(0 + $unsigned({dropped_pkt_7})),
-        .probe50(0 + $unsigned({voq_state_7})),
-        // debug
-        .probe51(0 + $unsigned({sram_write_done, sram_read_done, dram_write_done, dram_req_done, wbuffer_read_done, dram_read_done, tm_dram_write_done, tm_dram_read_done})),
-        // debug
-        .probe52(0 + $unsigned({wbuffer_hit_cnt, {wr_req_cnt << 4}})),
-        .probe53(0 + $unsigned({axi_awvalid_flat, axi_awready_flat})),
-        .probe54(0 + $unsigned({axi_wvalid_flat, axi_wready_flat})),
-        .probe55(0 + $unsigned({axi_arvalid_flat, axi_aready_flat})),
-        .probe56(0 + $unsigned({2'b00, req_sched_valid, req_sched_type, 3'b000, req_sched_rd, 2'b00, req_checked_valid, req_checked_type, 3'b000, req_checked_rd, 2'b00, req_splitted_valid, req_splitted_type, 3'b000, req_splitted_rd, 2'b00, req_out_valid, req_out_type, 3'b000, req_out_rd})),
-        .probe57(0 + $unsigned({wbuffer_usage, 3'b0, decrease_wbuffer_credit, 3'b0, increase_wbuffer_credit, 3'b0, wbuffer_read_en, 3'b0, wbuffer_read_en_reg, 3'b0, wbuffer_read_rd})),
-        // .probe58(0 + $unsigned({dram_read_meta_queue_len})),
-        // .probe59(0 + $unsigned({dram_read_data_queue_len})),
-        // .probe60(0 + $unsigned({dram_read_req_cnt})),
-        // .probe61(0 + $unsigned({dram_read_data_cnt})),
-        // .probe62(0 + $unsigned({req_checked_type})),
-        // .probe63(0 + $unsigned({req_checked_valid})),
+        // Egress and global statistics. The ILA trigger uses start_traffic directly.
+        .probe0(ila_port_tx),
+        .probe1(ila_cell_tx),
+        .probe2(ila_sram_usage),
+        .probe3(ila_dram_usage),
+        .probe4(ila_total_dropped_pkt),
+        // Four statistics per port, with the congestion state in bit 0.
+        .probe5(ila_sram_voq_len[0]),
+        .probe6(ila_dram_voq_len[0]),
+        .probe7(ila_voq_len[0]),
+        .probe8(ila_voq_state[0]),
+        .probe9(ila_sram_voq_len[1]),
+        .probe10(ila_dram_voq_len[1]),
+        .probe11(ila_voq_len[1]),
+        .probe12(ila_voq_state[1]),
+        .probe13(ila_sram_voq_len[2]),
+        .probe14(ila_dram_voq_len[2]),
+        .probe15(ila_voq_len[2]),
+        .probe16(ila_voq_state[2]),
+        .probe17(ila_sram_voq_len[3]),
+        .probe18(ila_dram_voq_len[3]),
+        .probe19(ila_voq_len[3]),
+        .probe20(ila_voq_state[3]),
+        .probe21(ila_sram_voq_len[4]),
+        .probe22(ila_dram_voq_len[4]),
+        .probe23(ila_voq_len[4]),
+        .probe24(ila_voq_state[4]),
+        .probe25(ila_sram_voq_len[5]),
+        .probe26(ila_dram_voq_len[5]),
+        .probe27(ila_voq_len[5]),
+        .probe28(ila_voq_state[5]),
+        .probe29(ila_sram_voq_len[6]),
+        .probe30(ila_dram_voq_len[6]),
+        .probe31(ila_voq_len[6]),
+        .probe32(ila_voq_state[6]),
+        .probe33(ila_sram_voq_len[7]),
+        .probe34(ila_dram_voq_len[7]),
+        .probe35(ila_voq_len[7]),
+        .probe36(ila_voq_state[7]),
+        // Buffer throughput
+        .probe37(ila_buffer_throughput),
+        // Unused mux inputs
+        .probe38(32'b0),
+        .probe39(32'b0),
+        .probe40(32'b0),
+        .probe41(32'b0),
+        .probe42(32'b0),
+        .probe43(32'b0),
+        .probe44(32'b0),
+        .probe45(32'b0),
+        .probe46(32'b0),
+        .probe47(32'b0),
+        .probe48(32'b0),
+        .probe49(32'b0),
+        .probe50(32'b0),
+        .probe51(32'b0),
+        .probe52(32'b0),
+        .probe53(32'b0),
+        .probe54(32'b0),
+        .probe55(32'b0),
+        .probe56(32'b0),
+        .probe57(32'b0),
+        .probe58(32'b0),
+        .probe59(32'b0),
+        .probe60(32'b0),
+        .probe61(32'b0),
+        .probe62(32'b0),
+        .probe63(32'b0),
         .index(index),
-        .out(out)
+        .out(out_reg)
     );
-
-    always @(posedge sys_clk) begin
-        out_reg <= out;
-    end
 
     ila_congest ila_congest_i (
         .clk(sys_clk),
