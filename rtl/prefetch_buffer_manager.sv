@@ -110,11 +110,18 @@ module prefetch_buffer_manager #(
 
     // cell read from prefetch buffer
     wire [CELL_DATA_WIDTH-1:0] cell_read_data;
+    // Retain the payload RAM without adding latency to the TX scheduler.
+    (* DONT_TOUCH = "TRUE" *)
+    reg [CELL_DATA_WIDTH-1:0] cell_read_data_reg;
     
     wire cell_tx_en;
     wire [PREFETCH_ADDR_WIDTH-1:0] cell_read_addr;
 
     integer i;
+
+    always @(posedge clk) begin
+        cell_read_data_reg <= #TCQ cell_read_data;
+    end
 
     // debug
     always @(posedge clk) begin
