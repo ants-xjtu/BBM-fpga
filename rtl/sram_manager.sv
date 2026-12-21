@@ -39,6 +39,8 @@ module sram_manager #(
 
     reg sram_read_data_valid_r1;
     reg sram_read_data_valid_r2;
+    // Keep the payload RAM when the traffic sink only observes transmit events.
+    (* DONT_TOUCH = "TRUE" *)
     reg [CELL_DATA_WIDTH-1:0] sram_read_data_reg;
 
     assign b_w_data = sram_write_data_reg;
