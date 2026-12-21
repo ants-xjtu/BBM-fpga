@@ -521,11 +521,11 @@ bash plot.sh
 
 | Script | Input and output |
 |---|---|
-| `run.sh` | Calls `hbswitch_dbg.tcl` to program the FPGA once per selected index and saves raw ILA captures as CSV files in `results/run/`. |
+| `run.sh` | Calls `hbswitch_dbg.tcl` to program the FPGA once per selected statistic and saves raw ILA captures as CSV files in `results/run/`. |
 | `post-process.sh` | Merges captures from `results/run/` into `ila_raw.csv` and computes the available metrics in `results/default/`. |
-| `plot.sh` | Reads processed CSV files from `results/default/` and plots the captured metrics. A full capture produces 43 PNGs with the current V3 map, 31 with V2, or 52 with the legacy map. |
+| `plot.sh` | Reads processed CSV files from `results/default/` and plots the captured metrics. A full capture produces 43 PNGs. |
 
-All three scripts use the `results/` prefix. Capture selection requires `tclsh`. Post-processing and plotting require Python, pandas, and Matplotlib.
+All three scripts use the `results/` prefix. Post-processing and plotting require Python, pandas, and Matplotlib.
 `post-process.sh -o` and `plot.sh -i` use the same data directory. The following commands use
 `results/8_to_8_all_stable/`.
 
@@ -546,11 +546,9 @@ bash post-process.sh -i scenario-2/bbm/run -o scenario-2/bbm
 Result paths that already include the `results/` prefix and absolute paths are accepted as
 provided. The raw and decoded directories must differ. The scripts create them as needed.
 `--image-dir` selects a directory containing both `hb_switch.bit` and `hb_switch.ltx`
-and requires one hardware target with one XCU50 device. The script reads the
-VIO instance name in the matching LTX file. `vio_stats_v3_i` selects `current`,
-`vio_stats_v2_i` selects `v2`, and `vio_i` selects `legacy`. Shared signals keep
-the same names and raw CSV filenames across layouts. For an unrecognized VIO
-name, specify the layout with `--probe-map current|v2|legacy`.
+and requires one hardware target with one XCU50 device. Use a matching pair from the
+38-probe design. Before programming, `run.sh` checks that the LTX contains
+the `vio_stats_v3_i` instance.
 
 **Each successful capture replaces the raw probe CSVs in its selected directory.**
 Run `post-process.sh` after each capture. By default it replaces the decoded CSVs
@@ -588,8 +586,7 @@ A negative `Slack` indicates a timing violation.
 The current V3 design exposes 38 statistics probes. Each is registered once in
 `hb_switch` before entering the 64-input multiplexer. Inputs 38–63 are tied to
 zero. The ILA uses `start_traffic` directly as its trigger, independently of the
-multiplexer. V3 and V2 have identical mappings at indices 0–20. V3 adds the
-four measurements for each of ports 4–7 at indices 21–36.
+multiplexer.
 
 The multiplexer uses two pipelined 8-to-1 stages. The first stage registers a
 word from each group along with the group number. The second stage registers
@@ -618,33 +615,22 @@ vvp /tmp/multiplexer_tb.vvp
 | 37 | Eight buffer throughput counters decoded from handshake signals (`buffer_throughput`) |
 | 38–63 | Tied to zero |
 
-The V2 map has 22 probes. It uses the same indices 0–20 as V3 for the global
-counters and ports 0–3, then puts `buffer_throughput` at index 21. Indices 22–63
-are zero. The `legacy` map preserves the original indices. Inspect it with
-`bash run.sh --probe-map legacy --list`.
-
-To select a subset, pass signal names or decimal indices separated by spaces or
-commas. Use `--list` to see available names and `--dry-run` to preview the indices.
-Both work offline.
+Pass space-separated signal names to select a subset. With no names,
+`run.sh` captures all 38 statistics. Both `--list` and `--dry-run` work offline.
 
 ```bash
 bash run.sh --list
 bash run.sh --dry-run sram_usage dram_usage total_dropped_pkt
-bash run.sh --probe-map current 2 3 4
+bash run.sh sram_usage dram_usage total_dropped_pkt
 bash post-process.sh -o memory
 ```
 
-On the current design, removing `--dry-run` from the second command runs the
-same three captures as the third command. Without an LTX file, offline queries
-default to the current map. An explicit map that conflicts with a recognized LTX
-file stops the capture.
-The script passes each index once, in first-request order, to Vivado through
-`-tclargs`. Each index starts a separate traffic run.
+The ordered list in `run.sh` defines the VIO selector for each statistic.
+Each unique name starts a separate traffic run in first-request order.
 
 The example produces `sram_buffer_usage.csv`, `dram_buffer_usage.csv` and
-`tm_dropped_pkts.csv` under `results/memory/`. DRAM read and write bandwidth require
-`buffer_throughput` (index 37 on V3, 21 on V2, or 51 on legacy). Port throughput
-requires both `port_tx` and `cell_tx`.
+`tm_dropped_pkts.csv` under `results/memory/`. For DRAM read and write bandwidth,
+request `buffer_throughput`. Port throughput requires both `port_tx` and `cell_tx`.
 
 The Artifact runner requests only the probes needed for each figure and scenario.
 For the baseline plots in scenarios 1 and 4, the migration marker uses the latest

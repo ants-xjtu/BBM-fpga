@@ -758,17 +758,16 @@ prbs_reg <= {prbs_reg[PRBS_WIDTH-2:0], fb};
 
 ### 采集脚本
 
-`hbswitch_dbg.tcl` 根据配套 `hb_switch.ltx` 中的 VIO 实例名识别编号。
-`vio_stats_v3_i` 使用上表。V2 的 `vio_stats_v2_i` 与 V3 在索引 0–20 完全相同，随后在索引 21 放置 `buffer_throughput`，索引 22–63 固定为零。
-V3 在索引 21–36 增加端口 4–7 的四种测量，并把 `buffer_throughput` 放在索引 37。
-旧位流的 `vio_i` 使用 legacy 原始编号。可以用信号名采集，例如 `bash run.sh port_tx cell_tx buffer_throughput`。
-`bash run.sh --image-dir DIR --list` 会列出指定目录对应的编号，也可显式传入 `--probe-map current|v2|legacy`。
+`run.sh` 按上表顺序维护 38 个统计量名称。使用 `bash run.sh --list` 查看全部名称。
+采集时用空格分隔名称，例如 `bash run.sh port_tx cell_tx buffer_throughput`。不指定名称时采集全部统计量。
+烧录前脚本检查配套的 `hb_switch.ltx` 中是否存在 `vio_stats_v3_i`。
+`hbswitch_dbg.tcl` 逐项写入 VIO 并导出同名 CSV。
 
 Artifact 按图和场景请求所需探针，不要求每次采集全部 38 路。
 场景 1 和 4 的基线迁移标注使用实测 VOQ 状态，场景 1 的 `dt-2d2s` 只采集可迁移的端口 2、3。
 脚本对每个出现过拥塞的队列取第一次从 0 变为 1 的时刻，再取其中最晚的时刻。
 这个标记反映队列进入拥塞状态的时间，实际 DRAM 搬运可能更晚。各索引分别启动流量采集。
-原生 `plot.sh` 完整采集分别生成 V3 的 43 张图、V2 的 31 张图和 legacy 的 52 张图。
+完整采集并解码后，`plot.sh` 生成 43 张图。
 
 ### 两级 8 选 1 流水线
 
