@@ -104,6 +104,20 @@ module hybrid_buffer_interface #(
         end
     end
 
+    // SRAM reads have no backpressure. DRAM data must hold while stalled.
+    always @(posedge clk) begin
+        if (sram_write_en_in) begin
+            sram_write_data_reg <= #TCQ sram_write_data_in;
+        end
+        sram_read_data_reg <= #TCQ sram_read_data_in;
+        if (dram_write_data_rd_in && dram_write_data_valid_in) begin
+            dram_write_data_reg <= #TCQ dram_write_data_in;
+        end
+        if (dram_read_data_rd_in && dram_read_data_valid_in) begin
+            dram_read_data_reg <= #TCQ dram_read_data_in;
+        end
+    end
+
     always @(posedge clk) begin
         if (~rst_n) begin
             sram_write_en_reg <= #TCQ 0;
@@ -114,7 +128,6 @@ module hybrid_buffer_interface #(
             if (sram_write_en_in) begin
                 sram_write_en_reg <= #TCQ 1;
                 sram_write_addr_reg <= #TCQ sram_write_addr_in;
-                sram_write_data_reg <= #TCQ sram_write_data_in;
             end
             else begin
                 sram_write_en_reg <= #TCQ 0;
@@ -136,13 +149,7 @@ module hybrid_buffer_interface #(
             sram_read_data_valid_reg <= #TCQ 0;
         end
         else begin
-            if (sram_read_data_valid_in) begin
-                sram_read_data_valid_reg <= #TCQ 1;
-                sram_read_data_reg <= #TCQ sram_read_data_in;
-            end
-            else begin
-                sram_read_data_valid_reg <= #TCQ 0;
-            end
+            sram_read_data_valid_reg <= #TCQ sram_read_data_valid_in;
         end
     end
     
@@ -167,16 +174,8 @@ module hybrid_buffer_interface #(
         if (~rst_n) begin
             dram_write_data_valid_reg <= #TCQ 0;
         end
-        else begin
-            if (dram_write_data_rd_in) begin
-                if (dram_write_data_valid_in) begin
-                    dram_write_data_valid_reg <= #TCQ 1;
-                    dram_write_data_reg <= #TCQ dram_write_data_in;
-                end
-                else begin
-                    dram_write_data_valid_reg <= #TCQ 0;
-                end
-            end
+        else if (dram_write_data_rd_in) begin
+            dram_write_data_valid_reg <= #TCQ dram_write_data_valid_in;
         end
     end
 
@@ -184,16 +183,8 @@ module hybrid_buffer_interface #(
         if (~rst_n) begin
             dram_read_data_valid_reg <= #TCQ 0;
         end
-        else begin
-            if (dram_read_data_rd_in) begin
-                if (dram_read_data_valid_in) begin
-                    dram_read_data_valid_reg <= #TCQ 1;
-                    dram_read_data_reg <= #TCQ dram_read_data_in;
-                end
-                else begin
-                    dram_read_data_valid_reg <= #TCQ 0;
-                end
-            end
+        else if (dram_read_data_rd_in) begin
+            dram_read_data_valid_reg <= #TCQ dram_read_data_valid_in;
         end
     end
 

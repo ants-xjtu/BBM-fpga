@@ -378,6 +378,12 @@ module dram_control_unit #(
     assign wdata_out = wbuffer_data_reg;
 
     always @(posedge clk) begin
+        if (wbuffer_read_rd) begin
+            wbuffer_data_reg <= #TCQ wbuffer_read_data;
+        end
+    end
+
+    always @(posedge clk) begin
         if (~rst_n) begin
             wbuffer_data_valid_r1 <= #TCQ 0;
             wbuffer_data_valid_r2 <= #TCQ 0;
@@ -399,7 +405,6 @@ module dram_control_unit #(
                 else begin
                     wbuffer_data_valid_r2 <= #TCQ 0;
                 end
-                wbuffer_data_reg <= #TCQ wbuffer_read_data;
             end
         end
     end
