@@ -178,6 +178,14 @@ module fwft_fifo #(
             end
         end
 
+        // Reset empties the FIFO through cnt and the pointers. Writes during
+        // reset cannot become valid entries.
+        always @(posedge clk) begin
+            if (wr_en) begin
+                ram[wr_ptr] <= #TCQ wdata;
+            end
+        end
+
         always @(posedge clk) begin
             if (~rst_n) begin
                 wr_ptr <= #TCQ 0;
@@ -186,7 +194,6 @@ module fwft_fifo #(
             else begin
                 if (wr_en) begin
                     wr_ptr <= #TCQ wr_ptr + 1;
-                    ram[wr_ptr] <= #TCQ wdata;
                 end
 
                 if (rd_en) begin
