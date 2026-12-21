@@ -59,6 +59,14 @@ module sram_manager #(
         end
     end
 
+    // Reset the transaction flags separately from the wide payload registers.
+    always @(posedge clk) begin
+        if (sram_write_en) begin
+            sram_write_data_reg <= #TCQ sram_write_data;
+        end
+        sram_read_data_reg <= #TCQ b_r_data;
+    end
+
     // control signal
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -70,7 +78,6 @@ module sram_manager #(
             if (sram_write_en) begin
                 sram_write_en_reg <= #TCQ 1;
                 sram_write_addr_reg <= #TCQ sram_write_addr;
-                sram_write_data_reg <= #TCQ sram_write_data;
             end
             else begin
                 sram_write_en_reg <= #TCQ 0;
@@ -95,8 +102,6 @@ module sram_manager #(
         else begin
             sram_read_data_valid_r1 <= #TCQ sram_read_en_reg;
             sram_read_data_valid_r2 <= #TCQ sram_read_data_valid_r1;
-
-            sram_read_data_reg <= #TCQ b_r_data;
         end
     end
  
