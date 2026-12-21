@@ -63,15 +63,6 @@ module hybrid_buffer_interface #(
     reg sram_read_data_valid_reg;
     reg [CELL_DATA_WIDTH-1:0] sram_read_data_reg;
 
-    reg dram_req_valid_reg;
-    reg [REQ_WIDTH-1:0] dram_req_reg;
-
-    reg dram_write_data_valid_reg;
-    reg [CELL_DATA_WIDTH-1:0] dram_write_data_reg;
-
-    reg dram_read_data_valid_reg;
-    reg [CELL_DATA_WIDTH-1:0] dram_read_data_reg;
-
     // output
     assign sram_write_en_out = sram_write_en_reg;
     assign sram_write_addr_out = sram_write_addr_reg;
@@ -83,17 +74,53 @@ module hybrid_buffer_interface #(
     assign sram_read_data_valid_out = sram_read_data_valid_reg;
     assign sram_read_data_out = sram_read_data_reg;
 
-    assign dram_req_valid_out = dram_req_valid_reg;
-    assign dram_req_out = dram_req_reg;
-    assign dram_req_rd_in = (dram_req_valid_reg) ?  dram_req_rd_out : 1'b1;
+    fwft_fifo #(
+        .DATA_WIDTH(REQ_WIDTH),
+        .DEPTH(2),
+        .TYPE("distributed"),
+        .TCQ(TCQ)
+    ) dram_req_skid_buffer_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wdata(dram_req_in),
+        .wdata_valid(dram_req_valid_in),
+        .wdata_rd(dram_req_rd_in),
+        .rdata(dram_req_out),
+        .rdata_valid(dram_req_valid_out),
+        .rdata_rd(dram_req_rd_out)
+    );
 
-    assign dram_write_data_out = dram_write_data_reg;
-    assign dram_write_data_valid_out = dram_write_data_valid_reg;
-    assign dram_write_data_rd_in = (dram_write_data_valid_reg) ? dram_write_data_rd_out : 1'b1;
+    fwft_fifo #(
+        .DATA_WIDTH(CELL_DATA_WIDTH),
+        .DEPTH(2),
+        .TYPE("distributed"),
+        .TCQ(TCQ)
+    ) dram_write_data_skid_buffer_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wdata(dram_write_data_in),
+        .wdata_valid(dram_write_data_valid_in),
+        .wdata_rd(dram_write_data_rd_in),
+        .rdata(dram_write_data_out),
+        .rdata_valid(dram_write_data_valid_out),
+        .rdata_rd(dram_write_data_rd_out)
+    );
 
-    assign dram_read_data_valid_out = dram_read_data_valid_reg;
-    assign dram_read_data_out = dram_read_data_reg;
-    assign dram_read_data_rd_in = (dram_read_data_valid_reg) ? dram_read_data_rd_out : 1'b1;
+    fwft_fifo #(
+        .DATA_WIDTH(CELL_DATA_WIDTH),
+        .DEPTH(2),
+        .TYPE("distributed"),
+        .TCQ(TCQ)
+    ) dram_read_data_skid_buffer_i (
+        .clk(clk),
+        .rst_n(rst_n),
+        .wdata(dram_read_data_in),
+        .wdata_valid(dram_read_data_valid_in),
+        .wdata_rd(dram_read_data_rd_in),
+        .rdata(dram_read_data_out),
+        .rdata_valid(dram_read_data_valid_out),
+        .rdata_rd(dram_read_data_rd_out)
+    );
 
     always @(posedge clk) begin
         if (~rst_n) begin
@@ -104,18 +131,12 @@ module hybrid_buffer_interface #(
         end
     end
 
-    // SRAM reads have no backpressure. DRAM data must hold while stalled.
+    // SRAM reads have no backpressure.
     always @(posedge clk) begin
         if (sram_write_en_in) begin
             sram_write_data_reg <= #TCQ sram_write_data_in;
         end
         sram_read_data_reg <= #TCQ sram_read_data_in;
-        if (dram_write_data_rd_in && dram_write_data_valid_in) begin
-            dram_write_data_reg <= #TCQ dram_write_data_in;
-        end
-        if (dram_read_data_rd_in && dram_read_data_valid_in) begin
-            dram_read_data_reg <= #TCQ dram_read_data_in;
-        end
     end
 
     always @(posedge clk) begin
@@ -153,39 +174,4 @@ module hybrid_buffer_interface #(
         end
     end
     
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            dram_req_valid_reg <= #TCQ 0;
-        end
-        else begin
-            if (dram_req_rd_in) begin
-                if (dram_req_valid_in) begin
-                    dram_req_valid_reg <= #TCQ 1;
-                    dram_req_reg <= #TCQ dram_req_in;
-                end
-                else begin
-                    dram_req_valid_reg <= #TCQ 0;
-                end
-            end
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            dram_write_data_valid_reg <= #TCQ 0;
-        end
-        else if (dram_write_data_rd_in) begin
-            dram_write_data_valid_reg <= #TCQ dram_write_data_valid_in;
-        end
-    end
-
-    always @(posedge clk) begin
-        if (~rst_n) begin
-            dram_read_data_valid_reg <= #TCQ 0;
-        end
-        else if (dram_read_data_rd_in) begin
-            dram_read_data_valid_reg <= #TCQ dram_read_data_valid_in;
-        end
-    end
-
 endmodule
