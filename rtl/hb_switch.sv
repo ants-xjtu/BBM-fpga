@@ -407,14 +407,6 @@ module hb_switch (
     wire [31:0] sram_usage;
     wire [31:0] dram_usage;
 
-    reg sys_rst_top_r1_n;
-    reg sys_rst_top_r2_n;
-
-    always @(posedge sys_clk) begin
-        sys_rst_top_r1_n <= sys_rst_n_bufg;
-        sys_rst_top_r2_n <= sys_rst_top_r1_n;
-    end
-
     switch_traffic_generator #(
         .CELL_DATA_WIDTH(CELL_DATA_WIDTH),
         .PORT_WIDTH(PORT_WIDTH),
@@ -424,7 +416,7 @@ module hb_switch (
     ) switch_traffic_generator_i (
         // clock and reset
         .clk(sys_clk),
-        .rst_n(sys_rst_top_r2_n),
+        .rst_n(sys_rst_n_bufg),
         // start and stop
         .start_traffic(start_traffic),
         // pkt to switch
@@ -662,7 +654,7 @@ module hb_switch (
         .APB_0_PCLK(APB_0_PCLK), // 100mhz
         .APB_0_PRESET_N(APB_0_PRESET_N), // 100mhz同步释放
         .clk(sys_clk),
-        .rst_n(sys_rst_top_r2_n),
+        .rst_n(sys_rst_n_bufg),
         // pkt in
         .cell_in(cell_in),
         .cell_valid_in(cell_valid_in),
