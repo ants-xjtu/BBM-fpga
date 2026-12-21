@@ -23,8 +23,7 @@ if [ ! -d "$res_dir" ]; then
     exit 1
 fi
 
-# The decoder writes only the tables and queue columns that were captured.
-# Legacy images also provide per-port drops and WBuffer usage.
+# The decoder writes only the current tables and queue columns that were captured.
 plot_counter() {
     local file="$res_dir/$1.csv" column=$2 title=$3 unit=$4 output=$5 header
     [[ -f "$file" ]] || return 0
@@ -44,15 +43,12 @@ for port in {0..7}; do
     plot_counter sram_voq_len "sram_voq_len_$port" "sram voq length" "num of cells" "sram_voq_len_port_$port"
     plot_counter dram_voq_len "dram_voq_len_$port" "dram voq length" "num of cells" "dram_voq_len_port_$port"
     plot_counter voq_len "voq_len_$port" "voq length" "num of cells" "voq_len_port_$port"
-    plot_counter dropped_pkts "dropped_pkt_$port" "dropped pkts" "num of packets" "dropped_pkts_port_$port"
 done
 
 plot_counter tm_dropped_pkts total_dropped_pkt global_pkt_stats "num of packets" tm_dropped_pkts
 plot_counter sram_buffer_usage sram_usage sram_buffer_usage "num of cells" sram_buffer_usage
 plot_counter dram_buffer_usage dram_usage dram_buffer_usage "num of cells" dram_buffer_usage
-plot_counter wbuffer_usage wbuffer_usage "write buffer usage" "num of cells" wbuffer_usage
-
-# All layouts export the same eight buffer throughput metrics.
+# The packed current probe includes WBuffer read throughput.
 for metric in sram_write sram_read dram_write dram_total wbuffer_read dram_read tm_dram_write tm_dram_read; do
     table="$res_dir/${metric}_throughput"
     [[ -f "$table.csv" ]] || continue
