@@ -780,7 +780,6 @@ module hb_switch (
 
     multiplexer mux(
         .clk(sys_clk),
-        .rst_n(sys_rst_top_r2_n),
         // Egress and global statistics. The ILA trigger uses start_traffic directly.
         .probe0(ila_port_tx),
         .probe1(ila_cell_tx),
