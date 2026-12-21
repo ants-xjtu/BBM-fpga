@@ -57,6 +57,12 @@ module dram_enqueue #(
     assign alloc_wbuffer = dram_write_en;
 
     always @(posedge clk) begin
+        if (dram_write_en) begin
+            cell_write_to_dram <= #TCQ cell_sram_to_dram;
+        end
+    end
+
+    always @(posedge clk) begin
         if (~rst_n) begin
             batch_cnt <= #TCQ 0;
             cell_write_en <= #TCQ 0;
@@ -64,7 +70,6 @@ module dram_enqueue #(
         else begin
             if (dram_write_en) begin
                 batch_cnt <= #TCQ batch_cnt + 1;
-                cell_write_to_dram <= #TCQ cell_sram_to_dram;
                 cell_write_en <= #TCQ 1;
                 cell_write_wbuffer_addr <= #TCQ next_wbuffer_addr;
             end
