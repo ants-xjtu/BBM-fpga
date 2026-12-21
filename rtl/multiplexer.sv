@@ -2,7 +2,6 @@
 
 module multiplexer (
     input clk,
-    input rst_n,
     // hb_switch assigns the statistics to probe indices.
     input wire [31:0] probe0,
     input wire [31:0] probe1,
@@ -90,21 +89,14 @@ assign probe_all = {
 };
 
 always @(posedge clk) begin
-    if (!rst_n) begin
-        probe_all_reg <= '0;
-        group_sel_reg <= '0;
-        for (int g = 0; g < 8; g++)
-            group_reg[g] <= '0;
-    end else begin
-        probe_all_reg <= probe_all;
+    // The pipeline fills before start_traffic triggers the ILA.
+    probe_all_reg <= probe_all;
 
-        // Select one word per group and pipeline its group index alongside it.
-        for (int g = 0; g < 8; g++)
-            group_reg[g] <= probe_all_reg[(g * 8 + index[2:0]) * 32 +: 32];
-        group_sel_reg <= index[5:3];
-    end
+    // Select one word per group and pipeline its group index alongside it.
+    for (int g = 0; g < 8; g++)
+        group_reg[g] <= probe_all_reg[(g * 8 + index[2:0]) * 32 +: 32];
+    group_sel_reg <= index[5:3];
 
-    // Stage 2 replaces the former hb_switch output register, including its reset latency.
     out <= group_reg[group_sel_reg];
 end
 
