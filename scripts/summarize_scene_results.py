@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Summarize and compare per-algorithm results for each scene under res/."""
+"""Summarize and compare per-algorithm results for each scene under results/."""
 
 from __future__ import annotations
 
@@ -60,7 +60,6 @@ PORT_THROUGHPUT_RE = re.compile(r"^port_(\d+)_throughput\.png$")
 SRAM_VOQ_LEN_RE = re.compile(r"^sram_voq_len_port_(\d+)\.png$")
 DRAM_VOQ_LEN_RE = re.compile(r"^dram_voq_len_port_(\d+)\.png$")
 VOQ_LEN_RE = re.compile(r"^voq_len_port_(\d+)\.png$")
-DROPPED_PKTS_RE = re.compile(r"^dropped_pkts_port_(\d+)\.png$")
 
 
 @dataclass(frozen=True)
@@ -122,15 +121,6 @@ EXACT_AUTO_TARGETS = {
         x="Sample in Buffer",
         y="dram_usage",
         title="dram buffer usage vs time",
-        xlabel="clks",
-        ylabel="num of cells",
-    ),
-    "wbuffer_usage.png": TargetSpec(
-        name="wbuffer_usage",
-        csv="wbuffer_usage.csv",
-        x="Sample in Buffer",
-        y="wbuffer_usage",
-        title="write buffer usage vs time",
         xlabel="clks",
         ylabel="num of cells",
     ),
@@ -446,19 +436,6 @@ def target_from_png_name(png_name: str) -> TargetSpec | None:
             title="voq length vs time",
             xlabel="clks",
             ylabel="num of cells",
-        )
-
-    match = DROPPED_PKTS_RE.match(png_name)
-    if match:
-        port = match.group(1)
-        return TargetSpec(
-            name=f"dropped_pkts_port_{port}",
-            csv="dropped_pkts.csv",
-            x="Sample in Buffer",
-            y=f"dropped_pkt_{port}",
-            title="dropped pkts vs time",
-            xlabel="clks",
-            ylabel="num of packets",
         )
 
     return EXACT_AUTO_TARGETS.get(png_name)
@@ -828,13 +805,13 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--res-root",
-        default="res",
-        help="Root directory containing scene folders (default: res).",
+        default="results",
+        help="Root directory containing scene folders (default: results).",
     )
     parser.add_argument(
         "--scene",
         nargs="+",
-        help="Specific scene names to process. Default: process all scenes under res root.",
+        help="Specific scene names to process. Default: process all scenes under the results root.",
     )
     parser.add_argument(
         "--algorithms",
