@@ -742,7 +742,6 @@ prbs_reg <= {prbs_reg[PRBS_WIDTH-2:0], fb};
 | 接口名称 | 方向 | 宽度 | 描述 |
 | --- | --- | --- | --- |
 | `clk` | `input` | `1` | 时钟输入 |
-| `rst_n` | `input` | `1` | 低有效复位输入 |
 | `probe0` | `input` | `[31:0]` | `port_tx` |
 | `probe1` | `input` | `[31:0]` | `cell_tx` |
 | `probe2` | `input` | `[31:0]` | `sram_usage` |
@@ -779,11 +778,12 @@ Artifact 按图和场景请求所需探针，不要求每次采集全部 38 路�
 即使每拍切换编号，同一笔数据的两级选择也使用同一次采样的编号。
 
 从交换核心输出到 ILA 数据输入仍有四级寄存器，依次为 `ila_*`、`probe_all_reg`、`group_reg` 和 `out`。
-同步复位清零输入、组数据和组号寄存器，`out` 在再下一个上升沿输出零，保持原来 ILA 端的复位时序。
+MUX 每拍更新所有寄存器，不接复位。输入和编号稳定后，第三个上升沿将对应数据写入 `out`。
+复位期间不保证 `out` 为零。交换核心就绪后，顶层等待 100 拍才拉高 `start_traffic`，此时流水线已经填满。
 例如采集 `probe37` 时，第一级取各组的第 5 号字，第二级取第 4 组，组号和组内编号均从 0 开始。
 
 ```systemverilog
-// multiplexer.sv，省略同步复位分支
+// multiplexer.sv
 always @(posedge clk) begin
     probe_all_reg <= probe_all;
     for (int g = 0; g < 8; g++)
