@@ -15,7 +15,6 @@ if {[lrange $argv 0 6] ne "-mode batch -nolog -nojournal -source hbswitch_dbg.tc
     error "Unexpected Vivado invocation: $argv"
 }
 set argv [lrange $argv 7 end]
-puts "tclargs=$argv"
 foreach command {open_hw_manager connect_hw_server open_hw_target current_hw_device
                  refresh_hw_device run_hw_ila commit_hw_vio wait_on_hw_ila} {
     proc $command args {}
@@ -39,6 +38,10 @@ proc set_property {key value probe} {
 proc upload_hw_ila_data {ila} { return data }
 proc write_hw_ila_data {force csv path data} {
     if {[file tail $path] eq "dram_usage.csv" && [info exists ::env(SKIP_DRAM)]} { return }
+    if {[file tail $path] eq "dram_usage.csv" && [info exists ::env(EMPTY_DRAM)]} {
+        close [open $path w]
+        return
+    }
     set f [open $path w]
     puts $f {Sample in Buffer,out_reg[31:0]}
     puts $f {RADIX,HEX}
@@ -70,8 +73,13 @@ class CaptureTest(unittest.TestCase):
         vivado.write_text(MOCK_VIVADO)
         vivado.chmod(0o755)
         self.env = dict(os.environ, PATH=f"{self.root}:{os.environ['PATH']}")
-        self.env["TEST_IMAGE_DIR"] = str(self.root / "fpga")
+        images = self.root / "fpga"
+        images.mkdir()
+        (images / "hb_switch.bit").write_text("test")
+        (images / "hb_switch.ltx").write_text('{"name":"vio_stats_v3_i"}')
+        self.env["TEST_IMAGE_DIR"] = str(images)
         self.env.pop("SKIP_DRAM", None)
+        self.env.pop("EMPTY_DRAM", None)
         self.raw = self.root / "results" / "run"
 
     def bash(self, *args, success=True):
@@ -86,67 +94,32 @@ class CaptureTest(unittest.TestCase):
         for port in range(8):
             names.extend(f"{field}_{port}" for field in ("sram_voq_len", "dram_voq_len", "voq_len", "voq_state"))
         names.append("buffer_throughput")
-        expected = "ILA indices (38): " + " ".join(map(str, range(38)))
-        self.assertIn(expected, self.bash("run.sh", "--dry-run"))
-        self.assertIn(expected, self.bash("run.sh", "--dry-run", *names))
-        listing = self.bash("run.sh", "--list")
-        self.assertEqual([(int(row.split()[0]), row.split()[1].rstrip(",")) for row in listing.splitlines()],
-                         list(enumerate(names)))
-        self.assertIn("ILA indices (3): 37 3 2",
-                      self.bash("run.sh", "--dry-run", "37,3,2", "dram_usage"))
-        for invalid in ("bogus", "2,,3", "", *map(str, range(38, 65)), "start_traffic", "pd_tx",
-                        "free_sram_cells", "wbuffer_usage", "dropped_pkt_0", "voq_state_8",
-                        "voq_len_8", "wbuffer_hit_cnt", "axi_aw_flat", "axi_w_flat",
-                        "axi_ar_flat", "read_first_scheduler", "wbuffer_read"):
-            self.bash("run.sh", "2", invalid, success=False)
+        self.assertEqual(self.bash("run.sh", "--list").splitlines(), names)
+        for args in ([], names):
+            plan = self.bash("run.sh", "--dry-run", *args)
+            self.assertEqual(plan.splitlines()[0], "ILA signals (38): " + " ".join(names))
+        for invalid in ("bogus", "", "2", "start_traffic", "voq_state_8", "voq_len_8", "--probe-map"):
+            self.bash("run.sh", "sram_usage", invalid, success=False)
         self.assertFalse(self.raw.exists())
 
-    def test_v2_and_current_probe_indices(self):
-        for layout, ports, throughput in (("v2", 4, 21), ("current", 8, 37)):
-            with self.subTest(layout=layout):
-                command = ("run.sh", "--probe-map", layout, "--dry-run")
-                expected = " ".join(map(str, range(throughput + 1)))
-                self.assertEqual(self.bash(*command).splitlines()[0],
-                                 f"ILA indices ({throughput + 1}): {expected}")
-                states = [f"voq_state_{port}" for port in range(ports)]
-                indices = [8 + 4 * port for port in range(ports)] + [throughput]
-                self.assertEqual(self.bash(*command, *states, "buffer_throughput").splitlines()[0],
-                                 f"ILA indices ({ports + 1}): " + " ".join(map(str, indices)))
-                self.bash(*command, f"voq_state_{ports}", success=False)
+    def test_reject_incompatible_image_before_programming(self):
+        images = self.root / "fpga"
+        for marker in ("vio_i", "vio_stats_v2_i", "unknown"):
+            (images / "hb_switch.ltx").write_text('{"name":"' + marker + '"}')
+            output = self.bash("run.sh", "port_tx", success=False)
+            self.assertNotIn("program device", output)
+            self.assertFalse(self.raw.exists())
 
-    def test_external_probe_map(self):
-        images = self.root / "selected images"
-        images.mkdir()
-        self.env["TEST_IMAGE_DIR"] = str(images)
-        (images / "hb_switch.bit").write_text("test")
-        probes = images / "hb_switch.ltx"
-        external = ("run.sh", "--image-dir", images)
-        names = ("port_tx", "cell_tx", "sram_usage", "dram_usage", "total_dropped_pkt",
-                 "voq_len_2", "voq_state_3", "dram_read_throughput")
-        for instance, indices, other in (
-            ("vio_i", [4, 5, 6, 7, 8, 23, 30, 51], "current"),
-            ("vio_stats_v2_i", [0, 1, 2, 3, 4, 15, 20, 21], "legacy"),
-            ("vio_stats_v3_i", [0, 1, 2, 3, 4, 15, 20, 37], "v2"),
-        ):
-            probes.write_text('{"type":"VIO_V3","name":"' + instance + '"}')
-            self.bash(*external, "--probe-map", other, "--dry-run", *names, success=False)
-            output = self.bash(*external, *names)
-            self.assertEqual([s for s in output.splitlines() if s.startswith("index=")],
-                             [f"index={i:08X}" for i in indices])
-            self.assertEqual({f.stem for f in self.raw.glob("*.csv")}, {*names[:-1], "buffer_throughput"})
-        probes.write_text('{"name":"unrecognized"}')
-        self.bash(*external, "--dry-run", *names, success=False)
-        self.bash(*external, "--probe-map", "missing", "--dry-run", success=False)
-        legacy = (*external, "--probe-map", "legacy")
-        self.assertIn("ILA indices (49):", self.bash(*legacy, "--dry-run"))
-        self.assertIn("ILA indices (4): 0 14 50 52",
-                      self.bash(*legacy, "--dry-run", "start_traffic", "dropped_pkt_0",
-                                "voq_state_7", "wbuffer_hit_cnt"))
+    def test_named_selection_in_hardware_order(self):
+        names = self.bash("run.sh", "--list").splitlines()
+        output = self.bash("run.sh", *names)
+        self.assertEqual([line for line in output.splitlines() if line.startswith("index=")],
+                         [f"index={i:08X}" for i in range(38)])
+        self.assertEqual({f.stem for f in self.raw.glob("*.csv")}, set(names))
 
-    def test_four_metrics_use_three_captures(self):
+    def test_repeated_statistics_are_captured_once(self):
         output = self.bash("run.sh", "sram_usage", "dram_usage",
-                           "dram_read_throughput", "dram_write_throughput")
-        self.assertIn("tclargs=2 3 37", output)
+                           "buffer_throughput", "sram_usage", "buffer_throughput")
         self.assertEqual(output.count("program device"), 3)
         self.assertEqual([s for s in output.splitlines() if s.startswith("index=")],
                          ["index=00000002", "index=00000003", "index=00000025"])
@@ -196,7 +169,7 @@ class CaptureTest(unittest.TestCase):
         (images / "hb_switch.ltx").write_text('{"name":"vio_stats_v3_i"}')
         self.env["TEST_IMAGE_DIR"] = str(images)
         raw = self.root / "raw captures"
-        self.bash("run.sh", "--image-dir", images, "-o", raw, "2", "3", "37")
+        self.bash("run.sh", "--image-dir", images, "-o", raw, "sram_usage", "dram_usage", "buffer_throughput")
         self.assertFalse(self.raw.exists())
 
         first = self.root / "results" / "main results"
@@ -214,7 +187,7 @@ class CaptureTest(unittest.TestCase):
                          (second / "sram_buffer_usage.csv").read_bytes())
 
     def test_invalid_selection_preserves_earlier_destinations(self):
-        self.bash("run.sh", "2")
+        self.bash("run.sh", "sram_usage")
         name = "sram_buffer_usage.csv"
         first = self.root / "first"
         first.mkdir()
@@ -233,12 +206,32 @@ class CaptureTest(unittest.TestCase):
         self.assertTrue((second / name).is_symlink())
 
     def test_incomplete_export_keeps_previous_capture(self):
-        self.bash("run.sh", "--probe-map", "legacy", "52")
+        self.bash("run.sh", "voq_state_7")
         self.env["SKIP_DRAM"] = "yes"
-        self.bash("run.sh", "2", "3", success=False)
-        self.assertEqual([f.stem for f in self.raw.glob("*.csv")], ["wbuffer_hit_cnt"])
-        self.bash("run.sh", "4")
+        self.bash("run.sh", "sram_usage", "dram_usage", success=False)
+        self.assertEqual([f.stem for f in self.raw.glob("*.csv")], ["voq_state_7"])
+        self.bash("run.sh", "total_dropped_pkt")
         self.assertEqual([f.stem for f in self.raw.glob("*.csv")], ["total_dropped_pkt"])
+
+    def test_capture_preserves_linked_and_mixed_directories(self):
+        self.bash("run.sh", "port_tx")
+        linked = self.root / "linked"
+        linked.symlink_to(self.raw, target_is_directory=True)
+        self.bash("run.sh", "-o", linked, "cell_tx", success=False)
+        (self.raw / "other.csv").write_text("keep")
+        self.bash("run.sh", "cell_tx", success=False)
+        self.assertEqual({f.name for f in self.raw.iterdir()}, {"port_tx.csv", "other.csv"})
+
+    def test_empty_export_keeps_previous_capture(self):
+        self.bash("run.sh", "port_tx")
+        previous = self.raw / "port_tx.csv"
+        previous_data = previous.read_bytes()
+
+        self.env["EMPTY_DRAM"] = "yes"
+        self.bash("run.sh", "sram_usage", "dram_usage", success=False)
+
+        self.assertEqual([f.name for f in self.raw.glob("*.csv")], ["port_tx.csv"])
+        self.assertEqual(previous.read_bytes(), previous_data)
 
 
 if __name__ == "__main__":

@@ -107,78 +107,6 @@ targets:
     ylabel: throughput (Gbps)
     read_csv_kwargs: {}
 
-  - name: dropped_pkts_port_0
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_0
-    title: voq 0 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_1
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_1
-    title: voq 1 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_2
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_2
-    title: voq 2 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_3
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_3
-    title: voq 3 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_4
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_4
-    title: voq 4 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_5
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_5
-    title: voq 5 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_6
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_6
-    title: voq 6 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
-  - name: dropped_pkts_port_7
-    csv: dropped_pkts.csv
-    x: Sample in Buffer
-    y: dropped_pkt_7
-    title: voq 7 dropped packets vs time
-    xlabel: clks
-    ylabel: num of packets
-    read_csv_kwargs: {}
-
   - name: port_0_throughput
     csv: port_throughput.csv
     x: time
@@ -456,13 +384,4 @@ targets:
     title: wbuffer read throughput vs time
     xlabel: time (us)
     ylabel: throughput (Gbps)
-    read_csv_kwargs: {}
-
-  - name: wbuffer_usage
-    csv: wbuffer_usage.csv
-    x: Sample in Buffer
-    y: wbuffer_usage
-    title: write buffer usage vs time
-    xlabel: clks
-    ylabel: num of cells
     read_csv_kwargs: {}
