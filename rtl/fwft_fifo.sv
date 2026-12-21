@@ -37,6 +37,25 @@ module fwft_fifo #(
         assign rdata = rdata_reg;
         assign rdata_valid = rdata_valid_reg;
 
+        wire wr_en = wdata_valid && wdata_rd;
+        wire pop = rdata_valid && rdata_rd;
+        wire prefetch = !rdata_valid && (cnt == 1);
+        wire refill = pop && (cnt != 0);
+
+        // Keep reset off the BRAM ports. Resetting the pointers, count and
+        // output valid bit discards any in-flight read or write.
+        always @(posedge clk) begin
+            if (wr_en) begin
+                ram[wr_ptr] <= #TCQ wdata;
+            end
+        end
+
+        always @(posedge clk) begin
+            if (prefetch || refill) begin
+                rdata_reg <= #TCQ ram[rd_ptr];
+            end
+        end
+
         always @(posedge clk) begin
             if (~rst_n) begin
                 rdata_valid_reg <= #TCQ 0;
@@ -47,12 +66,11 @@ module fwft_fifo #(
             end
             else begin
                 // 读逻辑
-                if ((cnt == 1) && (~rdata_valid)) begin
+                if (prefetch) begin
                     // 执行FWFT逻辑，自动输出第一个元素
                     rdata_valid_reg <= #TCQ 1;
-                    rdata_reg <= #TCQ ram[rd_ptr];
                     rd_ptr <= #TCQ rd_ptr + 1;
-                    if (wdata_rd && wdata_valid) begin
+                    if (wr_en) begin
                         cnt <= #TCQ cnt;
                         depth_reg <= #TCQ 2; // 第一个输出时深度+1
                     end
@@ -62,14 +80,13 @@ module fwft_fifo #(
                     end
                 end
                 else begin
-                    if (rdata_rd && rdata_valid) begin
+                    if (pop) begin
                         // 前一个读取成功，判断是否可以读取下一个
-                        if (cnt != 0) begin
+                        if (refill) begin
                             // 队列中仍有元素，自动读取下一个
-                            rdata_reg <= #TCQ ram[rd_ptr];
                             rd_ptr <= #TCQ rd_ptr + 1;
                             rdata_valid_reg <= #TCQ 1;
-                            if (wdata_rd && wdata_valid) begin
+                            if (wr_en) begin
                                 // 读取的同时写入，cnt不改变
                                 cnt <= #TCQ cnt;
                                 depth_reg <= #TCQ depth_reg;
@@ -83,7 +100,7 @@ module fwft_fifo #(
                         else begin
                             // 队列无元素，无法读取下一个，拉低valid信号
                             rdata_valid_reg <= #TCQ 0;
-                            if (wdata_rd && wdata_valid) begin
+                            if (wr_en) begin
                                 // 需要进行写入，cnt加一
                                 cnt <= #TCQ cnt + 1;
                                 depth_reg <= #TCQ 0;
@@ -98,19 +115,18 @@ module fwft_fifo #(
                 end
 
                 // 写逻辑
-                if (wdata_rd && wdata_valid) begin
+                if (wr_en) begin
                     // 只要队列不满就往里面写
-                    ram[wr_ptr] <= #TCQ wdata;
                     wr_ptr <= #TCQ wr_ptr + 1;
-                    if ((cnt == 1) && (~rdata_valid)) begin
+                    if (prefetch) begin
                         // 同时执行写和队首读取，不改变cnt
                         cnt <= #TCQ cnt;
                         depth_reg <= #TCQ 2;
                     end
                     else begin
-                        if (rdata_rd && rdata_valid) begin
+                        if (pop) begin
                             // 写入的同时，上一个读取完成
-                            if (cnt != 0) begin
+                            if (refill) begin
                                 // 队列有元素，自动读取下一个，cnt不改变
                                 cnt <= #TCQ cnt;
                                 depth_reg <= #TCQ depth_reg;
