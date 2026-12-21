@@ -120,6 +120,7 @@ module prefetch_buffer_manager #(
     integer i;
 
     always @(posedge clk) begin
+        cell_write_data_reg <= #TCQ cell_write_data;
         cell_read_data_reg <= #TCQ cell_read_data;
     end
 
@@ -218,7 +219,6 @@ module prefetch_buffer_manager #(
             cell_write_en_reg <= #TCQ 0;
         end
         else begin
-            cell_write_data_reg <= #TCQ cell_write_data;
             if (cell_write_en) begin
                 cell_write_en_reg <= #TCQ 1;
                 cell_write_addr_reg <= #TCQ cell_write_addr;
