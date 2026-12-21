@@ -96,8 +96,8 @@ if (( ${#destinations[@]} )); then
 fi
 
 # A smaller capture must not inherit metrics for probes that were not selected.
-for file in "$output_dir"/{port,voq_len,voq_state,sram_voq_len,dram_voq_len,dropped_pkts,tm_dropped_pkts}.csv \
-            "$output_dir"/{sram_buffer_usage,dram_buffer_usage,wbuffer_usage}.csv \
+for file in "$output_dir"/{port,voq_len,voq_state,sram_voq_len,dram_voq_len,tm_dropped_pkts}.csv \
+            "$output_dir"/{sram_buffer_usage,dram_buffer_usage}.csv \
             "$output_dir"/{port,buffer,wbuffer_read,dram_total}_throughput.csv \
             "$output_dir"/{sram,dram,tm_dram}_{read,write}_throughput.csv; do
     if [[ -f $file && ! -e $tables/${file##*/} ]]; then
