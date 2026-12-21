@@ -87,19 +87,19 @@ module sram_data_distribution #(
     end
 
     always @(posedge clk) begin
+        if (sram_read_data_rd && sram_read_data_valid) begin
+            sram_read_data_reg <= #TCQ sram_read_data;
+        end
+    end
+
+    always @(posedge clk) begin
         if (~rst_n) begin
             sram_read_meta_valid_reg <= #TCQ 0;
             sram_read_data_valid_reg <= #TCQ 0;
         end
         else begin
             if (sram_read_data_rd) begin
-                if (sram_read_data_valid) begin
-                    sram_read_data_valid_reg <= #TCQ 1;
-                    sram_read_data_reg <= #TCQ sram_read_data;
-                end
-                else begin
-                    sram_read_data_valid_reg <= #TCQ 0;
-                end
+                sram_read_data_valid_reg <= #TCQ sram_read_data_valid;
             end
 
             if (sram_read_meta_rd) begin
