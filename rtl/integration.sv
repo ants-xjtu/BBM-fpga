@@ -69,13 +69,18 @@ module integration #(
     assign d_cnt = cnt;
 
     always @(posedge clk) begin
+        if (fifo_fire) begin
+            output_data[cnt*INPUT_DATA_WIDTH +: INPUT_DATA_WIDTH] <= #TCQ fifo_data;
+        end
+    end
+
+    always @(posedge clk) begin
         if (~rst_n) begin
             cnt <= #TCQ 0;
             output_valid <= #TCQ 0;
         end
         else begin
             if (fifo_fire) begin
-                output_data[cnt*INPUT_DATA_WIDTH +: INPUT_DATA_WIDTH] <= #TCQ fifo_data;
                 if ((N == 1) || fifo_last) begin
                     output_valid <= #TCQ 1'b1;
                     cnt <= #TCQ 0;
