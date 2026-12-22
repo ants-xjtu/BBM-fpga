@@ -177,52 +177,47 @@ include ../common/vivado.mk
 bbm_step.mem: ../scripts/generate_inverse.py
 	python3 ../scripts/generate_inverse.py
 
-create_project.tcl: bbm_step.mem
+$(CREATE_PROJECT_TCL): bbm_step.mem
 
-program: $(FPGA_TOP).bit
-	echo "open_hw_manager" > program.tcl
-	echo "connect_hw_server" >> program.tcl
-	echo "open_hw_target" >> program.tcl
-	echo "current_hw_device [lindex [get_hw_devices] 0]" >> program.tcl
-	echo "refresh_hw_device -update_hw_probes false [current_hw_device]" >> program.tcl
-	echo "set_property PROGRAM.FILE {$(FPGA_TOP).bit} [current_hw_device]" >> program.tcl
-	echo "program_hw_devices [current_hw_device]" >> program.tcl
-	echo "exit" >> program.tcl
-	vivado -nojournal -nolog -mode batch -source program.tcl
+program: $(BIT_FILE)
+	mkdir -p "$(BUILD_DIR)"
+	echo "open_hw_manager" > "$(PROGRAM_TCL)"
+	echo "connect_hw_server" >> "$(PROGRAM_TCL)"
+	echo "open_hw_target" >> "$(PROGRAM_TCL)"
+	echo "current_hw_device [lindex [get_hw_devices] 0]" >> "$(PROGRAM_TCL)"
+	echo "refresh_hw_device -update_hw_probes false [current_hw_device]" >> "$(PROGRAM_TCL)"
+	echo "set_property PROGRAM.FILE {$(BIT_FILE)} [current_hw_device]" >> "$(PROGRAM_TCL)"
+	echo "program_hw_devices [current_hw_device]" >> "$(PROGRAM_TCL)"
+	echo "exit" >> "$(PROGRAM_TCL)"
+	cd "$(BUILD_DIR)" && vivado -nojournal -nolog -mode batch -source "$(PROGRAM_TCL)"
 
-%.mcs %.prm: %.bit
-	echo "write_cfgmem -force -format mcs -size 128 -interface SPIx4 -loadbit {up 0x01002000 $*.bit} -checksum -file $*.mcs" > generate_mcs.tcl
-	echo "exit" >> generate_mcs.tcl
-	vivado -nojournal -nolog -mode batch -source generate_mcs.tcl
-	mkdir -p rev
-	COUNT=100; \
-	while [ -e rev/$*_rev$$COUNT.bit ]; \
-	do COUNT=$$((COUNT+1)); done; \
-	COUNT=$$((COUNT-1)); \
-	for x in .mcs .prm; \
-	do cp $*$$x rev/$*_rev$$COUNT$$x; \
-	echo "Output: rev/$*_rev$$COUNT$$x"; done;
+$(MCS_FILE) $(PRM_FILE): $(BIT_FILE)
+	mkdir -p "$(BUILD_DIR)"
+	echo "write_cfgmem -force -format mcs -size 128 -interface SPIx4 -loadbit {up 0x01002000 $(BIT_FILE)} -checksum -file $(MCS_FILE)" > "$(GENERATE_MCS_TCL)"
+	echo "exit" >> "$(GENERATE_MCS_TCL)"
+	cd "$(BUILD_DIR)" && vivado -nojournal -nolog -mode batch -source "$(GENERATE_MCS_TCL)"
 
-flash: $(FPGA_TOP).mcs $(FPGA_TOP).prm
-	echo "open_hw_manager" > flash.tcl
-	echo "connect_hw_server" >> flash.tcl
-	echo "open_hw_target" >> flash.tcl
-	echo "current_hw_device [lindex [get_hw_devices] 0]" >> flash.tcl
-	echo "refresh_hw_device -update_hw_probes false [current_hw_device]" >> flash.tcl
-	echo "create_hw_cfgmem -hw_device [current_hw_device] [lindex [get_cfgmem_parts {mt25qu01g-spi-x1_x2_x4}] 0]" >> flash.tcl
-	echo "current_hw_cfgmem -hw_device [current_hw_device] [get_property PROGRAM.HW_CFGMEM [current_hw_device]]" >> flash.tcl
-	echo "set_property PROGRAM.FILES [list \"$(FPGA_TOP).mcs\"] [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.PRM_FILES [list \"$(FPGA_TOP).prm\"] [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.ERASE 1 [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.CFG_PROGRAM 1 [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.VERIFY 1 [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.CHECKSUM 0 [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.ADDRESS_RANGE {use_file} [current_hw_cfgmem]" >> flash.tcl
-	echo "set_property PROGRAM.UNUSED_PIN_TERMINATION {pull-none} [current_hw_cfgmem]" >> flash.tcl
-	echo "create_hw_bitstream -hw_device [current_hw_device] [get_property PROGRAM.HW_CFGMEM_BITFILE [current_hw_device]]" >> flash.tcl
-	echo "program_hw_devices [current_hw_device]" >> flash.tcl
-	echo "refresh_hw_device [current_hw_device]" >> flash.tcl
-	echo "program_hw_cfgmem -hw_cfgmem [current_hw_cfgmem]" >> flash.tcl
-	echo "boot_hw_device [current_hw_device]" >> flash.tcl
-	echo "exit" >> flash.tcl
-	vivado -nojournal -nolog -mode batch -source flash.tcl
+flash: $(MCS_FILE) $(PRM_FILE)
+	mkdir -p "$(BUILD_DIR)"
+	echo "open_hw_manager" > "$(FLASH_TCL)"
+	echo "connect_hw_server" >> "$(FLASH_TCL)"
+	echo "open_hw_target" >> "$(FLASH_TCL)"
+	echo "current_hw_device [lindex [get_hw_devices] 0]" >> "$(FLASH_TCL)"
+	echo "refresh_hw_device -update_hw_probes false [current_hw_device]" >> "$(FLASH_TCL)"
+	echo "create_hw_cfgmem -hw_device [current_hw_device] [lindex [get_cfgmem_parts {mt25qu01g-spi-x1_x2_x4}] 0]" >> "$(FLASH_TCL)"
+	echo "current_hw_cfgmem -hw_device [current_hw_device] [get_property PROGRAM.HW_CFGMEM [current_hw_device]]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.FILES [list {$(MCS_FILE)}] [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.PRM_FILES [list {$(PRM_FILE)}] [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.ERASE 1 [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.CFG_PROGRAM 1 [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.VERIFY 1 [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.CHECKSUM 0 [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.ADDRESS_RANGE {use_file} [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "set_property PROGRAM.UNUSED_PIN_TERMINATION {pull-none} [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "create_hw_bitstream -hw_device [current_hw_device] [get_property PROGRAM.HW_CFGMEM_BITFILE [current_hw_cfgmem]]" >> "$(FLASH_TCL)"
+	echo "program_hw_devices [current_hw_device]" >> "$(FLASH_TCL)"
+	echo "refresh_hw_device [current_hw_device]" >> "$(FLASH_TCL)"
+	echo "program_hw_cfgmem -hw_cfgmem [current_hw_cfgmem]" >> "$(FLASH_TCL)"
+	echo "boot_hw_device [current_hw_device]" >> "$(FLASH_TCL)"
+	echo "exit" >> "$(FLASH_TCL)"
+	cd "$(BUILD_DIR)" && vivado -nojournal -nolog -mode batch -source "$(FLASH_TCL)"
