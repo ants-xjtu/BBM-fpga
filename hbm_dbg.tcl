@@ -6,8 +6,8 @@ open_hw_target
 # Program and Refresh
 current_hw_device [lindex [get_hw_devices] 0]
 refresh_hw_device -update_hw_probes false [lindex [get_hw_devices] 0]
-set_property PROGRAM.FILE {fpga/hb_switch.bit} [lindex [get_hw_devices] 0]
-set_property PROBES.FILE {fpga/hb_switch.ltx} [lindex [get_hw_devices] 0]
+set_property PROGRAM.FILE {build/hb_switch.bit} [lindex [get_hw_devices] 0]
+set_property PROBES.FILE {build/hb_switch.ltx} [lindex [get_hw_devices] 0]
 program_hw_devices [lindex [get_hw_devices] 0]
 
 refresh_hw_device [lindex [get_hw_devices] 0]
