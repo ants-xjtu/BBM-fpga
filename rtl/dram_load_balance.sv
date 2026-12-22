@@ -146,7 +146,7 @@ module dram_load_balance #(
                 .rdata_rd(rchunk_rd[k]),
                 .wdata(rdata_in[k]),
                 .wdata_valid(rdata_valid_in[k]),
-                .wdata_rd(rdata_rd_in[k]),
+                .wdata_rd(rchunk_fifo_wr_ready[k]),
                 .current_depth()
             );
 
