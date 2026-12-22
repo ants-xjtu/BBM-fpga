@@ -39,6 +39,11 @@
 CONFIG ?= config.mk
 -include ../$(CONFIG)
 
+# Keep Vivado run products separate from the source checkout when requested.
+VIVADO_RUN_DIR ?= $(CURDIR)/$(FPGA_TOP).runs
+# Limit child runs for large HBM designs, while allowing an explicit override.
+VIVADO_JOBS ?= 12
+
 # 设置相关文件路径
 SYN_FILES_REL = $(patsubst %, ../%, $(filter-out /% ./%,$(SYN_FILES))) $(filter /% ./%,$(SYN_FILES))
 INC_FILES_REL = $(patsubst %, ../%, $(filter-out /% ./%,$(INC_FILES))) $(filter /% ./%,$(INC_FILES))
@@ -74,12 +79,13 @@ project: $(FPGA_TOP).xpr
 vivado: $(FPGA_TOP).xpr
 	vivado $(FPGA_TOP).xpr
 
-synthesis: $(FPGA_TOP).runs/synth_1/$(FPGA_TOP).dcp
+synthesis: $(VIVADO_RUN_DIR)/synth_1/$(FPGA_TOP).dcp
 
-implementation: $(FPGA_TOP).runs/impl_1/$(FPGA_TOP)_routed.dcp
+implementation: $(VIVADO_RUN_DIR)/impl_1/$(FPGA_TOP)_routed.dcp
 
 tmpclean::
 	-rm -rf *.log *.jou *.cache *.gen *.hbs *.hw *.ip_user_files *.runs *.xpr *.html *.xml *.sim *.srcs *.str .Xil defines.v
+	-rm -rf -- "$(VIVADO_RUN_DIR)"
 	-rm -rf create_project.tcl update_config.tcl run_synth.tcl run_impl.tcl generate_bit.tcl
 
 clean:: tmpclean
@@ -132,25 +138,25 @@ $(FPGA_TOP).xpr: create_project.tcl update_config.tcl
 
 # synthesis run
 # 执行综合流程，生成dcp文件
-$(FPGA_TOP).runs/synth_1/$(FPGA_TOP).dcp: $(FPGA_TOP).xpr $(SYN_FILES_REL) $(INC_FILES_REL) $(XDC_FILES_REL) $(CONFIG_TCL_FILES_REL)
+$(VIVADO_RUN_DIR)/synth_1/$(FPGA_TOP).dcp: $(FPGA_TOP).xpr $(SYN_FILES_REL) $(INC_FILES_REL) $(XDC_FILES_REL) $(CONFIG_TCL_FILES_REL)
 	echo "open_project $(FPGA_TOP).xpr" > run_synth.tcl
 	echo "reset_run synth_1" >> run_synth.tcl
-	echo "launch_runs -jobs 24 synth_1" >> run_synth.tcl
+	echo "launch_runs -dir {$(VIVADO_RUN_DIR)} -jobs $(VIVADO_JOBS) synth_1" >> run_synth.tcl
 	echo "wait_on_run synth_1" >> run_synth.tcl
 	vivado -nojournal -nolog -mode batch -source run_synth.tcl
 
 # implementation run
 # 执行实现流程，生成dcp文件
-$(FPGA_TOP).runs/impl_1/$(FPGA_TOP)_routed.dcp: $(FPGA_TOP).runs/synth_1/$(FPGA_TOP).dcp
+$(VIVADO_RUN_DIR)/impl_1/$(FPGA_TOP)_routed.dcp: $(VIVADO_RUN_DIR)/synth_1/$(FPGA_TOP).dcp
 	echo "open_project $(FPGA_TOP).xpr" > run_impl.tcl
 	echo "reset_run impl_1" >> run_impl.tcl
-	echo "launch_runs -jobs 24 impl_1" >> run_impl.tcl
+	echo "launch_runs -dir {$(VIVADO_RUN_DIR)} -jobs $(VIVADO_JOBS) impl_1" >> run_impl.tcl
 	echo "wait_on_run impl_1" >> run_impl.tcl
 	vivado -nojournal -nolog -mode batch -source run_impl.tcl
 
 # bit file
 # 生成bit文件，放入rev文件夹，自动维护历史版本
-$(FPGA_TOP).bit: $(FPGA_TOP).runs/impl_1/$(FPGA_TOP)_routed.dcp
+$(FPGA_TOP).bit: $(VIVADO_RUN_DIR)/impl_1/$(FPGA_TOP)_routed.dcp
 	echo "open_project $(FPGA_TOP).xpr" > generate_bit.tcl
 	echo "open_run impl_1" >> generate_bit.tcl
 	echo "write_bitstream -force $(FPGA_TOP).bit" >> generate_bit.tcl
