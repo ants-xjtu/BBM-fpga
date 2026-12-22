@@ -2,7 +2,8 @@
 *.jou
 *.pb
 *.zip
-fpga/*.tcl
+# All generated Vivado projects, scripts, runs, reports and images live here.
+/build/
 fpga/*.bit
 /fpga/motivation_bits/
 fpga/*.xpr
