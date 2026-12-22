@@ -15,7 +15,8 @@ for i in "${!probes[@]}"; do
 done
 
 dry_run=false
-image_dir=fpga
+image_dir=build
+image_dir_explicit=false
 while (( $# )); do
     case "$1" in
         -h|--help)
@@ -27,7 +28,7 @@ Select statistics by name. The default is all 38 signals.
 --list prints the signal names in hardware order.
 --dry-run previews the selection without accessing hardware.
 -o selects the raw CSV directory (default: results/run).
---image-dir selects the matching hb_switch.bit and hb_switch.ltx (default: fpga).
+--image-dir selects the matching hb_switch.bit and hb_switch.ltx (default: build).
 
 Example: bash run.sh sram_usage dram_usage total_dropped_pkt
 HELP
@@ -43,6 +44,7 @@ HELP
                 run_dir=$(resolve_result_dir "$2")
             else
                 image_dir=$2
+                image_dir_explicit=true
             fi
             shift ;;
         *) break ;;
@@ -52,6 +54,11 @@ done
 
 if (( $# == 0 )); then
     set -- "${probes[@]}"
+fi
+# Read legacy images when a checkout has no build directory yet. New builds
+# always write to build/, and an explicit --image-dir takes precedence.
+if [[ $image_dir_explicit == false && $image_dir == build && ! -d $image_dir && -d fpga ]]; then
+    image_dir=fpga
 fi
 declare -A selected
 names=()
