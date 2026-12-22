@@ -17,6 +17,7 @@ module prbs #(
 );
     
     reg [PRBS_WIDTH-1:0] prbs_reg = SEED;
+    wire fb;
 
     assign fb = prbs_reg[POLY_TAP0-1] ^ prbs_reg[POLY_TAP1-1];
 
