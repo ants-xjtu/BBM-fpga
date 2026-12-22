@@ -110,9 +110,6 @@ module sram_packet_buffer #(
         end
     end
 
-    // debug
-    assign d_sram_write_addr = sram_write_addr;
-
     sram_dequeue #(
         .PORT_NUM(PORT_NUM),
         .PORT_WIDTH(PORT_WIDTH),
