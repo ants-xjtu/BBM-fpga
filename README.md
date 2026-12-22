@@ -509,8 +509,21 @@ Set the parameters of the `input_port` module.
 
 ## Running
 
-Run `make` from the repository root to synthesize and implement the design. This generates
-`fpga/hb_switch.bit` and `fpga/hb_switch.ltx`.
+Run `make` from the repository root to synthesize and implement the design. The default output
+directory is `fpga/build/`.
+
+Use `BUILD_SUBDIR` to keep independent builds in separate directories. Its value is relative to
+`build/` unless `BUILD_DIR` is an absolute path.
+
+```bash
+make synthesis
+make all BUILD_SUBDIR=scenario-1/bbm
+bash run.sh --image-dir build/scenario-1/bbm
+```
+
+The bitstream and debug probes from the second command are
+`fpga/build/scenario-1/bbm/hb_switch.bit` and
+`fpga/build/scenario-1/bbm/hb_switch.ltx`.
 After the build, run the following commands in order. Only the first step requires the FPGA to be connected.
 
 ```bash
